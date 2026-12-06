@@ -1,0 +1,95 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #202020;
+  font: 1rem / 1.5 system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+.site-width {
+  width: min(100% - 2rem, 62rem);
+  margin-inline: auto;
+}
+
+.site-header {
+  border-bottom: 1px solid #ddd;
+}
+
+.header-content,
+.header-content nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.header-content {
+  min-height: 3.5rem;
+  padding-block: 0.5rem;
+}
+
+.header-content nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.wordmark,
+.current {
+  font-weight: 650;
+}
+
+.page {
+  padding-block: 2rem 3rem;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+button,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+select {
+  min-height: 2.75rem;
+}
+
+:focus-visible {
+  outline: 2px solid #164e9d;
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 2000;
+  inset: 0 auto auto 1rem;
+  padding: 0.5rem;
+  background: #fff;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
