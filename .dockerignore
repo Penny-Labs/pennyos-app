@@ -1,0 +1,14 @@
+.git
+.github
+.yarn
+node_modules
+.nuxt
+.nitro
+.output
+.data
+.env
+.env.*
+chart
+tests
+playwright-report
+test-results
