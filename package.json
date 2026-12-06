@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "check": "yarn typecheck && yarn build",
+    "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings=0"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint-config": "1.17.0",
+    "@playwright/test": "1.65.2",
     "eslint": "10.16.0",
     "typescript": "5.9.3",
     "vue-tsc": "3.4.0"
