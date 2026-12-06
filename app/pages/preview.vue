@@ -89,7 +89,7 @@ function restoreFocus() {
           :pt="{ table: { class: 'transaction-table' } }"
         >
           <template #empty>No sample transactions to display.</template>
-          <Column field="date" header="Date" body-class="transaction-date" />
+          <Column field="date" header="Date" header-class="transaction-date" body-class="transaction-date" />
           <Column field="description" header="Description">
             <template #body="{ data }">
               {{ data.description }}
@@ -99,7 +99,7 @@ function restoreFocus() {
           <Column field="amount" header="Amount" header-class="amount" body-class="amount">
             <template #body="{ data }">{{ amountFormat.format(data.amount) }}</template>
           </Column>
-          <Column header="Actions">
+          <Column header="Actions" header-class="transaction-actions">
             <template #body="{ data }">
               <Button label="Details" :aria-label="'Details for ' + data.description" @click="openDetails(data, $event)" />
             </template>
@@ -172,6 +172,24 @@ function restoreFocus() {
 }
 
 @media (max-width: 30rem) {
+  .table-region :deep(.transaction-table) {
+    min-width: 21.5rem;
+    table-layout: fixed;
+    font-size: 0.875rem;
+  }
+
+  .table-region :deep(th.transaction-date) {
+    width: 6rem;
+  }
+
+  .table-region :deep(th.amount) {
+    width: 5.5rem;
+  }
+
+  .table-region :deep(th.transaction-actions) {
+    width: 4.5rem;
+  }
+
   .table-region :deep(th),
   .table-region :deep(td) {
     padding-inline: 0.25rem;

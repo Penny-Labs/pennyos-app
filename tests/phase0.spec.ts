@@ -89,6 +89,7 @@ for (const width of [390, 768, 1440]) {
     expect(tableRight).toBeLessThanOrEqual(regionRight)
 
     const details = table.getByRole('button', { name: 'Details for Grocery market' })
+    await expect(details).toBeInViewport({ ratio: 1 })
     await details.focus()
     await details.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Grocery market' })
