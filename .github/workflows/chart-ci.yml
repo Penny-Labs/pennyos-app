@@ -1,0 +1,24 @@
+name: Chart CI
+
+on:
+  pull_request:
+    paths: ['chart/**', '.github/workflows/chart-ci.yml']
+  push:
+    branches: [main]
+    paths: ['chart/**', '.github/workflows/chart-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  helm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v5.0.1
+        with:
+          version: v4.3.2
+      - run: bash chart/tests/render.sh

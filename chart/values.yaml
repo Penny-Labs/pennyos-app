@@ -1,0 +1,29 @@
+replicaCount: 1
+
+image:
+  repository: pennyos-ui
+  tag: local
+  digest: ""
+imagePullSecrets: []
+
+resources: {}
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+
+service:
+  port: 3000
+
+env: []
+
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []

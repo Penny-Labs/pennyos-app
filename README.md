@@ -1,75 +1,43 @@
-# Nuxt Minimal Starter
+# PennyOS UI
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+PennyOS opens in Personal and shows whether the PennyOS API is ready. The Nuxt server checks the API from the same network where the UI is running. The browser uses the UI’s own origin.
 
-## Setup
+## Run locally
 
-Make sure to install dependencies:
+Use Node.js 26 and Yarn 4.12.0. If Yarn is missing, install it with `npm install --global @yarnpkg/cli-dist@4.12.0`.
 
-```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
+```sh
+yarn install --immutable
+cp .env.example .env
 yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+Open [PennyOS](http://localhost:3000). To connect to the local API, run `make start` in a sibling `pennyos-api` checkout with Docker and Compose available. The example sets `NUXT_API_BASE_URL=http://127.0.0.1:8080` for that setup. See the [API setup guide](https://github.com/Penny-Labs/pennyos-api#run-locally) for PostgreSQL and migration prerequisites.
 
-Build the application for production:
+The UI can start on its own. Without a working API, the Personal page shows the connection state and offers **Check again**. If the API is reachable but still waiting for PostgreSQL or its migrations, the page reports that separately.
 
-```bash
-# npm
-npm run build
+Set `NUXT_PUBLIC_FIXTURES_ENABLED=true` in `.env` and restart the dev server to open **Component preview**. Its sample transactions and notes live in the preview page and reset when you leave it.
 
-# pnpm
-pnpm build
+## Check the UI
 
-# yarn
-yarn build
-
-# bun
-bun run build
+```sh
+yarn lint
+yarn check
+yarn exec playwright install chromium
+yarn test:e2e
 ```
 
-Locally preview production build:
+`yarn check` runs TypeScript validation and builds the production server. The browser suite starts that build and a local API fixture on loopback ports 43127–43129. It checks the `/readyz` contract, preview behavior, keyboard interactions, and private configuration. On a fresh Linux runner, use `yarn exec playwright install --with-deps chromium` to install Chromium system libraries as well.
 
-```bash
-# npm
-npm run preview
+Yarn may report the starter’s existing `rolldown` peer warning during install. This warning was present before the UI foundation changes. Immutable install, type checking, and build pass.
 
-# pnpm
-pnpm preview
+GitHub Actions runs ESLint and TypeScript validation in the **Lint** job. The **Test** job then builds the app and runs the Chromium suite.
 
-# yarn
-yarn preview
+## Run the production image
 
-# bun
-bun run preview
+```sh
+docker build --tag pennyos-ui:local .
+docker run --rm -p 127.0.0.1:3000:3000 pennyos-ui:local
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+Pass `-e NUXT_API_BASE_URL=http://host.docker.internal:8080` to connect to a reachable host API on Docker Desktop. The API must listen on an address the container can reach. In Kubernetes, use the API’s internal Service URL. See the [Helm deployment guide](chart/README.md) for runtime settings and paired verification.

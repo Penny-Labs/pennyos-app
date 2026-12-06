@@ -1,0 +1,41 @@
+replicaCount: 2
+
+image:
+  repository: registry.example.test/pennyos-ui
+  tag: example
+  digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+imagePullSecrets:
+  - name: registry-credentials
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+livenessProbe:
+  periodSeconds: 15
+readinessProbe:
+  timeoutSeconds: 3
+
+service:
+  port: 8080
+
+env:
+  - name: NUXT_API_BASE_URL
+    valueFrom:
+      secretKeyRef:
+        name: pennyos-ui-config
+        key: api-url
+  - name: NUXT_PUBLIC_FIXTURES_ENABLED
+    value: "false"
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: shared
+      namespace: gateway-system
+      sectionName: https
+  hostnames:
+    - pennyos.example.test
