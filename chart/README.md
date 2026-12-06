@@ -43,6 +43,38 @@ helm uninstall ui --namespace pennyos-review --wait
 
 Use the known-good revision from `helm history`. The API release, PostgreSQL, and existing Secrets have separate lifecycles.
 
+## Install a published chart from GHCR
+
+UI CI publishes the production image on successful pushes to `main`. Find its commit SHA and multi-platform index digest in the run summary. With that SHA in `ui_commit`, you can pull the image directly with Docker.
+
+```sh
+docker pull "ghcr.io/penny-labs/pennyos-app:sha-$ui_commit"
+```
+
+The OCI chart pins its matching image by digest. Set the API origin and any other deployment-specific overrides in `ui-values.yaml`.
+
+```sh
+helm install ui oci://ghcr.io/penny-labs/charts/pennyos-ui \
+  --version 0.1.0 --namespace pennyos-review --create-namespace --values ui-values.yaml --wait
+helm upgrade ui oci://ghcr.io/penny-labs/charts/pennyos-ui \
+  --version 0.1.0 --namespace pennyos-review --values ui-values.yaml --wait
+```
+
+Select the intended chart version when upgrading. To use a different image, set `image.repository` and `image.digest` in your values. To select an image by tag instead, set `image.repository` and `image.tag` and clear `image.digest` with an empty string.
+
+## Release a chart version
+
+Set `version` in `chart/Chart.yaml` and land the change on `main`. Wait for UI CI to publish and verify the image for the commit you want to release. Set `release_commit` to that commit's SHA and push a matching Git tag, such as `chart-v0.1.0` for chart version `0.1.0`.
+
+```sh
+git tag chart-v0.1.0 "$release_commit"
+git push origin refs/tags/chart-v0.1.0
+```
+
+GitHub creates each new GHCR package as private. After the first successful publish, set the UI image and chart packages to Public in their GitHub Package settings and verify both pull without credentials.
+
+The **Publish UI chart** workflow records the chart version, chart digest, and pinned image digest in its run summary. If you tagged the commit before UI CI finished, rerun the chart workflow once UI CI passes. Use a new chart version for changes to an existing release.
+
 ## Route through a Gateway
 
 HTTPRoute is disabled by default. To expose the UI through an existing Gateway, install the Gateway API CRDs and a compatible controller. Set `httpRoute.enabled`, `httpRoute.parentRefs`, and the intended `httpRoute.hostnames`. The Gateway handles TLS. For a Gateway in a different namespace, configure its listener’s `allowedRoutes` to admit the UI namespace. The example values use placeholder image and Secret names.
