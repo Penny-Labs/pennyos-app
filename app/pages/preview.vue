@@ -64,6 +64,7 @@ function restoreFocus() {
   <div>
     <h1>Component preview</h1>
     <p><strong>Sample data</strong> · Changes reset when you leave the preview.</p>
+    <NuxtLink to="/personal-preview">Personal workspace preview</NuxtLink>
 
     <section aria-labelledby="sample-transactions">
       <div class="section-heading">
