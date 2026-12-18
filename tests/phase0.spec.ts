@@ -38,6 +38,7 @@ test('keeps the preview disabled and reports missing runtime configuration', asy
   await expect(page.getByRole('region', { name: 'API connection' }).getByRole('status')).toContainText('connection is missing or invalid')
   await expect(page.getByRole('link', { name: 'Component preview' })).toHaveCount(0)
   expect((await request.get(disabledURL + '/preview')).status()).toBe(404)
+  expect((await request.get(disabledURL + '/personal-preview')).status()).toBe(404)
   expect(await (await request.get(disabledURL + '/healthz')).text()).toBe('OK')
 })
 

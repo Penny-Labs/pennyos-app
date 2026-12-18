@@ -18,6 +18,10 @@ The UI can start on its own. Without a working API, the Personal page shows the 
 
 Set `NUXT_PUBLIC_FIXTURES_ENABLED=true` in `.env` and restart the dev server to open **Component preview**. Its sample transactions and notes live in the preview page and reset when you leave it.
 
+Open **Personal workspace preview** from that page to try the Personal layout, simulated sign-in and sign-out, and recovery states without an API connection.
+
+See the [Personal overview design reference](docs/design/personal-style-reference.md) for the Phase 1 style and the desktop and mobile financial overview mockups.
+
 ## Check the UI
 
 ```sh
