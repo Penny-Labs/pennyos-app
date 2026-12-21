@@ -9,7 +9,7 @@ const value = isPortfolio ? portfolio : netWorth
 const parts = [
   { name: 'Assets', amount: assets },
   { name: 'Debt deducted', amount: deductions },
-]
+].filter(part => part.amount.expected)
 const snapshot = computed(() => composition.filter(line => line.treatment === 'asset' || line.treatment === 'debt'))
 const investments = computed(() => composition.filter(line => line.account.capabilities.holdings))
 const omitted = computed(() => composition.filter(line => ['excluded', 'underlying_business', 'embedded'].includes(line.treatment)))
@@ -28,12 +28,12 @@ const coverage = computed(() => {
     <div><WorkspaceLink class="action-link" :to="book.link('accounts', { record: 'new' })">Add your first account</WorkspaceLink></div>
   </section>
   <template v-else>
-    <section class="panel stack position" aria-labelledby="position-title">
-      <div class="figures" :class="{ investments: isPortfolio }">
+    <section v-if="!isPortfolio || investments.length" class="panel stack position" aria-labelledby="position-title">
+      <div class="figures" :class="{ paired: isPortfolio || parts.length === 1 }">
         <div>
           <h2 id="position-title">{{ isPortfolio ? 'Portfolio value' : 'Net worth' }}</h2>
           <p v-if="value.known && value.value === null" class="subtotal">Known subtotal · Partial coverage</p>
-          <div class="amount">
+          <div class="amount" :class="{ long: measureLabel(value).length > 16 }">
             <strong>{{ measureLabel(value) }}</strong>
             <small v-if="value.expected">USD</small>
           </div>
@@ -42,7 +42,7 @@ const coverage = computed(() => {
         <template v-if="!isPortfolio">
           <div v-for="part in parts" :key="part.name" class="part">
             <p>{{ part.name }}</p>
-            <strong>{{ measureLabel(part.amount) }}</strong>
+            <strong :class="{ long: measureLabel(part.amount).length > 16 }">{{ measureLabel(part.amount) }}</strong>
             <small v-if="part.amount.known < part.amount.expected">{{ part.amount.known }} of {{ part.amount.expected }} known</small>
           </div>
         </template>
@@ -68,7 +68,7 @@ const coverage = computed(() => {
       </section>
       <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })" />
     </div>
-    <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" />
+    <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
     <NetWorthBreakdown v-else :composition="composition" />
     <SnapshotHistory v-if="value.expected" :report="report" :portfolio="isPortfolio" />
   </template>
@@ -77,9 +77,11 @@ const coverage = computed(() => {
 <style scoped>
 .penny .position { background: var(--raised); padding: 28px 32px; }
 .figures { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items: center; }
-.investments { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+.paired { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
 .position :is(h2,.part p) { color: var(--muted); }
-.amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: clamp(34px, 4vw, 46px); line-height: 1.25; letter-spacing: -.035em; }
+.amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: clamp(30px, 4vw, 38px); line-height: 1.25; letter-spacing: -.035em; }
+.amount.long, .part:has(.long) { container-type: inline-size; }
+.amount.long strong, .part strong.long { font-size: clamp(15px, 6.75cqi, 28px); }
 .amount small { font-weight: 600; letter-spacing: 0; }
 .subtotal { color: #ffdb9d; }
 .part { border-left: 1px solid var(--line); padding-inline: 20px; }
@@ -89,7 +91,7 @@ const coverage = computed(() => {
 @media(max-width: 780px) {
   .penny .position { padding: 20px; }
   .figures { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 18px; }
-  .figures > div:first-child, .investments .part { grid-column: 1 / -1; }
+  .figures > div:first-child, .paired .part, .part:has(.long) { grid-column: 1 / -1; }
   .part { border-left: none; padding: 0; }
   .part strong { font-size: 18px; }
 }

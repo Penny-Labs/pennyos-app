@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { CompositionLine } from '~/utils/reports'
+import type { CompositionLine, ReportPeriod } from '~/utils/reports'
 import type { Account, SourceField } from '~/utils/finance'
-defineProps<{ investments: CompositionLine[] }>()
+defineProps<{ investments: CompositionLine[], period: ReportPeriod }>()
 const book = useBook()
 function authority(item: Account, field: SourceField) {
   return item.sources.find(source => source.fields.includes(field))?.label
@@ -34,7 +34,7 @@ function authority(item: Account, field: SourceField) {
     </p>
     <p v-if="line.positionsStale" class="notice">Stale position statement</p>
     <p v-if="line.unknownBasis">Unknown cost basis · {{ countLabel(line.unknownBasis, 'position') }}</p>
-    <HoldingsTable :account="line.account" />
+    <HoldingsTable :account="line.account" :period="period" />
     <WorkspaceLink :to="book.link('activity', { accounts: line.account.id, group: 'all' })">Review activity for {{ line.account.name }}</WorkspaceLink>
   </section>
 </template>
