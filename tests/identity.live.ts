@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { confirmAuthenticator, enroll, navigate } from './enrollment'
+import { finance } from './finance'
 
 test('enroll, create and switch private workspaces, manage MFA, revoke and recover', async ({ page, context }) => {
   const session = await context.newCDPSession(page)
@@ -62,4 +63,30 @@ test('enroll, create and switch private workspaces, manage MFA, revoke and recov
   await navigate(page, 'Settings')
   await expect(page.getByText('Remove passkey')).toHaveCount(0)
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+})
+
+test('another user in the same browser cannot reopen a private report in either tab', async ({ page, context }) => {
+  await enroll(page, 'First workspace')
+  const { account, path, root } = await finance(page)
+  await account('Private reserve', 'bank', '4200')
+  const other = await context.newPage()
+  await other.goto(path('net-worth'))
+  await expect(other.getByRole('link', { name: 'Private reserve' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  for (const tab of [page, other]) {
+    await expect(tab.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    await expect(tab.getByText('Private reserve')).toHaveCount(0)
+  }
+  await enroll(page, 'Second workspace')
+  await expect(other.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
+  await page.goto(path('net-worth'))
+  await expect(page.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
+  const response = await page.request.get(root + '/finance/overview', {
+    headers: { 'X-PennyOS': '1', 'Origin': new URL(page.url()).origin },
+  })
+  expect(response.status()).toBe(403)
+  expect(await response.text()).not.toContain('Private reserve')
+  await page.getByRole('button', { name: 'Open first workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'Second workspace' })).toBeVisible()
+  await expect(page.getByText('Private reserve')).toHaveCount(0)
 })
