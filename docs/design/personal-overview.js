@@ -132,34 +132,60 @@ function drawHistory() {
 
 new ResizeObserver(drawHistory).observe(chart)
 
-const features = { household: false, business: false }
-const titles = { personal: 'Personal', settings: 'Settings', household: 'Household', business: 'Business' }
+const workspaces = [{ name: 'Personal' }, { name: 'Business' }, { name: 'Family' }]
+const sampleWorkspace = workspaces[0]
+let activeWorkspace = sampleWorkspace
+
+const picker = document.querySelector('.workspace-picker')
 const menu = document.querySelector('.mobile-menu')
 const pageTitle = byId('page-title')
 const routeLinks = document.querySelectorAll('[data-route]')
-const featureSwitches = document.querySelectorAll('[data-feature]')
-const dialog = byId('feature-dialog')
-const feedback = document.querySelector('.settings-feedback')
-let activeSwitch = null
+const dialog = byId('workspace-dialog')
+const workspaceForm = byId('workspace-form')
+const workspaceName = byId('workspace-name')
+
+function renderWorkspacePicker() {
+  byId('selected-workspace').textContent = activeWorkspace.name
+  const options = byId('workspace-options')
+  options.replaceChildren()
+
+  for (const workspace of workspaces) {
+    const item = document.createElement('li')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = workspace.name
+    button.setAttribute('aria-pressed', String(workspace === activeWorkspace))
+    button.addEventListener('click', () => openWorkspace(workspace))
+    item.append(button)
+    options.append(item)
+  }
+}
 
 function showRoute(moveFocus = false) {
-  const requested = window.location.hash.slice(1)
-  if (requested === 'main') return
+  const isSettings = window.location.hash === '#settings'
+  const hasSampleFigures = activeWorkspace === sampleWorkspace
+  const route = isSettings ? 'settings' : 'overview'
 
-  let route = 'personal'
-  if (Object.hasOwn(titles, requested) && features[requested] !== false) route = requested
-
-  byId('personal-view').hidden = route !== 'personal'
-  byId('settings-view').hidden = route !== 'settings'
-  byId('other-view').hidden = !features[route]
-  pageTitle.textContent = titles[route]
+  byId('personal-view').hidden = isSettings || !hasSampleFigures
+  byId('settings-view').hidden = !isSettings
+  byId('other-view').hidden = isSettings || hasSampleFigures
+  byId('workspace-settings-name').textContent = activeWorkspace.name
+  pageTitle.textContent = isSettings ? 'Settings' : activeWorkspace.name
   for (const link of routeLinks) {
-    link.hidden = features[link.dataset.route] === false
     if (link.dataset.route === route) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
 
   if (moveFocus) pageTitle.focus()
+}
+
+function openWorkspace(workspace) {
+  activeWorkspace = workspace
+  picker.open = false
+  renderWorkspacePicker()
+
+  if (window.location.hash === '#overview') showRoute(true)
+  else window.location.hash = 'overview'
 }
 
 for (const link of routeLinks) {
@@ -171,39 +197,44 @@ for (const link of routeLinks) {
   })
 }
 
-menu.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.open) {
-    menu.open = false
-    menu.querySelector('summary').focus()
-  }
-})
+for (const disclosure of [menu, picker]) {
+  disclosure.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && disclosure.open) {
+      disclosure.open = false
+      disclosure.querySelector('summary').focus()
+    }
+  })
+}
 
-for (const control of featureSwitches) {
-  control.addEventListener('click', () => {
-    activeSwitch = control
-    const feature = control.dataset.feature
-    const action = features[feature] ? 'Turn off' : 'Turn on'
-    byId('dialog-title').textContent = `${action} ${titles[feature]}?`
-    byId('dialog-description').textContent = features[feature]
-      ? `${titles[feature]} will be removed from workspace navigation in this preview.`
-      : `${titles[feature]} will appear in workspace navigation in this preview.`
-    byId('confirm-feature').textContent = action
-    control.focus()
+for (const trigger of document.querySelectorAll('[data-create-workspace]')) {
+  trigger.addEventListener('click', () => {
+    workspaceForm.reset()
+    workspaceName.setCustomValidity('')
+    trigger.focus()
     dialog.showModal()
   })
 }
 
-dialog.addEventListener('submit', event => {
-  if (event.submitter?.value !== 'confirm' || !activeSwitch) return
+byId('cancel-workspace').addEventListener('click', () => dialog.close())
+workspaceName.addEventListener('input', () => workspaceName.setCustomValidity(''))
 
-  const feature = activeSwitch.dataset.feature
-  const enabled = !features[feature]
-  features[feature] = enabled
-  activeSwitch.setAttribute('aria-checked', String(enabled))
-  activeSwitch.querySelector('.switch-state').textContent = enabled ? 'On' : 'Off'
-  feedback.textContent = `${titles[feature]} is ${enabled ? 'on' : 'off'} in this preview.`
-  showRoute()
+workspaceForm.addEventListener('submit', event => {
+  event.preventDefault()
+  const name = workspaceName.value.trim()
+  if (!name) {
+    workspaceName.setCustomValidity('Enter a workspace name.')
+    workspaceName.reportValidity()
+    return
+  }
+
+  const workspace = { name }
+  workspaces.push(workspace)
+  dialog.close()
+  openWorkspace(workspace)
 })
 
-window.addEventListener('hashchange', () => showRoute(true))
+window.addEventListener('hashchange', () => {
+  if (window.location.hash !== '#main') showRoute(true)
+})
+renderWorkspacePicker()
 showRoute()

@@ -12,26 +12,29 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand"><img src="pennyos-mark.png" alt="" width="30" height="30">PennyOS</div>
-      <nav class="workspace-nav" aria-label="Workspace">
-        <a href="#personal" data-route="personal" aria-current="page">Personal</a>
-        <a href="#household" data-route="household" hidden>Household</a>
-        <a href="#business" data-route="business" hidden>Business</a>
+      <details class="workspace-picker">
+        <summary>
+          <span><span class="picker-label">Workspace</span><strong id="selected-workspace">Personal</strong></span>
+        </summary>
+        <div class="picker-options">
+          <ul id="workspace-options" aria-label="Workspaces"></ul>
+          <button type="button" class="picker-create" data-create-workspace>Create workspace</button>
+        </div>
+      </details>
+
+      <nav class="workspace-nav desktop-nav" aria-label="Workspace navigation">
+        <a href="#overview" data-route="overview" aria-current="page">Overview</a>
         <a href="#settings" data-route="settings">Settings</a>
       </nav>
-    </aside>
 
-    <header class="mobile-header">
-      <div class="brand"><img src="pennyos-mark.png" alt="" width="28" height="28">PennyOS</div>
       <details class="mobile-menu">
         <summary>Menu</summary>
-        <nav class="workspace-nav" aria-label="Workspace">
-          <a href="#personal" data-route="personal" aria-current="page">Personal</a>
-          <a href="#household" data-route="household" hidden>Household</a>
-          <a href="#business" data-route="business" hidden>Business</a>
+        <nav class="workspace-nav" aria-label="Workspace navigation">
+          <a href="#overview" data-route="overview" aria-current="page">Overview</a>
           <a href="#settings" data-route="settings">Settings</a>
         </nav>
       </details>
-    </header>
+    </aside>
 
     <main class="main-content" id="main" tabindex="-1">
       <div class="page-heading">
@@ -98,35 +101,11 @@
         </section>
       </div>
 
-      <div id="settings-view" hidden>
-        <section class="settings-layout" aria-labelledby="features-heading">
-          <div>
-            <h2 id="features-heading">Optional features</h2>
-            <p class="meta">Turn on each workspace separately.</p>
-          </div>
-          <div class="panel feature-panel">
-            <div class="feature-row">
-              <div>
-                <h3>Household</h3>
-                <p class="meta">Track household finances in their own workspace.</p>
-              </div>
-              <button type="button" class="feature-switch" data-feature="household" role="switch" aria-checked="false" aria-label="Household">
-                <span class="switch-state" aria-hidden="true">Off</span><span class="switch-track" aria-hidden="true"></span>
-              </button>
-            </div>
-            <div class="feature-row">
-              <div>
-                <h3>Business</h3>
-                <p class="meta">Review business finances in their own workspace.</p>
-              </div>
-              <button type="button" class="feature-switch" data-feature="business" role="switch" aria-checked="false" aria-label="Business">
-                <span class="switch-state" aria-hidden="true">Off</span><span class="switch-track" aria-hidden="true"></span>
-              </button>
-            </div>
-          </div>
-          <p class="settings-feedback meta" role="status"></p>
-        </section>
-      </div>
+      <section id="settings-view" class="panel workspace-settings" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading">Current workspace</h2>
+        <dl class="workspace-details"><dt>Name</dt><dd id="workspace-settings-name">Personal</dd></dl>
+        <button type="button" class="button" data-create-workspace>Create workspace</button>
+      </section>
 
       <div id="other-view" class="panel" hidden>
         <p class="meta">No sample financial records in this workspace.</p>
@@ -134,13 +113,16 @@
     </main>
   </div>
 
-  <dialog id="feature-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
-    <form method="dialog">
-      <h2 id="dialog-title"></h2>
-      <p id="dialog-description" class="meta"></p>
+  <dialog id="workspace-dialog" aria-labelledby="dialog-title">
+    <form id="workspace-form" method="dialog">
+      <h2 id="dialog-title">Create workspace</h2>
+      <div class="dialog-field">
+        <label for="workspace-name">Workspace name</label>
+        <input id="workspace-name" name="workspace-name" type="text" required autofocus>
+      </div>
       <div class="dialog-actions">
-        <button type="submit" class="button" value="cancel" autofocus>Cancel</button>
-        <button type="submit" class="button primary-button" value="confirm" id="confirm-feature"></button>
+        <button type="button" class="button" id="cancel-workspace">Cancel</button>
+        <button type="submit" class="button primary-button">Create workspace</button>
       </div>
     </form>
   </dialog>

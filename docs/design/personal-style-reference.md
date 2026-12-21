@@ -4,9 +4,10 @@ Personal opens with the user's net worth, what they own, and what they owe. The 
 
 ## Review the mockups
 
-- [Desktop mockup](personal-desktop.png) shows Personal in a left sidebar, with both account balances and monthly cash flow visible below the net worth snapshot at 1440 × 900.
-- [Mobile mockup](personal-mobile.png) shows the full overview at 390 pixels wide. At 390 × 844, the first screen shows the net worth snapshot, account balances, and income and spending. Scroll to see the full history chart.
-- [Interactive mockup](personal-overview.html) adapts to browser width. Open **Settings** to try the separate Household and Business controls, and **View history as a table** to inspect the chart data. Use the **Menu** on a narrow screen. The interactions use sample data and reset on reload.
+- [Desktop mockup](personal-desktop.png) shows the open workspace picker in the sidebar and the Personal overview at 1440 × 900.
+- [Mobile mockup](personal-mobile.png) shows the open workspace picker in the header and the full overview at 390 pixels wide. Net worth leads, with account balances directly below it.
+- [Create workspace mockup](workspace-create.png) shows the form for naming a new workspace.
+- [Interactive mockup](personal-overview.html) lets you switch workspaces, create one of your own, and view the net worth history as a table. The preview starts in Personal and resets on reload.
 
 ## Color
 
@@ -37,11 +38,13 @@ Use blue for navigation and focus, green for the mark and selected data, and neu
 - Use a 228 px desktop sidebar, 36 px desktop content gutters, and a 20 px grid gap. Mobile has 16 px gutters and a 16 px gap. Cards use a 12 px corner radius and flat surfaces.
 - Keep the desktop account and cash flow cards aligned under the lead card. Stack cards in reading order at narrow widths. The chart stays full width at each size.
 
-## Navigation and settings
+## Workspace picker and navigation
 
-Personal and Settings are visible in the desktop sidebar and available from the mobile header's Menu. Use a tonal background, stronger text weight, and `aria-current` for the selected destination. Close the mobile menu on selection and move focus to the destination heading. Escape closes the menu and returns focus to its control.
+Show the active workspace in the desktop sidebar and mobile header. Open the picker to see the workspaces available to the user. The sample list contains Personal, Business, and Family. Users choose their own names when they create workspaces.
 
-Personal is the default. Household and Business each start off in Settings and stay out of financial navigation until their own opt-in succeeds. Give each switch its own name and on/off state. Show a confirmation before changing the setting and report the outcome beside the controls. In the app, use the server-confirmed state before exposing a newly enabled workspace.
+**Create workspace** opens a form with a **Workspace name** field. After creation, the new workspace appears in the picker and its overview opens. In the preview, only Personal has sample financial records. Switching to another workspace shows its empty state.
+
+Overview and Settings are available in the desktop sidebar and in the mobile Menu. Highlight the selected workspace and destination. Close the picker or menu after selection and move focus to the destination heading. Escape closes either disclosure and returns focus to its control.
 
 ## Financial cards, tables, and charts
 
@@ -54,4 +57,4 @@ Personal is the default. Household and Business each start off in Settings and s
 
 Use at least 4.5:1 contrast for normal text and 3:1 for large text and meaningful control indicators or chart marks. The dark secondary text is 8.45:1 on the raised surface, the pale blue focus color is 8.43:1 on the same surface, and the green chart line is 4.13:1 on its card. Use the lighter green for positive text on dark cards. [W3C text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [W3C non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
-Use a visible 2 px focus outline with a 3 px offset. Keep focused controls visible when a menu opens or closes. Use 44 px minimum touch heights for menu items, switches, and confirmation controls. [W3C visible focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
+Use a visible 2 px focus outline with a 3 px offset. Keep focused controls visible when a menu opens or closes. Use 44 px minimum touch heights for menu items, workspace choices, and form controls. [W3C visible focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
