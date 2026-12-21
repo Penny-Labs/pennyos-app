@@ -48,22 +48,25 @@ function amountMode(m: CSVMapping) {
 watch([signature, layoutChanged, attempt], ([key, changed], _, onCleanup) => {
   error.value = ''
   if (changed || key === checked.value) return
-  let active = true
+  const controller = new AbortController()
   const timer = setTimeout(async () => {
     try {
-      const result = await book.request<CSVInspection>(path + '/inspect', { ...body, format: layout.value, mapping: mapping.value })
-      if (active) {
+      const result = await book.request<CSVInspection>(
+        path + '/inspect', { ...body, format: layout.value, mapping: mapping.value },
+        undefined, {}, controller.signal,
+      )
+      if (!controller.signal.aborted) {
         issueOffset.value = 0
         inspection.value = result
         checked.value = key
       }
     }
     catch (e) {
-      if (active) error.value = messageFor(e)
+      if (!controller.signal.aborted) error.value = messageFor(e)
     }
   }, 250)
   onCleanup(() => {
-    active = false
+    controller.abort()
     clearTimeout(timer)
   })
 }, { immediate: true })

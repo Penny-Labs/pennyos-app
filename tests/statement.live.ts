@@ -116,13 +116,12 @@ test('keep the most recent sign choice after a slow inspection and change files 
   }, { times: 1 })
   const request = page.waitForRequest('**/imports/inspect?*')
   await page.getByLabel('How amounts are shown').selectOption('invert')
-  await request
+  const staleRequest = await request
   await expect(save).toBeDisabled()
   await page.getByLabel('How amounts are shown').selectOption('signed')
   await expect(save).toBeEnabled()
-  const done = page.waitForResponse('**/imports/inspect?*')
   release()
-  await done
+  await expect.poll(() => staleRequest.failure()?.errorText).toContain('ABORTED')
   await expect(sample).not.toContainText('-$44.90')
   await expect(sample).toContainText('$44.90')
   await page.getByRole('button', { name: 'Change file or account' }).click()

@@ -39,8 +39,16 @@ export default defineEventHandler(async (event) => {
     headers.set('content-type', 'application/json')
     body = await readRawBody(event)
   }
+  // A completed upload can take longer than a regular request to check
+  // or apply. Cancel work on disconnect while keeping the normal timeout
+  // for individual upload parts and all unrelated requests.
+  const statement = method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/inspect)?|imports\/[^/]+\/apply)$/.test(url.pathname)
+  const connection = new AbortController()
+  const disconnected = () => connection.abort()
+  if (statement) event.node.res.once('close', disconnected)
+  const signal = statement ? connection.signal : AbortSignal.timeout(30000)
   try {
-    const response = await fetch(target, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(30000) })
+    const response = await fetch(target, { method, headers, body, redirect: 'error', signal })
     for (const cookie of response.headers.getSetCookie()) {
       if (cookie.startsWith('pennyos_session=')) appendResponseHeader(event, 'set-cookie', cookie)
     }
@@ -55,5 +63,8 @@ export default defineEventHandler(async (event) => {
   }
   catch {
     return fail(503, 'unavailable')
+  }
+  finally {
+    if (statement) event.node.res.off('close', disconnected)
   }
 })
