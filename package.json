@@ -12,6 +12,7 @@
     "check": "yarn typecheck && yarn build",
     "test:e2e": "playwright test",
     "test:live": "playwright test --config playwright.live.config.ts",
+    "test:paired": "bash scripts/test-paired.sh",
     "lint": "eslint . --max-warnings=0"
   },
   "dependencies": {

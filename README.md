@@ -49,7 +49,11 @@ GitHub Actions runs ESLint and TypeScript validation in the **Lint** job. The **
 
 ### Exercise the real API locally
 
-Use a disposable, migrated database. Create its restricted runtime login as described in the API guide. Set `PENNYOS_TEST_RUNTIME_DATABASE_URL` to that login's connection URL and `PENNYOS_SECRET_KEY` to the temporary test key. The test creates accounts and leaves their records in this database. Build the current sibling API with `make -C ../pennyos-api build`, then run `yarn build` and `yarn test:live`. The suite starts the API and production UI on loopback ports 43130 and 43131. It exercises the one-time CLI handoff, authenticator setup, a Chromium virtual passkey, workspace switching, settings and recovery. This suite is separate from fixture previews.
+With Docker, OpenSSL, Make, Go and the sibling `../pennyos-api` checkout available, run `yarn test:paired`. This builds both projects and uses a new PostgreSQL 18 container on a random loopback port. The test creates credentials and workspaces inside that disposable environment. It leaves the development databases alone and stops the container on exit.
+
+The suite checks local authentication and recovery, account and source management, overlapping imports, optional views, activity reconciliation, net worth, portfolio history and mobile layouts. It also restores a backup to a second database, clears restored sessions and login challenges, signs in again with the original authenticator, and checks ownership, financial records and access to an encrypted fixture connection. Allow an authenticator interval for this test. Leave loopback ports 43130–43132 free.
+
+To run against a database you manage, use a disposable, migrated database. Create its restricted runtime login as described in the API guide. Set `PENNYOS_TEST_RUNTIME_DATABASE_URL` to that login's connection URL and `PENNYOS_SECRET_KEY` to the temporary test key. The test creates accounts and leaves their records in this database. Build the current sibling API with `make -C ../pennyos-api build`, then run `yarn build` and `yarn test:live`. The suite starts the API and production UI on loopback ports 43130 and 43131. It exercises the one-time CLI handoff, authenticator setup, a Chromium virtual passkey, workspace switching, settings and recovery. This suite is separate from fixture previews.
 
 ## Run the production image
 
