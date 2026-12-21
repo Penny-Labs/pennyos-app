@@ -2,6 +2,17 @@
 
 PennyOS opens your first private workspace after sign-in. The Nuxt server connects to a private PennyOS API. The browser uses the UI’s own origin and a server-issued HTTP-only session cookie.
 
+## Try the whole app
+
+Place this checkout next to [pennyos-api](https://github.com/Penny-Labs/pennyos-api). With Docker Compose, Bash and OpenSSL installed, run these commands from the API checkout.
+
+```sh
+./scripts/local-app.sh up
+./scripts/local-app.sh accounts create tester@example.test
+```
+
+Open [PennyOS](http://localhost:3000) and follow [Your first workspace](docs/first-workspace.md) to sign in, import four sample transactions, and check the resulting balance, spending and transfer. The stack keeps its database and key across restarts. See [setup and recovery](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md) for Kubernetes and backup instructions.
+
 ## Run locally
 
 Use Node.js 26 and Yarn 4.12.0. If Yarn is missing, install it with `npm install --global @yarnpkg/cli-dist@4.12.0`.
@@ -16,7 +27,7 @@ Open [PennyOS](http://localhost:3000). To connect to the local API, run `make st
 
 Create an account with the operator command in the [API sign-in guide](https://github.com/Penny-Labs/pennyos-api#local-sign-in). Choose **Set up account** and enter the token privately, name your workspace, choose a password, scan the QR code and save the recovery codes. Wait for the next authenticator code before signing in. Settings lets you add a passkey, change credentials or revoke sessions. To replace a lost authenticator, use **Recover account** with your password and one recovery code, or request an operator reset token.
 
-Use `http://localhost:3000` for the browser in local development. For other environments set the API's `PENNYOS_AUTH_ORIGIN` to the exact HTTPS UI origin. Keep `NUXT_API_BASE_URL` server-side. The [connection check](/status) is available at `/status` even when sign-in cannot reach the API.
+Use `http://localhost:3000` for the browser in local development. For other environments set the API's `PENNYOS_AUTH_ORIGIN` to the exact HTTPS UI origin. Keep `NUXT_API_BASE_URL` server-side. The connection check at `/status` is available even when sign-in cannot reach the API.
 
 Set `NUXT_PUBLIC_FIXTURES_ENABLED=true` in `.env` and restart the dev server to open **Component preview** at `/preview`. Its sample transactions and notes live in the preview page and reset when you leave it.
 
@@ -31,6 +42,8 @@ Use **Add account** for accounts, assets and debts. Set the currency when creati
 For a trial run select **Sample records**, create a USD bank account and open **Imports**. Download the sample file there. See the [CSV guide](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/imports.md) for the exact columns, amount signs and date rules. Select the destination and preview the file before applying. Data stays in the mode you selected, so keep fictional files in Sample records.
 
 An invalid file changes no activity. After an interrupted apply, use **Check saved status** or reopen the job from Recent imports. Review a stale file again. Open the account’s activity and select a description to inspect original values and correct the classification. Corrections survive reimports until you restore the source.
+
+Choose **Dates and accounts** on Overview, Activity, Portfolio or Net worth to inspect a period. Use **Settings** to enable Household or Business independently. The [walkthrough](docs/first-workspace.md) explains the supported views and [verification results](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/verification.md) cover the paired builds.
 
 ## Check the UI
 

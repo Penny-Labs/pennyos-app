@@ -2,6 +2,8 @@
 
 The chart runs the production Nitro server as a non-root user, behind a ClusterIP Service on port 3000. Both Kubernetes probes default to the UI’s `/healthz` endpoint. The UI stays available during an API outage so the sign-in screen can report the connection failure.
 
+See the [paired installation and recovery guide](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md) for database setup, exact Helm settings and operator enrollment. After installation, verify the [first workspace](../docs/first-workspace.md) from the intended browser origin.
+
 ## Build and configure
 
 Use Docker, Kubernetes, kubectl, and Helm. For a local cluster, load the image into its nodes or use a registry the cluster can pull from.
