@@ -24,7 +24,7 @@ watch([search, kind, order], () => { offset.value = 0 })
   <section class="panel stack" aria-labelledby="balances">
     <div class="row">
       <h2 id="balances">Account balances</h2>
-      <NuxtLink v-if="compact && matches.length" :to="link('net-worth')">Breakdown ({{ matches.length }})</NuxtLink>
+      <WorkspaceLink v-if="compact && matches.length" :to="link('net-worth')">Breakdown ({{ matches.length }})</WorkspaceLink>
     </div>
     <div v-if="!compact && accounts.length" class="toolbar">
       <label>Find an account<input v-model="search" type="search"></label>
@@ -43,7 +43,7 @@ watch([search, kind, order], () => { offset.value = 0 })
     </div>
     <template v-if="!accounts.length">
       <p>Start with a bank account, card, investment, asset or debt. You can add a balance later.</p>
-      <NuxtLink :to="link('accounts', { record: 'new' })">Add your first account</NuxtLink>
+      <WorkspaceLink :to="link('accounts', { record: 'new' })">Add your first account</WorkspaceLink>
     </template>
     <p v-else-if="!visible.length" role="status">No accounts match these filters.</p>
     <template v-else>
@@ -53,7 +53,7 @@ watch([search, kind, order], () => { offset.value = 0 })
         <tbody>
           <tr v-for="item in visible" :key="item.id">
             <td>
-              <NuxtLink :to="link('accounts', { record: item.id })">{{ item.name }}</NuxtLink>
+              <WorkspaceLink :to="link('accounts', { record: item.id })">{{ item.name }}</WorkspaceLink>
               <small>{{ kinds[item.kind] }} · {{ ownerName(item) }}{{ item.included ? '' : ' · Excluded' }}</small>
             </td>
             <td class="number">

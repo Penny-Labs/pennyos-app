@@ -94,7 +94,7 @@ onMounted(load)
     <section v-if="current && target" class="panel stack" aria-label="Import details">
       <div class="row">
         <h2>{{ statuses[current.status] }} · {{ target.name }}</h2>
-        <NuxtLink :to="book.link('imports', { target: target.id })">Preview another file</NuxtLink>
+        <WorkspaceLink :to="book.link('imports', { target: target.id })">Preview another file</WorkspaceLink>
       </div>
       <p>{{ sourceName(target, current.sourceId) }} · {{ target.currency }} · {{ new Date(current.createdAt).toLocaleString() }}</p>
       <p role="status">
@@ -109,7 +109,7 @@ onMounted(load)
         <p>Nothing applied yet. Review new rows and changes. User corrections will be kept.</p>
         <Button label="Apply import" :disabled="busy" @click="apply" />
       </template>
-      <NuxtLink v-if="current.status === 'applied'" :to="book.link('accounts', { record: target.id })">View account activity</NuxtLink>
+      <WorkspaceLink v-if="current.status === 'applied'" :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
       <p v-if="busy" role="status">Applying the file in one transaction…</p>
       <table>
         <caption class="sr-only">Import decisions, errors first</caption>
@@ -149,7 +149,7 @@ onMounted(load)
         </label>
         <template v-if="selected && source">
           <p>Activity source · {{ source.label }}<template v-if="source.reference !== selected.id"> · {{ source.reference }}</template></p>
-          <NuxtLink :to="book.link('accounts', { record: selected.id })">Choose a different verified source</NuxtLink>
+          <WorkspaceLink :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
         </template>
         <label>CSV file
           <input type="file" accept=".csv,text/csv" required :disabled="busy" @change="file = ($event.target as HTMLInputElement).files?.[0]">
@@ -160,7 +160,7 @@ onMounted(load)
       <div v-else class="panel stack">
         <h2>Add an account first</h2>
         <p>Bank, card, loan and investment accounts can receive transactions.</p>
-        <NuxtLink :to="book.link('accounts', { record: 'new' })">Create an account</NuxtLink>
+        <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Create an account</WorkspaceLink>
       </div>
       <section class="panel stack">
         <h2>CSV format</h2>
@@ -178,9 +178,9 @@ onMounted(load)
       <h2>Recent imports</h2>
       <p v-if="!jobs.length">No saved imports for this selection.</p>
       <div v-for="job in jobs" :key="job.id" class="row entry">
-        <NuxtLink :to="book.link('imports', { job: job.id })">
+        <WorkspaceLink :to="book.link('imports', { job: job.id })">
           {{ accounts.find(a => a.id === job.accountId)?.name }} · {{ statuses[job.status] }}
-        </NuxtLink>
+        </WorkspaceLink>
         <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.counts.total }} {{ job.counts.total === 1 ? 'row' : 'rows' }}</small>
       </div>
     </section>

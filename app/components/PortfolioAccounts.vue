@@ -12,13 +12,13 @@ function authority(item: Account, field: SourceField) {
   <section v-if="!investments.length" class="panel stack">
     <h2>No investment accounts in this selection</h2>
     <p>Choose a brokerage, retirement or HSA account to review holdings.</p>
-    <NuxtLink :to="book.link('accounts', { record: 'new' })">Add an investment account</NuxtLink>
+    <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Add an investment account</WorkspaceLink>
   </section>
   <section v-for="line in investments" :key="line.account.id" class="panel stack" :aria-labelledby="'holding-' + line.account.id">
     <div class="row">
       <div>
         <h2 :id="'holding-' + line.account.id">
-          <NuxtLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</NuxtLink>
+          <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</WorkspaceLink>
         </h2>
         <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
       </div>
@@ -35,6 +35,6 @@ function authority(item: Account, field: SourceField) {
     <p v-if="line.positionsStale" class="notice">Stale position statement</p>
     <p v-if="line.unknownBasis">Unknown cost basis · {{ line.unknownBasis }} positions</p>
     <HoldingsTable :account="line.account" />
-    <NuxtLink :to="book.link('activity', { accounts: line.account.id, group: 'all' })">Review activity for {{ line.account.name }}</NuxtLink>
+    <WorkspaceLink :to="book.link('activity', { accounts: line.account.id, group: 'all' })">Review activity for {{ line.account.name }}</WorkspaceLink>
   </section>
 </template>

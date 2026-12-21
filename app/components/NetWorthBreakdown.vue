@@ -32,7 +32,7 @@ function treatment(line: CompositionLine) {
       <tbody>
         <tr v-for="line in composition" :key="line.account.id">
           <td>
-            <NuxtLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</NuxtLink>
+            <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</WorkspaceLink>
             <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
             <small v-if="line.business">{{ ownership(line) }}</small>
             <small>{{ cash(line.account.balance, line.account.currency) }} {{ line.account.currency }} · {{ sourceName(line.account, line.account.valueSource) }}</small>
@@ -45,6 +45,6 @@ function treatment(line: CompositionLine) {
         </tr>
       </tbody>
     </table>
-    <NuxtLink :to="book.link('activity')">See gross debt and payments</NuxtLink>
+    <WorkspaceLink :to="book.link('activity')">See gross debt and payments</WorkspaceLink>
   </section>
 </template>

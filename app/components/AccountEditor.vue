@@ -128,7 +128,7 @@ async function save() {
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <div class="actions">
       <Button :label="original ? 'Save account' : 'Create account'" type="submit" :disabled="busy || !input.name" />
-      <NuxtLink v-if="!original" :to="book.link('accounts')">Cancel</NuxtLink>
+      <WorkspaceLink v-if="!original" :to="book.link('accounts')">Cancel</WorkspaceLink>
     </div>
   </form>
 </template>

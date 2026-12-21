@@ -39,7 +39,7 @@ onMounted(load)
     <p class="error" role="alert">{{ error }}</p>
     <div class="actions">
       <Button label="Retry report" class="secondary" @click="load" />
-      <NuxtLink :to="book.link(props.page, { from: undefined, through: undefined, accounts: undefined })">Reset filters</NuxtLink>
+      <WorkspaceLink :to="book.link(props.page, { from: undefined, through: undefined, accounts: undefined })">Reset filters</WorkspaceLink>
     </div>
   </div>
   <p v-else-if="!data" role="status">Loading report…</p>

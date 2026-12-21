@@ -34,7 +34,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
       </div>
       <small>{{ totals.records }} included records · Latest activity {{ totals.latest }}</small>
     </template>
-    <p v-else>No included USD activity in this period. <NuxtLink :to="book.link('imports')">Import a statement</NuxtLink></p>
+    <p v-else>No included USD activity in this period. <WorkspaceLink :to="book.link('imports')">Import a statement</WorkspaceLink></p>
     <p v-if="warning" class="notice">Partial coverage · {{ warning }}</p>
     <small>Based on recorded activity. Transfers and investment sales stay separate.</small>
   </section>

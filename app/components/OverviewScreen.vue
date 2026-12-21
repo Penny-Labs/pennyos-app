@@ -19,7 +19,7 @@ const omitted = computed(() => composition.filter(line => ['excluded', 'underlyi
   <section v-if="!composition.length" class="panel stack empty">
     <h2>Start with an account</h2>
     <p>Add a bank account, card, investment, property or debt in this view. You can enter a balance now and import a statement later.</p>
-    <div><NuxtLink class="action-link" :to="book.link('accounts', { record: 'new' })">Add your first account</NuxtLink></div>
+    <div><WorkspaceLink class="action-link" :to="book.link('accounts', { record: 'new' })">Add your first account</WorkspaceLink></div>
   </section>
   <template v-else>
     <section class="panel stack position" aria-labelledby="position-title">
@@ -52,8 +52,8 @@ const omitted = computed(() => composition.filter(line => ['excluded', 'underlyi
         <span v-if="value.known + value.unsupportedFx < value.expected">Some valuations are missing.</span>
       </p>
       <div v-if="page === 'overview'" class="row">
-        <NuxtLink :to="book.link('net-worth')">How net worth is calculated</NuxtLink>
-        <NuxtLink v-if="investments.length" :to="book.link('portfolio')">Portfolio · {{ measureLabel(portfolio) }}{{ portfolio.known < portfolio.expected ? ' (partial)' : '' }}</NuxtLink>
+        <WorkspaceLink :to="book.link('net-worth')">How net worth is calculated</WorkspaceLink>
+        <WorkspaceLink v-if="investments.length" :to="book.link('portfolio')">Portfolio · {{ measureLabel(portfolio) }}{{ portfolio.known < portfolio.expected ? ' (partial)' : '' }}</WorkspaceLink>
         <small v-if="omitted.length">{{ omitted.length }} accounts counted indirectly or excluded</small>
       </div>
     </section>
@@ -62,7 +62,7 @@ const omitted = computed(() => composition.filter(line => ['excluded', 'underlyi
       <section v-else class="panel stack">
         <h2>Account balances</h2>
         <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
-        <NuxtLink :to="book.link('net-worth')">Review accounts</NuxtLink>
+        <WorkspaceLink :to="book.link('net-worth')">Review accounts</WorkspaceLink>
       </section>
       <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })" />
     </div>

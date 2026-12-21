@@ -43,7 +43,7 @@ function show(group: string, category?: string, ids?: string[]) {
         <p v-if="debts.some(d => d.omitted || d.stale)" class="notice">Partial or stale debt coverage</p>
         <div v-for="debt in debts" :key="debt.accountId" class="entry">
           <div class="row">
-            <NuxtLink :to="book.link('accounts', { record: debt.accountId })">{{ account(debt.accountId).name }}</NuxtLink>
+            <WorkspaceLink :to="book.link('accounts', { record: debt.accountId })">{{ account(debt.accountId).name }}</WorkspaceLink>
             <span>{{ cash(debt.owed, account(debt.accountId).currency) }} {{ account(debt.accountId).currency }}</span>
           </div>
           <small>{{ debt.effective || 'No valuation' }}{{ debt.stale ? ' · Stale' : '' }}</small>
@@ -75,7 +75,7 @@ function show(group: string, category?: string, ids?: string[]) {
     <summary>Activity coverage by source ({{ coverage.length }})</summary>
     <p>Recorded dates only. A source is stale if its latest activity is over 30 days before {{ period.through }}.</p>
     <div v-for="item in coverage" :key="item.accountId" class="entry">
-      <NuxtLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</NuxtLink>
+      <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</WorkspaceLink>
       · {{ sourceName(account(item.accountId), item.sourceId) }}
       <small>{{ item.count }} records · {{ item.first ? item.first + ' – ' + item.latest : 'No activity' }}{{ item.stale ? ' · Stale' : '' }}</small>
       <small v-if="item.omitted">{{ treatments[item.omitted] }}</small>

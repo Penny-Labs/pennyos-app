@@ -48,7 +48,7 @@ watch(() => route.fullPath, async () => {
       <FinanceRoot
         v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath + workspace.features.business + workspace.features.household"
         :workspace="workspace" :page="page" @refresh="$emit('refresh')" />
-      <NuxtLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</NuxtLink>
+      <WorkspaceLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</WorkspaceLink>
     </main>
   </div>
 </template>

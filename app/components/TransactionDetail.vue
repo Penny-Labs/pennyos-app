@@ -72,7 +72,7 @@ onMounted(() => {
           <p>{{ item.original.kind }} · {{ item.original.category || 'No category' }}</p>
           <small v-if="item.original.reference">Reference {{ item.original.reference }}</small>
           <small v-if="item.original.kind === 'sale'">Basis {{ item.original.basis || 'Unknown' }}</small>
-          <NuxtLink v-if="item.importId" :to="book.link('imports', { job: item.importId })">View import</NuxtLink>
+          <WorkspaceLink v-if="item.importId" :to="book.link('imports', { job: item.importId })">View import</WorkspaceLink>
         </div>
       </template>
       <Button v-else-if="error" class="secondary" label="Retry" @click="load" />

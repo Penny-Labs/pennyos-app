@@ -71,7 +71,7 @@ const chart = computed(() => {
         </summary>
         <p class="muted">Difference between complete snapshots, including any deposits or withdrawals.</p>
         <div v-for="row in change.components" :key="row.accountId" class="row entry">
-          <NuxtLink :to="book.link('accounts', { record: row.accountId })">{{ account(row.accountId).name }}</NuxtLink>
+          <WorkspaceLink :to="book.link('accounts', { record: row.accountId })">{{ account(row.accountId).name }}</WorkspaceLink>
           <span>{{ signedCash(row.amount) }}</span>
         </div>
       </details>
@@ -87,7 +87,7 @@ const chart = computed(() => {
                 <details>
                   <summary>Accounts<span class="sr-only"> on {{ point.date }}</span></summary>
                   <div v-for="item in observations(point)" :key="item.accountId" class="entry">
-                    <NuxtLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</NuxtLink>
+                    <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</WorkspaceLink>
                     <small>{{ cash(item.amount) }}</small>
                   </div>
                 </details>

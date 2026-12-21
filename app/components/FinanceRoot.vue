@@ -59,17 +59,17 @@ onMounted(load)
         <option value="fixture">Sample records</option>
       </select>
     </label>
-    <NuxtLink v-if="!loading && !error && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</NuxtLink>
+    <WorkspaceLink v-if="!loading && !error && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</WorkspaceLink>
   </div>
   <p v-if="mode === 'fixture'" class="notice" role="status">Sample data · Separate from your actual records. Use this view to try entries and imports.</p>
   <p v-if="loading" role="status">Loading accounts…</p>
   <div v-else-if="error" class="panel stack">
     <p role="alert" class="error">{{ error }}</p>
     <Button label="Retry" class="secondary" @click="load" />
-    <NuxtLink :to="{ path: '/', query: { workspace: workspace.workspaceId, mode } }">Return to Personal</NuxtLink>
+    <WorkspaceLink :to="{ path: '/', query: { workspace: workspace.workspaceId, mode } }">Return to Personal</WorkspaceLink>
   </div>
   <template v-else-if="page === 'accounts' && record">
-    <NuxtLink :to="link('accounts')">All accounts</NuxtLink>
+    <WorkspaceLink :to="link('accounts')">All accounts</WorkspaceLink>
     <AccountEditor v-if="record === 'new'" />
     <AccountRecord v-else-if="current" :account="current" />
     <p v-else role="alert">Account unavailable in this view.</p>

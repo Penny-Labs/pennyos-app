@@ -74,7 +74,7 @@ onMounted(load)
   <section class="panel stack" aria-labelledby="account-activity">
     <div class="row">
       <h2 id="account-activity">Account activity</h2>
-      <NuxtLink :to="book.link('imports', { target: account.id })">Import CSV</NuxtLink>
+      <WorkspaceLink :to="book.link('imports', { target: account.id })">Import CSV</WorkspaceLink>
     </div>
     <p class="muted">{{ source?.label }} · {{ account.currency }}. Transactions and reported balances are recorded separately.</p>
     <p v-if="status" role="status">{{ status }}</p>
