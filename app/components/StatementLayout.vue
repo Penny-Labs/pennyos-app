@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { CSVFormat } from '~/utils/statement'
+import type { CSVFormat, SourceLine } from '~/utils/statement'
 
-const props = defineProps<{ expanded: boolean, csv: string }>()
+const props = defineProps<{ expanded: boolean, file: File, encoding: string }>()
 defineEmits<{ read: [] }>()
 const layout = defineModel<CSVFormat>({ required: true })
 const separators = [
@@ -13,22 +13,33 @@ const separators = [
 const separator = ref(separators.some(item => item.value === layout.value.delimiter)
   ? layout.value.delimiter : layout.value.delimiter ? 'custom' : '')
 
-const lines = computed(() => props.csv.trimEnd().split(/\r\n?|\n/))
-const edges = computed(() => {
-  const start = layout.value.firstLine || 1
-  const end = layout.value.lastLine || lines.value.length
-  const numbers = new Set([start - 1, start, start + 1, end, end + 1])
-  return [...numbers].filter(n => n > 0 && n <= lines.value.length)
-    .sort((a, b) => a - b)
-    .map((n) => {
-      const text = lines.value[n - 1] || 'Blank line'
-      return { n, text: text.length > 120 ? text.slice(0, 120) + '…' : text, included: n >= start && n <= end }
-    })
-})
+const open = ref(props.expanded)
+const edges = shallowRef<SourceLine[]>([])
+const lineError = ref(false)
+
+watch([open, () => layout.value.firstLine, () => layout.value.lastLine], ([visible, first, last], _, onCleanup) => {
+  if (!visible) return
+  const controller = new AbortController()
+  edges.value = []
+  lineError.value = false
+  const timer = setTimeout(async () => {
+    try {
+      const lines = await sourceLines(props.file, props.encoding, first, last, controller.signal)
+      if (!controller.signal.aborted) edges.value = lines
+    }
+    catch {
+      if (!controller.signal.aborted) lineError.value = true
+    }
+  }, 120)
+  onCleanup(() => {
+    controller.abort()
+    clearTimeout(timer)
+  })
+}, { immediate: true })
 </script>
 
 <template>
-  <details :open="expanded">
+  <details :open="expanded" @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary>File layout</summary>
     <div class="stack">
       <div class="columns">
@@ -65,6 +76,8 @@ const edges = computed(() => {
       </div>
       <div>
         <h3>Source lines before filtering</h3>
+        <p v-if="lineError" class="error">Choose the file again to see its source lines.</p>
+        <small v-else-if="open && !edges.length" role="status">Reading source lines…</small>
         <div v-for="line in edges" :key="line.n" class="entry">
           <small>Line {{ line.n }}<template v-if="!line.included"> · Outside range</template></small>
           <code>{{ line.text }}</code>

@@ -58,7 +58,8 @@ const errors: Record<string, string> = {
   unlink_debt_first: 'Remove linked debt before changing ownership or valuation method.',
   context_disabled: 'This view is unavailable. Choose an enabled view in the current workspace.',
   unverified_source: 'Check the source match before entering values.',
-  request_too_large: 'The file is too large. Split it into smaller files and try again.',
+  request_too_large: 'The server couldn’t accept this request. Check your selections and try again.',
+  upload_unavailable: 'This upload is incomplete or has expired. Choose Change file or account and preview the file again.',
 }
 
 export function messageFor(error: unknown) {

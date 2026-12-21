@@ -2,7 +2,7 @@
 import Button from 'primevue/button'
 import type { Account } from '~/utils/finance'
 import type { ImportJob } from '~/utils/activity'
-import type { CSVInspection } from '~/utils/statement'
+import type { CSVInspection, StatementData } from '~/utils/statement'
 
 const props = defineProps<{ accounts: Account[] }>()
 const book = useBook()
@@ -10,41 +10,75 @@ const route = useRoute()
 const accountId = ref(String(route.query.target || props.accounts[0]?.id || ''))
 const selected = computed(() => props.accounts.find(a => a.id === accountId.value))
 const source = computed(() => selected.value?.sources.find(s => s.fields.includes('activity')))
-const file = ref<File>()
+const file = shallowRef<File>()
 const encoding = ref('')
 const review = ref(false)
 const busy = ref(false)
 const error = ref('')
-const statement = shallowRef<{ csv: string, encoding: string, name: string, initial: CSVInspection }>()
+const statement = shallowRef<{ file: File, data: StatementData, encoding: string, initial: CSVInspection }>()
 const fileInput = ref<HTMLInputElement>()
+const progress = ref<{ phase: string, percent: number }>()
+let transfer: AbortController | undefined
+let draft: string | undefined
+
+function discard() {
+  if (!draft) return
+  // Abandoned drafts also expire if the browser goes offline during cleanup.
+  void book.request(draft, undefined, 'DELETE').catch(() => {})
+  draft = undefined
+}
+
+onBeforeUnmount(() => {
+  transfer?.abort()
+  discard()
+})
 
 async function preview() {
   if (busy.value || !file.value || !selected.value || !source.value) return
+  const chosen = file.value
   const path = 'accounts/' + selected.value.id + '/imports'
   const sourceId = source.value.id
+  const controller = new AbortController()
+  transfer = controller
   busy.value = true
   error.value = ''
   try {
-    const decoded = await decodeStatement(file.value, encoding.value)
-    const body = { csv: decoded.csv, sourceId }
+    const decoded = await readStatement(
+      chosen, encoding.value, controller.signal,
+      async (content, part, final, uploadId) => {
+        const result = await book.request<{ uploadId: string }>(path + '/uploads', { content, part, final, uploadId, sourceId })
+        draft = path + '/uploads/' + result.uploadId
+        return result.uploadId
+      },
+      (phase, percent) => { progress.value = { phase, percent } },
+    )
+    controller.signal.throwIfAborted()
+    progress.value = undefined
+    transfer = undefined
+    const body = { ...decoded.data, sourceId }
     const initial = await book.request<CSVInspection>(path + '/inspect', body)
     if (initial.standard && !review.value && decoded.encoding === 'utf-8') {
-      const job = await book.request<ImportJob>(path, body)
+      const job = await book.request<ImportJob>(path, body, undefined, { limit: '1' })
+      draft = undefined
       await book.go('imports', { job: job.id })
     }
     else {
-      statement.value = { ...decoded, name: file.value.name, initial }
+      statement.value = { ...decoded, file: chosen, initial }
     }
   }
   catch (e) {
-    error.value = e instanceof StatementError ? e.message : messageFor(e)
+    discard()
+    if (!controller.signal.aborted) error.value = e instanceof StatementError ? e.message : messageFor(e)
   }
   finally {
     busy.value = false
+    progress.value = undefined
+    transfer = undefined
   }
 }
 
 async function changeFile() {
+  discard()
   statement.value = undefined
   await nextTick()
   fileInput.value?.focus()
@@ -54,7 +88,7 @@ async function changeFile() {
 <template>
   <StatementMapper
     v-if="statement && selected && source" v-bind="statement"
-    :account="selected" :source="source" @change-file="changeFile"
+    :account="selected" :source="source" @change-file="changeFile" @saved="draft = undefined"
   />
   <div v-show="!statement" class="columns panels">
     <form v-if="accounts.length" class="panel form" @submit.prevent="preview">
@@ -86,7 +120,14 @@ async function changeFile() {
       </details>
       <p class="muted">Check the detected columns and amounts before applying. A preview leaves your account activity unchanged.</p>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
-      <Button type="submit" :label="busy ? 'Reading file…' : 'Preview import'" :disabled="busy || !file || !source" />
+      <div v-if="progress" class="transfer">
+        <div class="row">
+          <span role="status">{{ progress.phase }} statement · {{ progress.percent }}%</span>
+          <Button type="button" class="link" label="Cancel" @click="transfer?.abort()" />
+        </div>
+        <progress :aria-label="progress.phase + ' statement'" :value="progress.percent" max="100" />
+      </div>
+      <Button v-else type="submit" :label="busy ? 'Checking statement…' : 'Preview import'" :disabled="busy || !file || !source" />
     </form>
     <div v-else class="panel stack">
       <h2>Add an account first</h2>
@@ -97,7 +138,7 @@ async function changeFile() {
       <h2>CSV format</h2>
       <p>Use your bank’s export with the original column names and order. You can also map a file without a header.</p>
       <p>Choose a date, a description and either a signed amount or separate columns for money in and out. We’ll suggest matches and use the account currency when it’s missing.</p>
-      <p>Import up to 500 transactions per preview and 512 KiB of text per file. If the file contains several accounts, select one at a time.</p>
+      <p>Upload the whole statement. Large files are read in parts and reviewed as one import. For a file with several accounts, select one account at a time.</p>
       <template v-if="book.mode === 'fixture'">
         <a download href="/statement-example.csv">Download a sample bank export</a>
         <a download href="/checking-example.csv">Download sample USD transactions</a>
@@ -105,3 +146,7 @@ async function changeFile() {
     </section>
   </div>
 </template>
+
+<style scoped>
+.transfer progress { display: block; width: 100%; height: 8px; accent-color: var(--green); }
+</style>

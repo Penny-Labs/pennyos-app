@@ -157,3 +157,70 @@ test('map the same card type to a classification for every matching row', async 
   await page.goto(path('activity'))
   await expect(page.getByText('$41.24', { exact: true }).first()).toBeVisible()
 })
+
+test('upload a multi-megabyte statement once and reuse its parts for mapping and preview', async ({ page }) => {
+  await start(page)
+  const prefix = 'Date,Balance,Merchant,Amount\r\n2026-04-01,100,First,-1.20\r\n2026-04-02,'
+  // Put the first byte of é at the end of a slice. Quotes, CRLF, a large
+  // ignored column and the last transaction must survive the same upload.
+  const pad = '0'.repeat(128 * 1024 - Buffer.byteLength(prefix + ',"Caf') - 1)
+  const rows = Array.from({ length: 601 }, (_, n) => '2026-04-03,' + '9'.repeat(3500) + ',Market ' + n + ',-4.20')
+  const data = Buffer.from(prefix + pad + ',"Café\r\nMarket",-3.00\r\n' + rows.join('\r\n'))
+  expect(data.length).toBeGreaterThan(2 * 1024 * 1024)
+  const parts: number[] = []
+  const drafts = new Set<string>()
+  let largestRequest = 0
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (request.method() !== 'POST' || !path.includes('/imports')) return
+    const body = request.postDataJSON()
+    largestRequest = Math.max(largestRequest, request.postDataBuffer()?.length || 0)
+    if (path.endsWith('/uploads')) parts.push(body.part)
+    else drafts.add(body.uploadId)
+  })
+  await upload(page, 'year.csv', data)
+  const sample = page.getByRole('region', { name: 'Mapped transactions' })
+  await expect(sample).toContainText('603 transactions')
+  await expect(sample).toContainText('Café Market')
+  await page.getByText('File layout', { exact: true }).click()
+  await expect(page.getByText('Line 605', { exact: true })).toBeVisible()
+  await page.getByLabel('If classification is missing').selectOption('by_sign')
+  await expect(sample).toContainText('2026-04-02 · Expense')
+  await page.getByRole('button', { name: 'Save preview' }).click()
+  await expect(page.getByText(/0 of 603 processed/)).toContainText('603 new')
+  expect(parts).toEqual(Array.from({ length: Math.ceil(data.length / (128 * 1024)) }, (_, i) => i))
+  expect(drafts.size).toBe(1)
+  expect([...drafts][0]).toBeTruthy()
+  expect(largestRequest).toBeLessThan(256 * 1024)
+  await page.getByRole('button', { name: 'Last', exact: true }).click()
+  await expect(page.getByRole('table')).toContainText('Market 600')
+  await page.getByRole('button', { name: 'Apply import' }).click()
+  await expect(page.getByText(/603 of 603 processed/)).toBeVisible()
+})
+
+test('cancel a slow upload without sending more parts or saving a preview', async ({ page }) => {
+  await start(page)
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => { release = resolve })
+  let parts = 0
+  await page.route('**/imports/uploads?*', async (route) => {
+    parts++
+    const response = await route.fetch()
+    await wait
+    await route.fulfill({ response })
+  })
+  const started = page.waitForRequest('**/imports/uploads?*')
+  const removed = page.waitForResponse(r => r.url().includes('/imports/uploads/') && r.request().method() === 'DELETE')
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'long.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Payee,Amount\n' + '2026-04-01,Shop,1\n'.repeat(20000)),
+  })
+  await page.getByRole('button', { name: 'Preview import' }).click()
+  await started
+  await expect(page.getByRole('progressbar', { name: 'Uploading statement' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  release()
+  expect((await removed).status()).toBe(200)
+  expect(parts).toBe(1)
+  await expect(page.getByRole('button', { name: 'Preview import' })).toBeEnabled()
+  await expect(page.getByText('No saved imports for this selection.')).toBeVisible()
+})

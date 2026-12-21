@@ -100,7 +100,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
   async function go(page: string, params: LocationQueryRaw = {}) {
     if (!controller.signal.aborted) await router.push(link(page, params))
   }
-  async function request<T>(path: string, body?: object, method?: 'PUT' | 'PATCH', params: Record<string, string> = {}) {
+  async function request<T>(path: string, body?: object, method?: 'PUT' | 'PATCH' | 'DELETE', params: Record<string, string> = {}) {
     const search = new URLSearchParams({ mode, views, ...params })
     try {
       return await api<T>('workspaces/' + workspace.workspaceId + '/finance/' + path + '?' + search, {

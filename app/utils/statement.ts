@@ -84,24 +84,115 @@ export const fileEncodings = {
 
 export class StatementError extends Error {}
 
-export async function decodeStatement(file: File, encoding: string) {
-  const tooLarge = 'Split the file into parts of up to 512 KiB of UTF-8 text.'
-  // UTF-16 can take two bytes per ASCII character on disk.
-  if (file.size > 1024 * 1024 + 2) throw new StatementError(tooLarge)
-  const data = new Uint8Array(await file.arrayBuffer())
-  if (!encoding && data[0] === 0xff && data[1] === 0xfe) encoding = 'utf-16le'
-  if (!encoding && data[0] === 0xfe && data[1] === 0xff) encoding = 'utf-16be'
-  let csv: string
+export type StatementData = { csv: string } | { uploadId: string }
+
+// Keep even JSON-escaped control characters within the proxy's per-request
+// allowance. TextDecoder carries incomplete characters into the next slice.
+const sliceBytes = 128 * 1024
+
+async function* textParts(file: File, encoding: string, signal: AbortSignal) {
+  const decoder = new TextDecoder(encoding, { fatal: true })
+  for (let start = 0; start < file.size; start += sliceBytes) {
+    signal.throwIfAborted()
+    const end = Math.min(file.size, start + sliceBytes)
+    const data = await file.slice(start, end).arrayBuffer()
+    signal.throwIfAborted()
+    let text: string
+    try {
+      text = decoder.decode(data, { stream: end < file.size })
+    }
+    catch {
+      throw new StatementError('Check the file encoding under File options.')
+    }
+    yield { text, end }
+  }
+}
+
+type Progress = (phase: 'Reading' | 'Uploading', percent: number) => void
+
+// Test the entire file before uploading any part as UTF-8. A single byte late
+// in a Windows export can determine the encoding of every preceding row.
+async function detectEncoding(file: File, signal: AbortSignal, progress: Progress) {
+  const bom = new Uint8Array(await file.slice(0, 2).arrayBuffer())
+  if (bom[0] === 0xff && bom[1] === 0xfe) return 'utf-16le'
+  if (bom[0] === 0xfe && bom[1] === 0xff) return 'utf-16be'
   try {
-    csv = new TextDecoder(encoding || 'utf-8', { fatal: true }).decode(data)
+    for await (const { end } of textParts(file, 'utf-8', signal)) {
+      progress('Reading', Math.floor(100 * end / file.size))
+    }
+    return 'utf-8'
   }
-  catch {
-    if (encoding) throw new StatementError('Check the file encoding under File options.')
-    encoding = 'windows-1252'
-    csv = new TextDecoder(encoding).decode(data)
+  catch (e) {
+    if (e instanceof StatementError) return 'windows-1252'
+    throw e
   }
-  if (csv.includes('\0')) throw new StatementError('Choose a different encoding under File options or export a delimited text file.')
-  if (!csv.trim()) throw new StatementError('Choose a file with at least one transaction.')
-  if (new TextEncoder().encode(csv).length > 524288) throw new StatementError(tooLarge)
-  return { csv, encoding: encoding || 'utf-8' }
+}
+
+type SendPart = (content: string, part: number, final: boolean, uploadId?: string) => Promise<string>
+
+export async function readStatement(
+  file: File, selected: string, signal: AbortSignal, send: SendPart, progress: Progress,
+): Promise<{ data: StatementData, encoding: string }> {
+  const encoding = selected || await detectEncoding(file, signal, progress)
+  if (file.size > sliceBytes) progress('Uploading', 0)
+  let hasText = false
+  let uploadId: string | undefined
+  let part = 0
+  for await (const { text, end } of textParts(file, encoding, signal)) {
+    if (text.includes('\0')) throw new StatementError('Choose a different encoding under File options or export a delimited text file.')
+    hasText ||= !!text.trim()
+    if (!hasText && end === file.size) break
+    if (file.size <= sliceBytes) return { data: { csv: text }, encoding }
+    // Let the server acknowledge this part before reading more from disk.
+    uploadId = await send(text, part++, end === file.size, uploadId)
+    signal.throwIfAborted()
+    progress('Uploading', Math.floor(100 * end / file.size))
+  }
+  if (!hasText || !uploadId) throw new StatementError('Choose a file with at least one transaction.')
+  return { data: { uploadId }, encoding }
+}
+
+export interface SourceLine {
+  n: number
+  text: string
+  included: boolean
+}
+
+// Render only the range boundaries. Keep no full-file string or line index
+// while the reviewer edits the layout, even for one very long physical line.
+export async function sourceLines(file: File, encoding: string, first: number, last: number, signal: AbortSignal) {
+  const start = first || 1
+  const wanted = new Set([start - 1, start, start + 1])
+  if (last) {
+    wanted.add(last)
+    wanted.add(last + 1)
+  }
+  const result: SourceLine[] = []
+  let n = 1
+  let excerpt = ''
+  let afterCR = false
+  let tail: SourceLine | undefined
+  function record() {
+    if (wanted.has(n) || (!last && excerpt)) {
+      const text = excerpt.length > 120 ? excerpt.slice(0, 120) + '…' : excerpt || 'Blank line'
+      const line = { n, text, included: n >= start && (!last || n <= last) }
+      if (wanted.has(n)) result.push(line)
+      if (!last && excerpt) tail = line
+    }
+    excerpt = ''
+    n++
+  }
+  for await (const { text } of textParts(file, encoding, signal)) {
+    const block = afterCR && text.startsWith('\n') ? text.slice(1) : text
+    afterCR = text.endsWith('\r')
+    const lines = block.split(/\r\n?|\n/)
+    for (let i = 0; i < lines.length; i++) {
+      if (i) record()
+      if (last && n > Math.max(start, last) + 1) return result
+      excerpt += lines[i]!.slice(0, 121 - excerpt.length)
+    }
+  }
+  if (excerpt) record()
+  if (tail && !wanted.has(tail.n)) result.push(tail)
+  return result
 }

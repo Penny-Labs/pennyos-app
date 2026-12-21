@@ -2,20 +2,20 @@
 import Button from 'primevue/button'
 import type { Account, AccountSource } from '~/utils/finance'
 import type { ImportJob } from '~/utils/activity'
-import type { CSVInspection, CSVMapping } from '~/utils/statement'
+import type { CSVInspection, CSVMapping, StatementData } from '~/utils/statement'
 
 const props = defineProps<{
   initial: CSVInspection
   account: Account
   source: AccountSource
-  csv: string
-  name: string
+  file: File
+  data: StatementData
   encoding: string
 }>()
-defineEmits<{ changeFile: [] }>()
+const emit = defineEmits<{ changeFile: [], saved: [] }>()
 const book = useBook()
 const path = 'accounts/' + props.account.id + '/imports'
-const body = { sourceId: props.source.id, csv: props.csv }
+const body = { sourceId: props.source.id, ...props.data }
 const title = ref<HTMLHeadingElement>()
 const sample = ref<HTMLHeadingElement>()
 const inspection = shallowRef(props.initial)
@@ -90,7 +90,8 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    const job = await book.request<ImportJob>(path, { ...body, format: layout.value, mapping: mapping.value })
+    const job = await book.request<ImportJob>(path, { ...body, format: layout.value, mapping: mapping.value }, undefined, { limit: '1' })
+    emit('saved')
     await book.go('imports', { job: job.id })
   }
   catch (e) {
@@ -109,7 +110,7 @@ onMounted(() => title.value?.focus())
     <div class="row">
       <div>
         <h2 ref="title" tabindex="-1">Review columns</h2>
-        <small>{{ name }} · {{ encodingLabel }} · {{ account.name }} · {{ account.currency }} · {{ source.label }}</small>
+        <small>{{ file.name }} · {{ encodingLabel }} · {{ account.name }} · {{ account.currency }} · {{ source.label }}</small>
       </div>
       <Button type="button" class="link" label="Change file or account" :disabled="busy" @click="$emit('changeFile')" />
     </div>
@@ -123,7 +124,7 @@ onMounted(() => title.value?.focus())
           <Button type="button" class="link jump" label="View transaction sample" @click="sample?.focus()" />
         </div>
         <StatementLayout
-          :key="layoutKey" v-model="layout" :csv="csv" :expanded="inspection.columns.length < 2"
+          :key="layoutKey" v-model="layout" :file="file" :encoding="encoding" :expanded="inspection.columns.length < 2"
           @read="readColumns"
         />
         <p v-if="layoutChanged" class="notice" role="status">Choose Read columns again to use this layout.</p>
