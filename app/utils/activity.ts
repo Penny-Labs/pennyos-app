@@ -17,11 +17,18 @@ export interface Entry extends Classification {
   currency: string
   basis: string | null
 }
+export interface SourceEntry extends Omit<Entry, 'kind'> {
+  kind: string
+  memo?: string
+  direction?: string
+  debit?: string
+  credit?: string
+}
 interface Revision {
   revision: number
   observedAt: string
   importId?: string
-  original: Entry
+  original: SourceEntry
 }
 export interface Transaction {
   id: string
@@ -47,7 +54,7 @@ export interface ImportJob {
     line: number
     action: 'error' | 'insert' | 'update' | 'duplicate'
     error?: string
-    original: Entry
+    original: SourceEntry
     entry: Entry
     preserved: boolean
     previousRevision: number

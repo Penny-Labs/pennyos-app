@@ -118,9 +118,21 @@ onMounted(load)
           <tr v-for="row in rows" :key="row.line">
             <td>{{ row.line }}</td>
             <td>
-              {{ row.original.description || 'File validation' }}
-              <small>{{ row.original.date }} {{ row.original.amount }} {{ row.original.currency }}</small>
-              <small>{{ row.original.externalId }} · {{ row.original.kind }} {{ row.original.category }}</small>
+              <template v-if="row.error">
+                {{ originalValues(row.original) || 'File validation' }}
+              </template>
+              <template v-else>
+                {{ row.entry.description }}
+                <small>{{ row.entry.date }} · {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}</small>
+                <small>{{ actions[row.entry.kind] }}<template v-if="row.entry.category"> · {{ row.entry.category }}</template></small>
+                <small v-if="row.entry.reference">Reference {{ row.entry.reference }}</small>
+                <small v-if="row.entry.basis">Basis {{ cash(row.entry.basis, row.entry.currency) }}</small>
+                <details>
+                  <summary>Source values</summary>
+                  <small>{{ originalValues(row.original) }}</small>
+                  <small>{{ row.original.externalId ? 'Transaction ID' : 'Generated ID' }} · {{ row.entry.externalId }}</small>
+                </details>
+              </template>
             </td>
             <td>
               <span v-if="row.error" class="error">{{ row.error }}</span>

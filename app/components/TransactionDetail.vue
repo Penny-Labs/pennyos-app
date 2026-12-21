@@ -67,11 +67,8 @@ onMounted(() => {
         <h3>Original values</h3>
         <div v-for="item in transaction.history" :key="item.revision" class="entry">
           <p>Revision {{ item.revision }} · {{ item.importId ? 'CSV' : 'Manual entry' }}</p>
-          <small>{{ new Date(item.observedAt).toLocaleString() }} · {{ item.original.externalId }}</small>
-          <p>{{ item.original.date }} · {{ item.original.description }} · {{ item.original.amount }} {{ item.original.currency }}</p>
-          <p>{{ item.original.kind }} · {{ item.original.category || 'No category' }}</p>
-          <small v-if="item.original.reference">Reference {{ item.original.reference }}</small>
-          <small v-if="item.original.kind === 'sale'">Basis {{ item.original.basis || 'Unknown' }}</small>
+          <small>{{ new Date(item.observedAt).toLocaleString() }} · {{ item.original.externalId || 'Generated ID' }}</small>
+          <p>{{ originalValues(item.original) }}</p>
           <WorkspaceLink v-if="item.importId" :to="book.link('imports', { job: item.importId })">View import</WorkspaceLink>
         </div>
       </template>
