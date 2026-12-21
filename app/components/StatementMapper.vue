@@ -24,6 +24,9 @@ const mapping = ref({ ...props.initial.mapping })
 const mode = ref(amountMode(mapping.value))
 const busy = ref(false)
 const error = ref('')
+const issueOffset = ref(0)
+const issueLimit = 100
+const issueStart = ref<HTMLElement>()
 const attempt = ref(0)
 const layoutKey = ref(0)
 const signature = computed(() => JSON.stringify(mapping.value))
@@ -50,6 +53,7 @@ watch([signature, layoutChanged, attempt], ([key, changed], _, onCleanup) => {
     try {
       const result = await book.request<CSVInspection>(path + '/inspect', { ...body, format: layout.value, mapping: mapping.value })
       if (active) {
+        issueOffset.value = 0
         inspection.value = result
         checked.value = key
       }
@@ -69,6 +73,7 @@ async function readColumns() {
   error.value = ''
   try {
     const data = await book.request<CSVInspection>(path + '/inspect', { ...body, format: layout.value })
+    issueOffset.value = 0
     inspection.value = data
     layout.value = { ...data.format }
     mapping.value = { ...data.mapping }
@@ -76,6 +81,27 @@ async function readColumns() {
     layoutKey.value++
     checked.value = data.standard ? '' : signature.value
     attempt.value++
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+async function showIssues(offset: number) {
+  if (busy.value || pending.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    inspection.value = await book.request<CSVInspection>(
+      path + '/inspect', { ...body, format: layout.value, mapping: mapping.value },
+      undefined, { issueOffset: String(offset) },
+    )
+    issueOffset.value = offset
+    await nextTick()
+    issueStart.value?.focus()
   }
   catch (e) {
     error.value = messageFor(e)
@@ -172,8 +198,19 @@ onMounted(() => title.value?.focus())
               </template>
             </div>
           </div>
-          <details v-if="inspection.issues && inspection.issues.length > inspection.samples.length">
-            <summary>All {{ inspection.failed }} errors</summary>
+          <details v-if="inspection.issues && inspection.failed > inspection.samples.length">
+            <summary ref="issueStart">All {{ inspection.failed }} errors</summary>
+            <nav v-if="inspection.failed > issueLimit" aria-label="Error pages" class="row">
+              <Button
+                type="button" class="secondary" label="Previous errors" :disabled="busy || !issueOffset"
+                @click="showIssues(issueOffset - issueLimit)"
+              />
+              <span role="status">{{ issueOffset + 1 }}–{{ issueOffset + inspection.issues.length }} of {{ inspection.failed }}</span>
+              <Button
+                type="button" class="secondary" label="Next errors" :disabled="busy || issueOffset + issueLimit >= inspection.failed"
+                @click="showIssues(issueOffset + issueLimit)"
+              />
+            </nav>
             <div v-for="issue in inspection.issues" :key="issue.line" class="entry">
               <strong>Line {{ issue.line }}</strong>
               <p>{{ issue.message }}</p>
