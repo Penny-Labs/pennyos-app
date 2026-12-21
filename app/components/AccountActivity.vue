@@ -90,7 +90,7 @@ onMounted(load)
             <small>Use a minus sign for outflows.</small>
           </label>
         </div>
-        <ClassificationFields v-model="classification" />
+        <ClassificationFields v-model="classification" :account-id="account.id" />
         <label v-if="classification.kind === 'sale'">Cost basis<input v-model.trim="basis" inputmode="decimal" placeholder="Unknown"></label>
         <Button type="submit" label="Save transaction" :disabled="busy" />
       </form>
@@ -110,7 +110,7 @@ onMounted(load)
             </td>
             <td class="number">
               {{ cash(item.entry.amount, item.entry.currency) }}
-              <small>{{ item.importId ? 'CSV' : 'Manual entry' }}{{ item.corrected ? ' · Corrected' : '' }}</small>
+              <small>{{ item.importId ? 'CSV' : 'Manual entry' }}{{ item.corrected ? ' · Corrected' : item.rule ? ' · ' + item.rule.name : '' }}</small>
             </td>
           </tr>
         </tbody>
@@ -121,6 +121,6 @@ onMounted(load)
         <Button class="secondary" label="Next" :disabled="offset + limit >= entries.length" @click="offset += limit" />
       </div>
     </template>
-    <TransactionDetail v-if="selected" :id="selected" @close="selected = ''" @saved="load" />
+    <TransactionDetail v-if="selected" :id="selected" @close="selected = ''" @saved="status = $event || 'Classification saved.'; load()" />
   </section>
 </template>
