@@ -5,10 +5,6 @@ import type { ImportJob } from '~/utils/activity'
 const book = useBook()
 const route = useRoute()
 const accounts = computed(() => book.accounts.value.filter(a => a.capabilities.activity))
-const accountId = ref(String(route.query.target || accounts.value[0]?.id || ''))
-const selected = computed(() => accounts.value.find(a => a.id === accountId.value))
-const source = computed(() => selected.value?.sources.find(s => s.fields.includes('activity')))
-const file = ref<File>()
 const jobs = ref<ImportJob[]>([])
 const current = ref<ImportJob>()
 const loading = ref(true)
@@ -36,30 +32,6 @@ async function load() {
   }
   finally {
     loading.value = false
-  }
-}
-
-async function preview() {
-  if (busy.value || !file.value || !selected.value || !source.value) return
-  if (file.value.size > 524288 || !file.value.name.toLowerCase().endsWith('.csv')) {
-    error.value = 'Choose a CSV of at most 512 KiB.'
-    return
-  }
-  const id = selected.value.id
-  const sourceId = source.value.id
-  busy.value = true
-  error.value = ''
-  try {
-    const csv = new TextDecoder('utf-8', { fatal: true }).decode(await file.value.arrayBuffer())
-    const job = await book.request<ImportJob>('accounts/' + id + '/imports', { csv, sourceId })
-    await book.go('imports', { job: job.id })
-  }
-  catch (e) {
-    error.value = e instanceof TypeError && e.message.includes('decode')
-      ? 'Save the file as UTF-8 CSV and try again.' : messageFor(e)
-  }
-  finally {
-    busy.value = false
   }
 }
 
@@ -151,41 +123,7 @@ onMounted(load)
         <Button class="secondary" label="Next" :disabled="offset + limit >= orderedRows.length" @click="offset += limit" />
       </div>
     </section>
-    <div v-else-if="!jobId" class="columns panels">
-      <form v-if="accounts.length" class="panel form" @submit.prevent="preview">
-        <h2>Import transactions</h2>
-        <label>Destination account
-          <select v-model="accountId" required :disabled="busy">
-            <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.name }} · {{ account.currency }}</option>
-          </select>
-        </label>
-        <template v-if="selected && source">
-          <p>Activity source · {{ source.label }}<template v-if="source.reference !== selected.id"> · {{ source.reference }}</template></p>
-          <WorkspaceLink :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
-        </template>
-        <label>CSV file
-          <input type="file" accept=".csv,text/csv" required :disabled="busy" @change="file = ($event.target as HTMLInputElement).files?.[0]">
-        </label>
-        <p class="muted">A preview saves the rows for review. It won’t change your account activity until you apply it.</p>
-        <Button type="submit" :label="busy ? 'Validating…' : 'Preview import'" :disabled="busy || !file || !source" />
-      </form>
-      <div v-else class="panel stack">
-        <h2>Add an account first</h2>
-        <p>Bank, card, loan and investment accounts can receive transactions.</p>
-        <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Create an account</WorkspaceLink>
-      </div>
-      <section class="panel stack">
-        <h2>CSV format</h2>
-        <p>One account per UTF-8 file. Up to 500 rows or 512 KiB. Keep all nine columns, even when a field is empty.</p>
-        <code>external_id,date,description,amount,currency,kind,category,reference,basis</code>
-        <p>Keep the same ID when a row changes. Use YYYY-MM-DD and signed amounts, with outflows negative. A matching reference connects two sides of a payment.</p>
-        <details>
-          <summary>Supported kinds</summary>
-          <p>{{ Object.keys(actions).join(', ') }}</p>
-        </details>
-        <a v-if="book.mode === 'fixture'" download href="/checking-example.csv">Download sample USD transactions</a>
-      </section>
-    </div>
+    <StatementUpload v-else-if="!jobId" :accounts="accounts" />
     <section class="panel stack">
       <h2>Recent imports</h2>
       <p v-if="!jobs.length">No saved imports for this selection.</p>
