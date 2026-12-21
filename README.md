@@ -24,6 +24,14 @@ Open **Personal workspace preview** from that page to try the Personal layout, s
 
 See the [Personal overview design reference](docs/design/personal-style-reference.md) for the Phase 1 style and the desktop and mobile financial overview mockups.
 
+## Enter financial data
+
+Use **Add account** for accounts, assets and debts. Set the currency when creating the account. Leave an unknown opening value blank. Open an account to record later balances, position statements and manual activity. Select **Sources** to match another statement and decide which fields to use. Unconfirmed matches supply no values.
+
+For a trial run select **Sample records**, create a USD bank account and open **Imports**. Download the sample file there. See the [CSV guide](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/imports.md) for the exact columns, amount signs and date rules. Select the destination and preview the file before applying. Data stays in the mode you selected, so keep fictional files in Sample records.
+
+An invalid file changes no activity. After an interrupted apply, use **Check saved status** or reopen the job from Recent imports. Review a stale file again. Open the account’s activity and select a description to inspect original values and correct the classification. Corrections survive reimports until you restore the source.
+
 ## Check the UI
 
 ```sh

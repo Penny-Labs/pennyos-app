@@ -123,6 +123,7 @@ onMounted(load)
       </section>
     </div>
     <PositionEditor v-if="item.capabilities.holdings" :account="item" @saved="updated" />
+    <AccountActivity v-if="item.capabilities.activity" :key="item.sources.find(s => s.fields.includes('activity'))?.id" :account="item" />
     <SourceManager :account="item" @saved="updated" />
   </template>
 </template>

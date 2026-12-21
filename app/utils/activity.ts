@@ -1,0 +1,55 @@
+export const actions = {
+  income: 'Income', expense: 'Expense', refund: 'Refund', transfer: 'Transfer',
+  card_payment: 'Card payment', loan_payment: 'Loan payment', interest: 'Interest received',
+  deposit: 'Brokerage deposit', withdrawal: 'Brokerage withdrawal',
+  buy: 'Purchase of investments', sale: 'Sale proceeds', dividend: 'Dividend',
+  distribution: 'Distribution', reinvestment: 'Reinvestment',
+  owner_contribution: 'Owner contribution', owner_withdrawal: 'Owner withdrawal',
+  unclassified: 'Unclassified',
+}
+
+export type Classification = { kind: keyof typeof actions, category: string, reference: string }
+export interface Entry extends Classification {
+  externalId: string
+  date: string
+  description: string
+  amount: string
+  currency: string
+  basis: string | null
+}
+interface Revision {
+  revision: number
+  observedAt: string
+  importId?: string
+  original: Entry
+}
+export interface Transaction {
+  id: string
+  accountId: string
+  sourceId: string
+  revision: number
+  importId?: string
+  observedAt: string
+  entry: Entry
+  corrected: boolean
+  history?: Revision[]
+}
+
+export interface ImportJob {
+  id: string
+  accountId: string
+  sourceId: string
+  createdAt: string
+  appliedAt: string | null
+  status: 'invalid' | 'preview' | 'applied' | 'stale'
+  counts: { total: number, insert: number, update: number, duplicates: number, failed: number, preserved: number, processed: number }
+  rows?: {
+    line: number
+    action: 'error' | 'insert' | 'update' | 'duplicate'
+    error?: string
+    original: Entry
+    entry: Entry
+    preserved: boolean
+    previousRevision: number
+  }[]
+}

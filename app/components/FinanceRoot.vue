@@ -53,5 +53,6 @@ onMounted(load)
     <AccountRecord v-else-if="current" :account="current" />
     <p v-else role="alert">Account unavailable in this view.</p>
   </template>
+  <ImportScreen v-else-if="page === 'imports'" />
   <AccountList v-else :compact="page === 'overview'" />
 </template>
