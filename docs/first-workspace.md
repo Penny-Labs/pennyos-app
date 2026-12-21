@@ -17,7 +17,7 @@ Use a new, empty workspace for the numbers below. On a phone, open **Menu** for 
 
 1. In Overview, switch **My records** to **Sample records**. Look for the sample data notice. This selection stores fictional records separately in the database. The optional design previews at `/preview` and `/personal-preview` are separate simulations.
 2. Select **Add account**. Name it “Demo checking”, leave the type as **Bank** and currency as **USD**, and enter `1250.50` as the opening balance with valuation date `2026-04-30`. Select **Create account**.
-3. Choose **Import CSV**. In **CSV format**, select **Download sample USD transactions**. You can also get [the same file](../public/checking-example.csv) from this repository.
+3. Choose **Import CSV**. Select **Download sample USD transactions**. You can also get [the same file](../public/checking-example.csv) from this repository.
 4. Confirm the destination account and activity source. Select the file and choose **Preview import**. Expect four new rows. Preview saves your decisions for review without adding any transactions.
 5. Choose **Apply import**. Wait for **4 of 4 processed**. Reload to see the saved status. Use **Preview another file** with the same statement to check that four duplicates are identified. Reapplying leaves four transactions.
 6. Open **Overview**, choose **Dates and accounts**, and set **From** to `2026-04-01` and **Through** to `2026-04-30`. Choose **Apply filters**. The default period is the current month in UTC, so the example activity may be outside the initial range.
@@ -56,6 +56,33 @@ Choose one file in **Imports**. The browser reads large files in parts and shows
 The API keeps a temporary copy of large uploads while you review the mapping. **Change file or account** discards it. Saving a preview replaces the temporary copy with the selected transactions and their mapped source values. An unused upload expires after an hour. If it expires or a transfer fails, select the original file again. Use a separate preview for each account in a combined export.
 
 Check the total above the sample. If there are problems, expand the full error list and use **Next errors** to see later lines. Correct the mapping or original file before applying. Saved previews show 20 decisions per page, with errors first. **Last** jumps to the end. **Apply import** processes every page together. An interruption can leave the outcome uncertain in the browser. Reopen the saved job to check its status before retrying.
+
+## Fix or delete an import
+
+Open **Imports** and choose an item under **Recent imports**. A failed import shows the lines to correct. Choose **Preview another file** to try again. **Delete import** permanently removes that preview and any edits after you confirm. You can also remove a pending or out-of-date preview directly from the list. Applied imports stay with the transaction history, even if they contained only duplicates.
+
+## Categorize a transaction
+
+Open a saved preview and choose **Categorize** or **Edit category**. Classification controls how the amount affects a report. Category groups similar transactions, such as groceries and dining. Choose a familiar name or enter your own. If the description suggests a transfer, check that the money moved between your own accounts before selecting **Mark as transfer**. Give both sides the same matching reference to help PennyOS pair them.
+
+**Save to preview** changes one row. **Restore file values** removes your choice and any rule suggestion from it. Review **Source values** to see what the bank sent. Use **Show transactions** to find unclassified rows, missing categories or duplicates across all pages. **Apply import** still processes the whole file.
+
+For an applied import, select the transaction description and choose **Save correction**. You can also open the transaction in **Activity** or its account. A manual correction survives a later source update. **Restore latest source** removes the correction or rule result and uses the most recent source values.
+
+## Automate recurring transactions
+
+1. From a preview row, choose **Create rule for similar transactions**. From a posted transaction, choose **Create rule**. You can also start from **Transaction rules** in the navigation.
+2. Give the rule a name. Keep the part of the description that repeats. For example, use **Starts with** and “RECURRING TRANSFER TO SAVINGS” to leave out changing reference numbers. Choose **Money out**, **Imports** and **Transfer**, then enter “Savings” for the category.
+3. Choose **Test rule**. Check the account, number of changes and examples. Testing from a preview covers all its pages. Testing from an applied statement covers transactions whose current revision came from that statement. Testing from **Transaction rules** uses the account's full current history, even outside the selected report dates.
+4. Choose **Save rule** to leave existing transactions and previews unchanged. Choose **Save and apply** after a test to also update those matching records. For a preview, you still need **Apply import** to post its transactions. Manual corrections stay protected. A saved rule persists even if you later discard that preview.
+
+Use **Review a saved rule** on a statement to try an existing rule. Saving edits there changes that account's rule going forward. **Transaction rules** also lets you edit, test, pause, resume or delete rules. Future transactions use the first matching active rule for the account, starting with the lowest priority number. Pausing or deleting a rule keeps existing classifications. A manual application after testing uses just the selected rule.
+
+## Read the charts
+
+- **Activity** shows recorded USD money in and out by day, or by month for periods longer than 62 days. Transfers and unclassified entries are included here. **Income and spending** only includes transactions that qualify for those totals. Choose a chart column, a date in the table or a category to inspect the supporting records.
+- **Overview**, **Net worth** and **Portfolio** show history once the selection has two complete observation dates. Expand **View history as a table** to check the exact balances. A missing balance leaves a gap. For very large values, the vertical axis shows changes from a labeled starting amount.
+- In **Portfolio**, choose a holding symbol to see its statement prices in the selected period. Record the total value and quantity on at least two dates for a chart. Prices are the total value divided by units, rounded to cents. The chart uses the current holdings source, takes the latest statement on each date and leaves gaps for unknown prices. There is no live market feed. Open the same symbol in the account to review its full statement history.
 
 ## Trace a balance
 

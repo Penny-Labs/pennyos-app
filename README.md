@@ -13,6 +13,10 @@ Place this checkout next to [pennyos-api](https://github.com/Penny-Labs/pennyos-
 
 Open [PennyOS](http://localhost:3000) and follow [Your first workspace](docs/first-workspace.md) to sign in, import four sample transactions, and check the resulting balance, spending and transfer. The stack keeps its database and key across restarts. See [setup and recovery](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md) for Kubernetes and backup instructions.
 
+For import review and transaction rules, upgrade to the matching API and schema 8 first. See [categorizing transactions](docs/first-workspace.md#categorize-a-transaction) for the difference between a preview, a correction and an automatic rule.
+
+The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/integrations/vue/) for activity and balance history and [TradingView Lightweight Charts](https://tradingview.github.io/lightweight-charts/tutorials/vuejs/wrapper) for recorded holding prices. Both libraries render locally when a chart has enough observations. No financial data goes to a chart provider. Keep the built-in branding and [chart credits](public/licenses/index.html) available when packaging the UI.
+
 ## Run locally
 
 Use Node.js 26 and Yarn 4.12.0. If Yarn is missing, install it with `npm install --global @yarnpkg/cli-dist@4.12.0`.
@@ -49,6 +53,7 @@ Choose **Dates and accounts** on Overview, Activity, Portfolio or Net worth to i
 
 ```sh
 yarn lint
+yarn test:unit
 yarn check
 yarn exec playwright install chromium
 yarn test:e2e
@@ -58,7 +63,7 @@ yarn test:e2e
 
 Yarn may report the starter’s existing `rolldown` peer warning during install. This warning was present before the UI foundation changes. Immutable install, type checking, and build pass.
 
-GitHub Actions runs ESLint and TypeScript validation in the **Lint** job. The **Test** job then builds the app and runs the Chromium suite.
+GitHub Actions runs ESLint and TypeScript validation in the **Lint** job. The **Test** job checks chart calculations and rule decisions with Node’s test runner, then builds the app and runs the Chromium suite.
 
 ### Exercise the real API locally
 
