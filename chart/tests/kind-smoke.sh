@@ -37,7 +37,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 through_gateway() {
-  curl --noproxy '*' --silent --show-error --fail --max-time 5 -H 'Host: ui.pennyos.test' "$gateway_url$1"
+  curl --noproxy '*' --silent --show-error --fail --max-time 5 -H 'Host: localhost' "$gateway_url$1"
 }
 
 expect_api_status() {
@@ -137,7 +137,7 @@ httpRoute:
     - name: pennyos-smoke
       sectionName: http
   hostnames:
-    - ui.pennyos.test
+    - localhost
 YAML
 
 helm install ui chart/ --values "$work_dir/ui-values.yaml" --wait --timeout=2m
@@ -164,8 +164,13 @@ if [[ -z "$gateway_port" ]]; then
 fi
 gateway_url="http://127.0.0.1:$gateway_port"
 
+# Only localhost supports HTTP enrollment. The randomly assigned port is
+# part of the browser origin and must match exactly for authenticated writes.
+helm upgrade api "$api_checkout/chart/" --reuse-values \
+  --set-string "auth.origin=http://localhost:$gateway_port" --wait --timeout=2m
 expect_api_status ready
-node chart/tests/gateway-browser.mjs "$gateway_port" "$api_origin"
+kubectl exec deployment/pennyos-api -- /pennyos-api accounts create smoke@example.test |
+  node chart/tests/gateway-browser.mjs "$gateway_port" "$api_origin"
 test "$(through_gateway /healthz)" = OK
 kubectl exec deployment/ui-pennyos-ui -- node -e 'if (process.getuid() === 0) process.exit(1)'
 

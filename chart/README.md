@@ -1,6 +1,6 @@
 # Deploy PennyOS UI with Helm
 
-The chart runs the production Nitro server as a non-root user, behind a ClusterIP Service on port 3000. Both Kubernetes probes default to the UI’s `/healthz` endpoint. The UI stays available during an API outage so Personal can report the connection failure.
+The chart runs the production Nitro server as a non-root user, behind a ClusterIP Service on port 3000. Both Kubernetes probes default to the UI’s `/healthz` endpoint. The UI stays available during an API outage so the sign-in screen can report the connection failure.
 
 ## Build and configure
 
@@ -13,7 +13,7 @@ helm package chart/
 
 Set `image.repository` and `image.tag` to select an image. Set `image.digest` to pin the registry image by digest. A digest takes precedence over the tag. Use `imagePullSecrets` for a private registry. Set replica count, resource requests and limits, Service port, and probe timing in values.
 
-Set `NUXT_API_BASE_URL` to the PennyOS API’s HTTP(S) origin from the UI pod. The browser calls `/api/status` on the UI origin. The Nuxt server checks the configured API’s `/readyz` and returns a status such as `ready` or `not-ready`. The server reads the API origin at runtime and keeps it out of public configuration.
+Set `NUXT_API_BASE_URL` to the PennyOS API’s HTTP(S) origin from the UI pod. The browser calls `/api/v1/` on the UI origin. Set the API chart’s `auth.origin` to the exact HTTPS origin users open, including any nonstandard port. Leave the API HTTPRoute disabled for this arrangement. The status page calls `/api/status` on that same UI origin. The Nuxt server checks the configured API’s `/readyz` and returns a status such as `ready` or `not-ready`. The server reads the API origin at runtime and keeps it out of public configuration.
 
 ```yaml
 env:
@@ -32,7 +32,7 @@ helm install ui chart/ --namespace pennyos-review --create-namespace --values ui
 kubectl --namespace pennyos-review port-forward service/ui-pennyos-ui 3000:3000
 ```
 
-Open [PennyOS](http://127.0.0.1:3000), then stop the port-forward before continuing.
+For a local test with the API chart's default `auth.origin`, open [PennyOS](http://localhost:3000). The hostname and port must match the API setting for sign-in and passkeys. Stop the port-forward before continuing.
 
 ```sh
 helm upgrade ui chart/ --namespace pennyos-review --values ui-values.yaml --wait
@@ -51,7 +51,7 @@ UI CI publishes the production image on successful pushes to `main`. Find its co
 docker pull "ghcr.io/penny-labs/pennyos-app:sha-$ui_commit"
 ```
 
-The OCI chart pins its matching image by digest. Set the API origin and any other deployment-specific overrides in `ui-values.yaml`.
+For the Phase 6 checkpoint, deploy the **checkout chart** using the verified image digest. A main push publishes an image only. The older OCI release example below pins its own earlier image by digest. Set the API origin and any other deployment-specific overrides in `ui-values.yaml`.
 
 ```sh
 helm install ui oci://ghcr.io/penny-labs/charts/pennyos-ui \
@@ -95,7 +95,7 @@ yarn exec playwright install chromium
 bash chart/tests/kind-smoke.sh
 ```
 
-The test builds both working trees and prints the API revision. It provisions disposable PostgreSQL, runs the API migration Job, checks the Personal page in Chromium through Envoy Gateway, and verifies the same-origin API check. It then takes the API down and restores it, upgrades and rolls back the UI, and uninstalls the UI release. The test uses a temporary kubeconfig and deletes its cluster on exit.
+The test builds both working trees and prints the API revision. It provisions disposable PostgreSQL, runs the API migration Job and configures the exact loopback browser origin for Envoy Gateway. Chromium checks API readiness, enrolls with a disposable operator token, signs in with MFA, creates a sample account, imports the example CSV and verifies the dated overview after a reload. The test also checks that the private API origin stays server-side. It then takes the API down and restores it, upgrades and rolls back the UI, and uninstalls the UI release. The test uses a temporary kubeconfig and deletes its cluster on exit.
 
 ### Phase 0 results
 

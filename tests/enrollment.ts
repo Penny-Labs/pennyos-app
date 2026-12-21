@@ -23,10 +23,10 @@ export async function confirmAuthenticator(page: Page) {
   return { generator, recovery }
 }
 
-export async function enroll(page: Page, workspace = 'My workspace') {
-  const email = randomUUID() + '@example.test'
+export async function enroll(page: Page, workspace = 'My workspace', setup?: { email: string, token: string }) {
+  const email = setup?.email ?? randomUUID() + '@example.test'
   const password = randomUUID()
-  const token = issue(email)
+  const token = setup?.token ?? issue(email)
   await page.goto('/')
   await page.getByRole('button', { name: 'Set up account' }).click()
   await page.getByLabel('Setup token').fill(token)
