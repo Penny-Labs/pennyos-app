@@ -9,6 +9,7 @@ const route = useRoute()
 const router = useRouter()
 const state = ref<'checking' | 'login' | 'open' | 'denied' | 'offline' | 'logout-failed'>('checking')
 const expired = ref(false)
+const logoutEverywhere = ref(false)
 const workspaces = ref<Workspace[]>([])
 const active = ref<Workspace>()
 const requested = computed(() => route.query.workspace)
@@ -70,6 +71,7 @@ async function signedIn() {
 }
 
 async function logout(all = false) {
+  logoutEverywhere.value = all
   clear()
   try {
     await api(all ? 'auth/logout-all' : 'auth/logout', { body: {} })
@@ -88,6 +90,8 @@ async function logout(all = false) {
 
 function changed(features: Features) {
   if (!active.value) return
+  // A pre-save membership response must not undo a confirmed change.
+  check?.abort()
   active.value.features = features
   const views = String(route.query.views || 'personal').split(',')
   if (views.some(view => view === 'household' ? !features.household : view !== 'personal' && !features.business)) {
@@ -130,7 +134,7 @@ onBeforeUnmount(() => {
   <div class="penny">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <WorkspaceShell
-v-if="state === 'open' && active" :key="active.userId + active.workspaceId"
+      v-if="state === 'open' && active" :key="active.userId + active.workspaceId"
       :workspace="active" :workspaces="workspaces" @select="select" @refresh="refresh(true)"
       @changed="changed" @logout="logout" />
     <main v-else id="main-content" tabindex="-1" class="gate">
@@ -154,7 +158,7 @@ v-if="state === 'open' && active" :key="active.userId + active.workspaceId"
           <template v-else-if="state === 'logout-failed'">
             <h1>Sign-out unconfirmed</h1>
             <p role="alert">The server could not confirm sign-out. Your session may still be active.</p>
-            <Button label="Retry sign out" @click="logout()" />
+            <Button :label="logoutEverywhere ? 'Retry sign out on all devices' : 'Retry sign out'" @click="logout(logoutEverywhere)" />
           </template>
           <template v-else>
             <h1>Connection unavailable</h1>

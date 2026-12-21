@@ -18,6 +18,15 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
+    const modeParam = route.query.mode
+    if ((modeParam !== undefined && modeParam !== 'actual' && modeParam !== 'fixture')
+      || ['views', 'from', 'through', 'accounts'].some((key) => {
+        const value = route.query[key]
+        return value !== undefined && (typeof value !== 'string' || !value)
+      })) {
+      error.value = 'This link has an invalid data mode or filter. No financial records were loaded.'
+      return
+    }
     const { household, business } = props.workspace.features
     const optional = book.selected.filter(id => id !== 'personal' && id !== 'household')
     if ((!household && book.selected.includes('household')) || (!business && optional.length)) {
@@ -50,14 +59,14 @@ onMounted(load)
         <option value="fixture">Sample records</option>
       </select>
     </label>
-    <NuxtLink v-if="!error && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</NuxtLink>
+    <NuxtLink v-if="!loading && !error && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</NuxtLink>
   </div>
   <p v-if="mode === 'fixture'" class="notice" role="status">Sample data · Separate from your actual records. Use this view to try entries and imports.</p>
   <p v-if="loading" role="status">Loading accounts…</p>
   <div v-else-if="error" class="panel stack">
     <p role="alert" class="error">{{ error }}</p>
     <Button label="Retry" class="secondary" @click="load" />
-    <NuxtLink :to="link('overview', { views: undefined, accounts: undefined })">Return to Personal</NuxtLink>
+    <NuxtLink :to="{ path: '/', query: { workspace: workspace.workspaceId, mode } }">Return to Personal</NuxtLink>
   </div>
   <template v-else-if="page === 'accounts' && record">
     <NuxtLink :to="link('accounts')">All accounts</NuxtLink>

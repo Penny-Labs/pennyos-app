@@ -3,6 +3,10 @@ import type { CompositionLine } from '~/utils/reports'
 
 const props = defineProps<{ composition: CompositionLine[] }>()
 const book = useBook()
+function ownership(line: CompositionLine) {
+  const business = book.businesses.value.find(b => b.id === line.business?.id)
+  return business?.ownershipPercent ? business.ownershipPercent + '% ownership' : 'Ownership unknown'
+}
 function treatment(line: CompositionLine) {
   switch (line.treatment) {
     case 'asset': return line.account.method === 'reported' ? 'Reported value' : 'Sum of positions'
@@ -30,7 +34,7 @@ function treatment(line: CompositionLine) {
           <td>
             <NuxtLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</NuxtLink>
             <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
-            <small v-if="line.business">{{ line.business.ownershipPercent === null ? 'Ownership unknown' : line.business.ownershipPercent + '% ownership' }}</small>
+            <small v-if="line.business">{{ ownership(line) }}</small>
             <small>{{ cash(line.account.balance, line.account.currency) }} {{ line.account.currency }} · {{ sourceName(line.account, line.account.valueSource) }}</small>
             <small>{{ line.account.effective || 'Undated' }}{{ line.account.stale ? ' · Stale' : '' }}</small>
           </td>

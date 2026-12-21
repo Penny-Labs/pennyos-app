@@ -2,7 +2,7 @@
 import Button from 'primevue/button'
 import type { RecoveryCodes, Setup } from '~/utils/client'
 
-defineEmits<{ logoutAll: [] }>()
+const emit = defineEmits<{ logoutAll: [], refresh: [] }>()
 const password = ref('')
 const newPassword = ref('')
 const code = ref('')
@@ -33,6 +33,7 @@ async function change(task: () => Promise<unknown>, success: string) {
     verify.value = false
   }
   catch (e) {
+    if (e instanceof ApiError && e.status === 401) emit('refresh')
     if (e instanceof ApiError && e.code === 'fresh_authentication_required') verify.value = true
     error.value = messageFor(e)
   }

@@ -76,3 +76,32 @@ test('disabled financial links never request or render optional records', async 
   }
   expect(requests).toEqual([])
 })
+
+test('sign-out retry still revokes all devices after an interrupted response', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/v1/workspaces', route => route.fulfill({ json: [primary] }))
+  await page.route('**/api/v1/auth/passkeys', route => route.fulfill({ json: [] }))
+  await page.route('**/api/v1/auth/logout-all', (route) => {
+    attempts++
+    return attempts === 1 ? route.abort() : route.fulfill({ status: 204 })
+  })
+  await page.goto('/?page=settings')
+  await page.getByRole('button', { name: 'Sign out on all devices' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign-out unconfirmed' })).toBeVisible()
+  await expect(page.getByText('Daily money')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry sign out on all devices' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  expect(attempts).toBe(2)
+})
+
+test('ambiguous sample links are blocked before loading actual accounts', async ({ page }) => {
+  await page.route('**/api/v1/workspaces', route => route.fulfill({ json: [primary] }))
+  let calls = 0
+  page.on('request', request => { if (request.url().includes('/finance/')) calls++ })
+  for (const query of ['mode=simulation', 'mode=fixture&mode=actual', 'views=personal&views=household']) {
+    await page.goto('/?workspace=private&page=accounts&record=new&' + query)
+    await expect(page.getByRole('alert')).toContainText('invalid data mode or filter')
+    await expect(page.getByLabel('Account name')).toHaveCount(0)
+  }
+  expect(calls).toBe(0)
+})

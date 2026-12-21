@@ -43,10 +43,10 @@ watch(() => route.fullPath, async () => {
       <h1 ref="heading" tabindex="-1">{{ title }}</h1>
       <template v-if="page === 'settings'">
         <FeatureSettings :workspace="workspace" @changed="$emit('changed', $event)" @refresh="$emit('refresh')" />
-        <SecuritySettings @logout-all="$emit('logout', true)" />
+        <SecuritySettings @refresh="$emit('refresh')" @logout-all="$emit('logout', true)" />
       </template>
       <FinanceRoot
-v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath + workspace.features.business + workspace.features.household"
+        v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath + workspace.features.business + workspace.features.household"
         :workspace="workspace" :page="page" @refresh="$emit('refresh')" />
       <NuxtLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</NuxtLink>
     </main>

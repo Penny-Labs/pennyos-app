@@ -11,6 +11,8 @@ export default defineConfig({
   testDir: './tests',
   testMatch: restored ? ['**/*.live.ts', '**/*.paired.ts'] : '**/*.live.ts',
   workers: 1,
+  // Browser error snapshots can contain temporary grants and recovery codes.
+  preserveOutput: 'never',
   timeout: 60000,
   use: {
     baseURL: origin,

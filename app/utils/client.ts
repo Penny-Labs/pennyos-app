@@ -48,6 +48,7 @@ const errors: Record<string, string> = {
   invalid_name: 'Enter a name of up to 120 characters without control characters.',
   invalid_amount: 'Use a decimal amount with up to 16 whole digits and two decimal places.',
   negative_amount: 'Enter a positive amount or zero for debts and positions.',
+  invalid_selection: 'Choose one data mode and a valid selection.',
   invalid_period: 'Choose a start date on or before the end date, through today in UTC.',
   invalid_date: 'Use a valid date no later than today.',
   invalid_symbol: 'Use a unique symbol of up to 32 characters for each holding.',
