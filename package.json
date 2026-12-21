@@ -16,6 +16,8 @@
     "lint": "eslint . --max-warnings=0"
   },
   "dependencies": {
+    "@amcharts/amcharts5": "^5.25.4",
+    "lightweight-charts": "^5.4.0",
     "nuxt": "^4.6.1",
     "primevue": "4.5.5",
     "qrcode": "^1.5.4",
