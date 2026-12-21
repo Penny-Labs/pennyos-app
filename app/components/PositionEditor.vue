@@ -52,7 +52,7 @@ async function save() {
       <form class="form" @submit.prevent="save">
         <p>Enter the complete statement, including cash as CASH with quantity 1. Use total values in {{ account.currency }}. Leave unknown amounts empty.</p>
         <div class="columns">
-          <label>Statement source
+          <label v-if="account.sources.filter(s => s.verified).length > 1">Statement source
             <select v-model="source">
               <option v-for="s in account.sources.filter(s => s.verified)" :key="s.id" :value="s.id">{{ s.label }}</option>
             </select>

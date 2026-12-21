@@ -73,10 +73,10 @@ onMounted(load)
       </div>
       <p>{{ sourceName(item, item.valueSource) }} · {{ item.effective || 'No valuation yet' }}{{ item.stale ? ' · Stale (over 30 days old)' : '' }}</p>
       <p v-if="parent">Already deducted from {{ parent.name }} when both accounts are included.</p>
-      <small>Account ID <code>{{ item.id }}</code></small>
       <p v-if="!item.capabilities.activity" class="muted">Valuations only. Transaction imports are unavailable for this type.</p>
       <details>
         <summary>Edit account</summary>
+        <small>Account ID <code>{{ item.id }}</code></small>
         <AccountEditor :account="item" />
       </details>
     </section>
@@ -86,7 +86,7 @@ onMounted(load)
         <h2>Record a valuation</h2>
         <p class="muted">A new entry for the same date and source replaces the earlier value in summaries. History keeps both.</p>
         <form class="form" @submit.prevent="save">
-          <label>Balance source
+          <label v-if="item.sources.filter(s => s.verified).length > 1">Balance source
             <select v-model="source">
               <option v-for="s in item.sources.filter(s => s.verified)" :key="s.id" :value="s.id">
                 {{ s.label }}{{ s.fields.includes('balance') ? ' · Primary' : '' }}

@@ -45,6 +45,6 @@ function treatment(line: CompositionLine) {
         </tr>
       </tbody>
     </table>
-    <WorkspaceLink :to="book.link('activity')">See gross debt and payments</WorkspaceLink>
+    <WorkspaceLink v-if="composition.some(line => line.account.capabilities.debt)" :to="book.link('activity')">See gross debt and payments</WorkspaceLink>
   </section>
 </template>

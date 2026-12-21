@@ -56,7 +56,7 @@ function preset(months: number) {
           <label>From<input v-model="start" type="date" required :max="end"></label>
           <label>Through<input v-model="end" type="date" required :min="start" :max="todayUTC()"></label>
         </div>
-        <fieldset v-if="book.accounts.value.length">
+        <fieldset v-if="book.accounts.value.length > 1">
           <legend>Accounts in this report</legend>
           <div class="actions">
             <Button class="link" label="Select all" @click="chosen = book.accounts.value.map(a => a.id)" />

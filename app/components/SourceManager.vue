@@ -45,10 +45,11 @@ async function save(id?: string) {
       <div class="row">
         <div>
           <h3>{{ source.label }} · {{ source.verified ? 'Verified' : 'Unconfirmed' }}</h3>
-          <small>{{ source.reference }}</small>
+          <small v-if="source.reference !== account.id">{{ source.reference }}</small>
           <p>{{ source.fields.length ? 'Supplies ' + source.fields.join(', ') : 'No fields selected' }}</p>
         </div>
         <Button
+          v-if="!source.verified || available.some(field => !source.fields.includes(field))"
           class="secondary" :label="source.verified ? 'Choose fields' : 'Review match'"
           @click="editing = source.id; fields = []; error = ''" />
       </div>

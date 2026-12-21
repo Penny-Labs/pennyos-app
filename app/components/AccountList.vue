@@ -28,13 +28,13 @@ watch([search, kind, order], () => { offset.value = 0 })
     </div>
     <div v-if="!compact && accounts.length" class="toolbar">
       <label>Find an account<input v-model="search" type="search"></label>
-      <label>Type
+      <label v-if="new Set(accounts.map(a => a.kind)).size > 1">Type
         <select v-model="kind">
           <option value="">All types</option>
           <option v-for="item in [...new Set(accounts.map(a => a.kind))]" :key="item" :value="item">{{ kinds[item] }}</option>
         </select>
       </label>
-      <label>Sort by
+      <label v-if="accounts.length > 1">Sort by
         <select v-model="order">
           <option value="name">Name</option>
           <option value="date">Newest balance</option>

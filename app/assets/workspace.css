@@ -1,6 +1,6 @@
 .penny {
   --ground: #121318;
-  --side: #16171d;
+  --side: var(--ground);
   --panel: #1e1f25;
   --raised: #282a2f;
   --text: #f1f0f7;
@@ -11,6 +11,7 @@
   --green: #83ce91;
   --mark: #1a9337;
   --gap: 20px;
+  --negative: #ffb9b3;
   background: var(--ground);
   color: var(--text);
   color-scheme: dark;
@@ -22,12 +23,16 @@
   overflow-wrap: anywhere;
 }
 .penny :is(h1,h2,h3,p,ul,dl,dd) { margin: 0; }
-.penny h1 { font-size: 28px; letter-spacing: -.02em; }
+.penny h1 { font-size: 26px; letter-spacing: -.02em; }
 .penny h2 { font-size: 17px; }
 .penny h3 { font-size: 15px; }
 .penny :is(small,.muted) { color: var(--muted); }
 .penny small { font-size: 13px; display: block; font-weight: 400; }
-.penny .error { color: #ffb9b3; }
+.penny .error { color: var(--negative); }
+.penny button.danger { background: var(--negative); }
+.penny button.link.danger { color: var(--negative); background: transparent; }
+.penny button.danger:hover:not(.link,:disabled) { background: #ffdad6; color: var(--ground); }
+.penny button.link.danger:hover:not(:disabled) { color: #ffdad6; }
 .penny .positive { color: var(--green); }
 .penny :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .penny :is(h1,main):focus { outline: none; }
@@ -87,7 +92,7 @@
 .penny aside .brand { padding-inline: 10px; }
 .penny .brand img { border-radius: 6px; }
 .penny .menu { display: none; }
-.penny nav { display: flex; flex-direction: column; flex: 1; gap: 4px; }
+.penny aside nav { display: flex; flex-direction: column; flex: 1; gap: 4px; }
 .penny nav a, .penny .options button.link, .penny button.sign-out {
   display: flex;
   align-items: center;
@@ -101,7 +106,7 @@
   text-align: left;
 }
 .penny nav a:hover, .penny nav [aria-current=page], .penny .options [aria-current=true] { background: var(--raised); color: var(--text); }
-.penny nav a[aria-current=page], .penny .options button[aria-current] { color: var(--focus); font-weight: 650; }
+.penny nav a[aria-current=page], .penny .options button[aria-current] { color: var(--text); font-weight: 650; }
 .penny button.sign-out { margin-top: auto; }
 .penny .picker { position: relative; min-width: 0; }
 .penny .picker summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; color: var(--text); background: var(--raised); border-radius: 8px; }
@@ -122,8 +127,8 @@
   .penny aside { display: grid; align-items: center; gap: 12px; grid-template-columns: auto minmax(0,1fr) auto; padding: 12px 16px; }
   .penny aside .brand { padding: 0; }
   .penny .menu { display: block; }
-  .penny nav { display: none; grid-column: 1 / -1; }
-  .penny nav.expanded { display: flex; }
+  .penny aside nav { display: none; grid-column: 1 / -1; }
+  .penny aside nav.expanded { display: flex; }
   .penny .picker { justify-self: end; width: min(100%,220px); }
   .penny .options { right: 0; }
   .penny .canvas { padding: 24px; }
@@ -186,6 +191,14 @@
 .penny .workspace-tools { justify-content: flex-end; }
 .penny .workspace-tools .action-link { margin-left: 0; }
 .penny .workspace-tools select { font-size: 14px; }
+@media (min-width: 1051px) {
+  .penny aside { border-right: 1px solid var(--line); }
+  .penny aside nav a { min-height: 36px; }
+  .penny .canvas { padding-block: 28px; }
+  .penny .panel { padding: 20px 24px; }
+  .penny :is(button,.action-link,.toolbar select) { min-height: 38px; }
+  .penny .action-link { padding-block: 6px; }
+}
 @media(max-width: 900px) {
   .penny .canvas:has(> .workspace-tools) { display: flex; }
   .penny .canvas:has(> .workspace-tools) > h1 { align-self: start; }
