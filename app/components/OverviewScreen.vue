@@ -59,7 +59,7 @@ const coverage = computed(() => {
         <small v-if="omitted.length">{{ countLabel(omitted.length, 'account') }} counted indirectly or excluded</small>
       </div>
     </section>
-    <div v-if="page === 'overview'" class="columns">
+    <div v-if="page === 'overview'" class="columns" :class="{ panels: snapshot.length < 4 || !report.flow.records }">
       <AccountList v-if="snapshot.length" :snapshot="snapshot" />
       <section v-else class="panel stack">
         <h2>Account balances</h2>

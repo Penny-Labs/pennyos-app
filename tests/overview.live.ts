@@ -32,6 +32,7 @@ test('investments, actual snapshots and cash flow reconcile to the selected supp
   await page.goto(path('overview'))
   const lead = page.getByRole('region', { name: 'Net worth', exact: true })
   await expect(lead.getByText('$60,000.00', { exact: true })).toBeVisible()
+  await expect(lead.locator('.amount strong')).toHaveCSS('font-variant-numeric', 'tabular-nums')
   await expect(lead.getByText('$86,400.00', { exact: true })).toBeVisible()
   await expect(lead.getByText('$26,400.00', { exact: true })).toBeVisible()
   await expect(page.getByText('+$1,250.00', { exact: true })).toBeVisible()

@@ -14,7 +14,9 @@
   background: var(--ground);
   color: var(--text);
   color-scheme: dark;
-  font: 15px/1.5 system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   min-height: 100dvh;
   overflow-wrap: anywhere;

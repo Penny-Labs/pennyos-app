@@ -12,7 +12,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
 </script>
 
 <template>
-  <section class="panel stack" aria-labelledby="flow-title">
+  <section class="panel stack flow" aria-labelledby="flow-title">
     <div class="row">
       <h2 id="flow-title">Income and spending</h2>
       <span class="muted">USD</span>
@@ -41,6 +41,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
 </template>
 
 <style scoped>
+.penny .flow { gap: var(--gap); }
 .bar { height: 9px; border-radius: 4px; overflow: hidden; background: var(--line); }
 .bar div { height: 100%; }
 .income { background: var(--green); }
