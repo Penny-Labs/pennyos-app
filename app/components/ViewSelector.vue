@@ -57,7 +57,7 @@ async function save() {
 
 function apply() {
   dialog.value?.close()
-  book.go(props.page, { views: chosen.value.join(',') })
+  book.go(props.page, { views: chosen.value.join(','), accounts: undefined })
 }
 </script>
 

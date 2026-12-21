@@ -54,7 +54,7 @@ async function save() {
   try {
     if (original) {
       await book.request('accounts/' + original.id, input, 'PUT')
-      await book.go('accounts', { views: input.owner === 'business' ? input.businessId : input.owner === 'joint' ? 'personal' : input.owner })
+      await book.go('accounts', { accounts: undefined, views: input.owner === 'business' ? input.businessId : input.owner === 'joint' ? 'personal' : input.owner })
     }
     else {
       const opening = amount.value && input.method === 'reported' ? { amount: amount.value, date: date.value } : undefined

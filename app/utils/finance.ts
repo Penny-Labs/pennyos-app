@@ -66,7 +66,13 @@ export function sourceName(a: Account, id: string) {
 }
 
 export function bookLink(workspace: string, query: LocationQuery, page: string, params: LocationQueryRaw = {}) {
-  return { path: '/', query: { workspace, page, mode: query.mode, views: query.views, ...params } }
+  return {
+    path: '/',
+    query: {
+      workspace, page, mode: query.mode, views: query.views,
+      from: query.from, through: query.through, accounts: query.accounts, ...params,
+    },
+  }
 }
 
 export function createBook(workspace: Workspace, refreshAccess: () => void) {
@@ -76,6 +82,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
   const mode = query.mode === 'fixture' ? 'fixture' : 'actual'
   const views = String(query.views || 'personal')
   const accounts = ref<Account[]>([])
+  const byId = computed(() => new Map(accounts.value.map(a => [a.id, a])))
   const businesses = ref<Business[]>([])
   const selected = views.split(',')
   function ownerName(account: AccountInput) {
@@ -106,7 +113,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
     }
   }
 
-  return { workspace, mode, views, accounts, link, go, request, businesses, selected, ownerName }
+  return { workspace, mode, views, accounts, byId, link, go, request, businesses, selected, ownerName }
 }
 
 export type Book = ReturnType<typeof createBook>

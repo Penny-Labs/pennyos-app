@@ -57,6 +57,7 @@ onMounted(() => {
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : 'Source classification' }}</small>
         </p>
+        <slot :transaction="transaction" />
         <form class="form" @submit.prevent="save()">
           <ClassificationFields v-model="correction" />
           <p class="muted">Your correction stays in place when the source updates.</p>

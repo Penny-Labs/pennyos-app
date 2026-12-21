@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import Button from 'primevue/button'
+import type { FlowRecord } from '~/utils/reports'
+
+const props = defineProps<{ records: FlowRecord[] }>()
+defineEmits<{ saved: [] }>()
+const book = useBook()
+const account = (id: string) => book.byId.value.get(id)!
+const groups = {
+  all: 'All records', net: 'Income and spending', ...treatments,
+  payments: 'Card and loan payments', unmatched: 'Unmatched movements',
+}
+const route = useRoute()
+const heading = ref<HTMLElement>()
+const group = ref('all')
+const search = ref('')
+const category = ref<string>()
+const paymentIds = ref<string[]>()
+const selected = ref<FlowRecord>()
+const byId = computed(() => new Map(props.records.map(record => [record.id, record])))
+const counterpart = computed(() => byId.value.get(selected.value?.counterpart ?? ''))
+const offset = ref(0)
+const limit = 20
+const matches = computed(() => {
+  const term = search.value.trim().toLowerCase()
+  return props.records.filter((item) => {
+    if (paymentIds.value && !paymentIds.value.includes(item.id)) return false
+    if (category.value !== undefined && item.entry.category !== category.value) return false
+    if (term && ![item.entry.description, item.entry.category, item.entry.reference, account(item.accountId).name]
+      .some(value => value.toLowerCase().includes(term))) return false
+    switch (group.value) {
+      case 'all': return true
+      case 'net': return item.treatment === 'income' || item.treatment === 'spending'
+      case 'payments': return ['card_payment', 'loan_payment'].includes(item.entry.kind)
+      case 'unmatched': return item.match === 'unmatched' || item.match === 'ambiguous'
+      default: return item.treatment === group.value
+    }
+  })
+})
+
+function show(key: string, name?: string, ids?: string[]) {
+  group.value = key
+  category.value = name
+  paymentIds.value = ids
+  search.value = ''
+  offset.value = 0
+  heading.value?.focus()
+}
+
+watch([group, search], () => { offset.value = 0 })
+onMounted(() => {
+  const target = String(route.query.group || '')
+  if (Object.hasOwn(groups, target)) show(target)
+})
+defineExpose({ show })
+</script>
+
+<template>
+  <section class="panel stack" aria-labelledby="support-title">
+    <h2 id="support-title" ref="heading" tabindex="-1">Supporting records</h2>
+    <div class="toolbar">
+      <label>Show records
+        <select v-model="group" @change="category = undefined; paymentIds = undefined">
+          <option v-for="(label, key) in groups" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label>Find a transaction<input v-model="search" type="search"></label>
+      <Button class="link" label="Show all records" @click="show('all')" />
+    </div>
+    <p v-if="category !== undefined">Category · {{ category || 'Uncategorized' }}</p>
+    <p v-if="paymentIds">Payments posted to the selected debt account</p>
+    <p role="status">{{ matches.length }} of {{ records.length }} records · Filters here only narrow this list.</p>
+    <table v-if="matches.length">
+      <caption class="sr-only">Activity with amount, date and treatment</caption>
+      <thead><tr><th>Transaction</th><th class="number">Signed amount</th></tr></thead>
+      <tbody>
+        <tr v-for="row in matches.slice(offset, offset + limit)" :key="row.id">
+          <td>
+            <Button class="link" :label="row.entry.description" @click="selected = row" />
+            <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
+            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : '' }}</small>
+          </td>
+          <td class="number">
+            {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}
+            <small>{{ treatments[row.treatment] }}{{ row.contribution !== null ? ' · ' + cash(row.contribution) : '' }}</small>
+            <small v-if="row.match">{{ row.match === 'matched' ? 'Matched' : row.match === 'ambiguous' ? 'Ambiguous reference' : 'Missing counterpart' }}</small>
+            <small v-if="row.treatment === 'proceeds'">Gain or loss · {{ cash(row.gain) }}</small>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-else>No matching records. Check the dates, accounts and filters.</p>
+    <div v-if="matches.length > limit" class="row">
+      <Button class="secondary" label="Previous" :disabled="offset === 0" @click="offset -= limit" />
+      <span role="status">{{ offset + 1 }}–{{ Math.min(offset + limit, matches.length) }} of {{ matches.length }}</span>
+      <Button class="secondary" label="Next" :disabled="offset + limit >= matches.length" @click="offset += limit" />
+    </div>
+    <TransactionDetail v-if="selected" :id="selected.id" :key="selected.id" @close="selected = undefined" @saved="$emit('saved')">
+      <template #default="{ transaction }">
+        <small v-if="transaction.revision !== selected.revision">This source changed. Reload the report to see updated totals.</small>
+        <div v-else class="notice">
+          <p>{{ account(selected.accountId).name }} · {{ treatments[selected.treatment] }}</p>
+          <small v-if="selected.match">Outside income and spending. Only equal and opposite entries on different accounts can match.</small>
+          <template v-if="counterpart">
+            <p>Matched to {{ account(counterpart.accountId).name }} · {{ cash(counterpart.entry.amount) }} USD</p>
+            <Button class="link" :label="counterpart.entry.description + ' · ' + counterpart.entry.date" @click="selected = counterpart" />
+          </template>
+          <p v-else-if="selected.match">No unique counterpart in this selection. Check dates, accounts and the matching reference on both sides.</p>
+          <p v-if="selected.treatment === 'proceeds'">Basis {{ cash(selected.entry.basis) }} · Gain or loss {{ cash(selected.gain) }}</p>
+        </div>
+      </template>
+    </TransactionDetail>
+  </section>
+</template>

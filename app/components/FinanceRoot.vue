@@ -45,7 +45,7 @@ onMounted(load)
   <div class="toolbar">
     <ViewSelector v-if="!loading && !error && (workspace.features.household || workspace.features.business)" :page="page" />
     <label>Data
-      <select :value="mode" @change="book.go('overview', { views: undefined, mode: ($event.target as HTMLSelectElement).value })">
+      <select :value="mode" @change="book.go('overview', { views: undefined, accounts: undefined, mode: ($event.target as HTMLSelectElement).value })">
         <option value="actual">My records</option>
         <option value="fixture">Sample records</option>
       </select>
@@ -57,7 +57,7 @@ onMounted(load)
   <div v-else-if="error" class="panel stack">
     <p role="alert" class="error">{{ error }}</p>
     <Button label="Retry" class="secondary" @click="load" />
-    <NuxtLink :to="link('overview', { views: undefined })">Return to Personal</NuxtLink>
+    <NuxtLink :to="link('overview', { views: undefined, accounts: undefined })">Return to Personal</NuxtLink>
   </div>
   <template v-else-if="page === 'accounts' && record">
     <NuxtLink :to="link('accounts')">All accounts</NuxtLink>
@@ -65,6 +65,7 @@ onMounted(load)
     <AccountRecord v-else-if="current" :account="current" />
     <p v-else role="alert">Account unavailable in this view.</p>
   </template>
+  <ReportScreen v-else-if="page === 'activity'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />
   <AccountList v-else :compact="page === 'overview'" />
 </template>
