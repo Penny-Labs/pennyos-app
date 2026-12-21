@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { enroll } from './enrollment'
+import { finance } from './finance'
 
 test('recover an applied file after a lost response, then reconcile an overlap with a correction', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -54,5 +55,38 @@ test('recover an applied file after a lost response, then reconcile an overlap w
   await page.getByLabel('Classification').selectOption('expense')
   await page.getByRole('button', { name: 'Save transaction' }).click()
   await expect(page.getByRole('button', { name: 'Toll' })).toBeVisible()
+  expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('review transaction 501 on the last page and apply all rows together', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await enroll(page)
+  const { account, path } = await finance(page)
+  const bank = await account('Everyday', 'bank', '1000')
+  await page.goto(path('imports', '&target=' + bank.id))
+  const header = 'external_id,date,description,amount,currency,kind,category,reference,basis'
+  const lines = Array.from({ length: 501 }, (_, i) => 'id-' + i + ',2026-04-01,Purchase ' + (i + 1) + ',-1,USD,expense,Other,,')
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'full-year.csv', mimeType: 'text/csv', buffer: Buffer.from([header, ...lines].join('\r\n')),
+  })
+  await page.getByRole('button', { name: 'Preview import' }).click()
+  const nav = page.getByRole('navigation', { name: 'Import pages' })
+  await expect(nav).toContainText('1–20 of 501')
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(20)
+  const response = page.waitForResponse(r => r.url().includes('/imports/') && r.url().includes('offset=500'))
+  await nav.getByRole('button', { name: 'Last' }).click()
+  const tail = await (await response).json()
+  expect(tail.rows).toHaveLength(1)
+  expect(tail.rows[0].line).toBe(502)
+  await expect(nav).toContainText('501–501 of 501')
+  await expect(page.getByRole('table')).toContainText('Purchase 501')
+  await page.getByRole('button', { name: 'Apply import' }).click()
+  await expect(page.getByText(/501 of 501 processed/)).toBeVisible()
+  await nav.getByRole('button', { name: 'Previous' }).click()
+  await expect(nav).toContainText('481–500 of 501')
+  await nav.getByRole('button', { name: 'First' }).click()
+  await expect(nav).toContainText('1–20 of 501')
+  await nav.getByRole('button', { name: 'Next' }).click()
+  await expect(nav).toContainText('21–40 of 501')
   expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(390)
 })

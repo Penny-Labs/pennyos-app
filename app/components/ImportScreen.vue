@@ -11,20 +11,49 @@ const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
 const uncertain = ref(false)
-const offset = ref(0)
+const changingPage = ref(false)
+const table = ref<HTMLTableElement>()
+const offset = computed(() => current.value?.rowOffset || 0)
 const jobId = String(route.query.job || '')
 const statuses = { preview: 'Preview', applied: 'Applied', invalid: 'Needs correction', stale: 'Preview out of date' }
 const limit = 20
 const target = computed(() => accounts.value.find(a => a.id === current.value?.accountId))
-const orderedRows = computed(() => (current.value?.rows || []).slice().sort((a, b) => Number(!!b.error) - Number(!!a.error)))
-const rows = computed(() => orderedRows.value.slice(offset.value, offset.value + limit))
+const rows = computed(() => current.value?.rows || [])
+const last = computed(() => Math.floor(((current.value?.counts.total || 1) - 1) / limit) * limit)
+const jobPath = 'imports/' + encodeURIComponent(jobId)
+
+function pageParams(position: number) {
+  return { offset: String(position), limit: String(limit) }
+}
+
+function fetchPage(position: number) {
+  return book.request<ImportJob>(jobPath, undefined, undefined, pageParams(position))
+}
+
+async function changePage(position: number) {
+  if (changingPage.value || busy.value) return
+  changingPage.value = true
+  error.value = ''
+  try {
+    current.value = await fetchPage(position)
+    await nextTick()
+    table.value?.focus({ preventScroll: true })
+    table.value?.scrollIntoView({ block: 'start' })
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    changingPage.value = false
+  }
+}
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
     jobs.value = await book.request<ImportJob[]>('imports')
-    if (jobId) current.value = await book.request<ImportJob>('imports/' + encodeURIComponent(jobId))
+    if (jobId) current.value = await fetchPage(offset.value)
     uncertain.value = false
   }
   catch (e) {
@@ -36,13 +65,12 @@ async function load() {
 }
 
 async function apply() {
-  if (busy.value || current.value?.status !== 'preview') return
+  if (busy.value || changingPage.value || current.value?.status !== 'preview') return
   busy.value = true
   error.value = ''
   try {
-    current.value = await book.request<ImportJob>('imports/' + current.value.id + '/apply', {})
+    current.value = await book.request<ImportJob>(jobPath + '/apply', {}, undefined, pageParams(offset.value))
     jobs.value = jobs.value.map(job => job.id === current.value?.id ? current.value : job)
-    offset.value = 0
   }
   catch (e) {
     uncertain.value = true
@@ -79,11 +107,12 @@ onMounted(load)
       <p v-else-if="current.status === 'stale'" class="notice">The records or source changed. Preview this file again before applying.</p>
       <template v-else-if="current.status === 'preview' && !uncertain">
         <p>Nothing applied yet. Review new rows and changes. User corrections will be kept.</p>
-        <Button label="Apply import" :disabled="busy" @click="apply" />
+        <small v-if="current.counts.total > limit">Applying includes all {{ current.counts.total }} transactions across every page.</small>
+        <Button label="Apply import" :disabled="busy || changingPage" @click="apply" />
       </template>
       <WorkspaceLink v-if="current.status === 'applied'" :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
       <p v-if="busy" role="status">Applying the file in one transaction…</p>
-      <table>
+      <table ref="table" tabindex="-1" :aria-busy="changingPage">
         <caption class="sr-only">Import decisions, errors first</caption>
         <thead><tr><th class="line-col">Line</th><th>Activity</th><th>Decision</th></tr></thead>
         <tbody>
@@ -117,11 +146,20 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
-      <div v-if="orderedRows.length > limit" class="row">
-        <Button class="secondary" label="Previous" :disabled="offset === 0" @click="offset -= limit" />
-        <span role="status">{{ offset + 1 }}–{{ offset + rows.length }} of {{ orderedRows.length }}</span>
-        <Button class="secondary" label="Next" :disabled="offset + limit >= orderedRows.length" @click="offset += limit" />
-      </div>
+      <nav v-if="current.counts.total > limit" class="row" aria-label="Import pages">
+        <div class="actions">
+          <Button class="secondary" label="First" :disabled="busy || changingPage || !offset" @click="changePage(0)" />
+          <Button class="secondary" label="Previous" :disabled="busy || changingPage || !offset" @click="changePage(offset - limit)" />
+        </div>
+        <span role="status">
+          <template v-if="changingPage">Loading rows…</template>
+          <template v-else>{{ offset + 1 }}–{{ offset + rows.length }} of {{ current.counts.total }}</template>
+        </span>
+        <div class="actions">
+          <Button class="secondary" label="Next" :disabled="busy || changingPage || offset >= last" @click="changePage(offset + limit)" />
+          <Button class="secondary" label="Last" :disabled="busy || changingPage || offset >= last" @click="changePage(last)" />
+        </div>
+      </nav>
     </section>
     <StatementUpload v-else-if="!jobId" :accounts="accounts" />
     <section class="panel stack">
@@ -138,5 +176,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.line-col { width: 46px; }
+.line-col { width: 4.5rem; }
+table { scroll-margin-top: 16px; }
 </style>

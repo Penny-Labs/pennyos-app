@@ -43,6 +43,7 @@ export interface Transaction {
 }
 
 export interface ImportJob {
+  rowOffset?: number
   id: string
   accountId: string
   sourceId: string
