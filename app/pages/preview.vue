@@ -110,12 +110,18 @@ function restoreFocus() {
       <p role="status">{{ feedback }}</p>
     </section>
 
+    <!-- The unstyled dialog has no transition. Finish initial focus before a keyboard user can move to Save. -->
     <Dialog
       v-model:visible="detailsOpen"
       modal
       :draggable="false"
       :header="selected?.description"
-      :pt="{ root: { class: 'preview-details-dialog' }, mask: { class: 'preview-details-mask' }, header: { class: 'preview-details-header' } }"
+      :pt="{
+        root: { class: 'preview-details-dialog' },
+        mask: { class: 'preview-details-mask' },
+        header: { class: 'preview-details-header' },
+        transition: { css: false },
+      }"
       @after-hide="restoreFocus"
     >
       <form class="details-form" novalidate @submit.prevent="saveNote">
