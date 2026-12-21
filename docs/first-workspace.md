@@ -32,9 +32,22 @@ Use a new, empty workspace for the numbers below. On a phone, open **Menu** for 
 
 The balance is an observation on a date. Changing activity leaves that observation intact. The income and spending difference covers a period and excludes the transfer.
 
-Open **Activity** and select a transaction description to see the imported values and change its classification. Reimporting a source revision preserves your correction. If the connection drops during an import, use **Check saved status** or **Recent imports** before starting over. A stale preview needs another review. See the [CSV guide](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/imports.md) for exact columns, signs and retry rules.
+Open **Activity** and select a transaction description to see the imported values and change its classification. Reimporting a source revision preserves your correction. If the connection drops during an import, use **Check saved status** or **Recent imports** before starting over. A stale preview needs another review. See the [CSV guide](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/imports.md) for formats, signs and retry rules.
 
-Return to **My records** to confirm the sample account is absent. Files are saved to the mode and destination you select. Keep fictional files in **Sample records**.
+Return to **My records** to confirm the sample account is absent. Keep fictional files in **Sample records**.
+
+## Map a bank export
+
+Try this in **Sample records** with a separate, empty USD bank account. Use the account filter when checking the totals if you already imported the four transactions above.
+
+1. In **Imports**, choose **Download a sample bank export** or save the [fictional export](../public/statement-example.csv). Select the file, check the destination account and choose **Preview import**.
+2. Under **Account in file**, choose **Everyday**. The Savings deposit will be left out. Look for the header on line 2 and separate debit and credit columns. In **More fields**, choose **Memo** under **Append memo**.
+3. In **Classify statement labels**, set Purchase to **Expense** and Payroll to **Income**. Check for a $43.27 purchase on April 21 and $1,250.00 of pay on April 22, 2026. Choose **Save preview**.
+4. Review both transactions. Expand **Source values** to compare them with the file. Apply the import and check **Activity** for April 2026. Income less spending should be $1,206.73 for this account.
+
+For a different export, use **File options** before preview to change the text encoding. In **File layout**, adjust the separator, quotes, header and line range, then choose **Read columns again**. Use the numbered columns and sample values to identify unfamiliar fields. Check the date order, decimal mark and sign convention. A positive purchase on a card statement may need **Positive is money out**.
+
+Choose a bank transaction ID when available. With generated IDs, changed data can appear as a new transaction, and identical purchases on overlapping statements may be indistinguishable. Review duplicates and updates carefully. Unclassified records stay out of income and spending until classified.
 
 ## Trace a balance
 

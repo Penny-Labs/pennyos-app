@@ -99,6 +99,7 @@ async function changeFile() {
       <p>Choose a date, a description and either a signed amount or separate columns for money in and out. We’ll suggest matches and use the account currency when it’s missing.</p>
       <p>Import up to 500 transactions per preview and 512 KiB of text per file. If the file contains several accounts, select one at a time.</p>
       <template v-if="book.mode === 'fixture'">
+        <a download href="/statement-example.csv">Download a sample bank export</a>
         <a download href="/checking-example.csv">Download sample USD transactions</a>
       </template>
     </section>
