@@ -11,8 +11,12 @@ function restore() {
   // The dump stays inside this disposable container. pg_restore targets
   // the second, empty database and never overwrites an existing schema.
   const run = (...args: string[]) => execFileSync('docker', ['exec', container, ...args])
-  run('pg_dump', '-U', 'postgres', '-Fc', '--file=/tmp/checkpoint.dump', 'pennyos')
+  run('pg_dump', '-U', 'postgres', '-Fc', '--exclude-table-data=pennyos.import_uploads',
+    '--exclude-table-data=pennyos.import_parts', '--file=/tmp/checkpoint.dump', 'pennyos')
   run('pg_restore', '-U', 'postgres', '--exit-on-error', '-d', 'restored', '/tmp/checkpoint.dump')
+  const drafts = run('psql', '-U', 'postgres', '-qAt', '-d', 'restored', '-c',
+    'SELECT (SELECT count(*) FROM pennyos.import_uploads) + (SELECT count(*) FROM pennyos.import_parts)')
+  expect(drafts.toString().trim()).toBe('0')
   run('psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-d', 'restored', '-c',
     'BEGIN; DELETE FROM pennyos.sessions; DELETE FROM pennyos.auth_flows; COMMIT;')
 }
@@ -24,6 +28,9 @@ test('restore to a second database and sign in with the original authenticator a
   const { account, rows, send, root } = await finance(page)
   const item = await account('Test account', 'bank', '900.50')
   await rows(item, 'entry,2026-04-25,Purchase,-30,USD,expense,Books,,')
+  await send('finance/accounts/' + item.id + '/imports/uploads', {
+    sourceId: item.sources[0]!.id, content: 'Date,Name,Amount\n2026-04-01,Draft,1', part: 0, final: true,
+  })
   const connection = await send<{ id: string }>('connections', { label: 'Encrypted fixture' })
   const restored = 'http://127.0.0.1:43132'
   const workspace = restored + root.slice('/api'.length)
@@ -49,6 +56,10 @@ test('restore to a second database and sign in with the original authenticator a
     netWorth: { value: '900.50' }, flow: { spending: '30.00' },
     composition: [{ account: { id: item.id } }],
   })
+  const imports = await request.get(workspace + '/finance/imports')
+  const [job] = await imports.json()
+  const saved = await request.get(workspace + '/finance/imports/' + job.id + '?limit=1')
+  expect(await saved.json()).toMatchObject({ status: 'applied', rows: [{ entry: { description: 'Purchase' } }] })
   const fixture = workspace + '/connections/' + connection.id
   expect((await request.post(fixture + '/fixture-read', { headers, data: {} })).status()).toBe(204)
   expect((await request.delete(fixture, { headers })).status()).toBe(204)
