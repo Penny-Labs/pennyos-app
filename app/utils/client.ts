@@ -39,6 +39,8 @@ const errors: Record<string, string> = {
   workspace_access_denied: 'You no longer have access to this workspace.',
   not_found: 'This record is unavailable. Check the selected workspace.',
   invalid_request_origin: 'This site is not configured for sign-in. Ask the operator to check the browser origin.',
+  invalid_ownership: 'Enter a percentage from 0 to 100 with up to four decimal places.',
+  outside_selection: 'Choose the owner’s view before adding an account.',
   invalid_transaction: 'Use a valid date, description and signed amount. Provide nonnegative basis only for a sale.',
   invalid_preview: 'Correct the listed rows and preview a new file before applying.',
   activity_source_required: 'Select the account’s verified activity source and preview again.',

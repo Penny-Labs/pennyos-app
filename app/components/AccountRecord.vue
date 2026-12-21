@@ -64,7 +64,7 @@ onMounted(load)
       <div class="row">
         <div>
           <h2>{{ item.name }}</h2>
-          <small>{{ kinds[item.kind] }} · {{ item.owner }} · {{ item.included ? 'Included' : 'Excluded from totals' }}</small>
+          <small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.included ? 'Included' : 'Excluded from totals' }}</small>
         </div>
         <div class="number">
           <strong>{{ cash(item.balance, item.currency) }} {{ item.currency }}</strong>

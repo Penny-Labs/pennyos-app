@@ -46,7 +46,7 @@ watch(() => route.fullPath, async () => {
         <SecuritySettings @logout-all="$emit('logout', true)" />
       </template>
       <FinanceRoot
-v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath"
+v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath + workspace.features.business + workspace.features.household"
         :workspace="workspace" :page="page" @refresh="$emit('refresh')" />
       <NuxtLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</NuxtLink>
     </main>

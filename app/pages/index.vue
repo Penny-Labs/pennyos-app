@@ -89,6 +89,10 @@ async function logout(all = false) {
 function changed(features: Features) {
   if (!active.value) return
   active.value.features = features
+  const views = String(route.query.views || 'personal').split(',')
+  if (views.some(view => view === 'household' ? !features.household : view !== 'personal' && !features.business)) {
+    void router.replace({ query: { workspace: active.value.workspaceId, page: 'settings', mode: route.query.mode } })
+  }
   channel?.postMessage('settings')
 }
 

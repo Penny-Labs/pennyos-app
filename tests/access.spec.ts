@@ -63,3 +63,16 @@ test('the UI proxy refuses foreign form posts and does not cache denials', async
   expect(response.headers()['cache-control']).toBe('no-store')
   expect(await response.json()).toEqual({ code: 'invalid_request_origin' })
 })
+
+test('disabled financial links never request or render optional records', async ({ page }) => {
+  await page.route('**/api/v1/workspaces', route => route.fulfill({ json: [primary] }))
+  const requests: string[] = []
+  page.on('request', request => { if (request.url().includes('/finance/')) requests.push(request.url()) })
+  for (const views of ['household', 'personal,other-business']) {
+    const response = await page.goto('/?workspace=private&page=imports&views=' + views)
+    expect(await response?.text()).not.toContain('Daily money')
+    await expect(page.getByRole('alert')).toContainText('disabled')
+    await expect(page.getByRole('button', { name: 'Personal' })).toHaveCount(0)
+  }
+  expect(requests).toEqual([])
+})

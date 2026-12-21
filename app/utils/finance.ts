@@ -5,6 +5,7 @@ export const kinds = {
   bank: 'Bank', card: 'Credit card', loan: 'Loan', brokerage: 'Brokerage', retirement: 'Retirement',
   hsa: 'HSA', property: 'Property', asset: 'Other asset', liability: 'Other liability', ownership: 'Ownership stake',
 }
+export interface Business { id: string, name: string, ownershipPercent: string | null }
 export type Kind = keyof typeof kinds
 export type Owner = 'personal' | 'joint' | 'household' | 'business'
 export type SourceField = 'balance' | 'activity' | 'holdings' | 'basis'
@@ -75,6 +76,14 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
   const mode = query.mode === 'fixture' ? 'fixture' : 'actual'
   const views = String(query.views || 'personal')
   const accounts = ref<Account[]>([])
+  const businesses = ref<Business[]>([])
+  const selected = views.split(',')
+  function ownerName(account: AccountInput) {
+    if (account.owner === 'joint') return 'Joint · Personal and Household'
+    if (!account.businessId) return account.owner === 'personal' ? 'Personal' : 'Household'
+    const name = businesses.value.find(item => item.id === account.businessId)?.name
+    return account.kind === 'ownership' ? 'Personal stake in ' + name : name
+  }
   const controller = new AbortController()
   onScopeDispose(() => controller.abort())
 
@@ -85,7 +94,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
     if (!controller.signal.aborted) await router.push(link(page, params))
   }
   async function request<T>(path: string, body?: object, method?: 'PUT' | 'PATCH', params: Record<string, string> = {}) {
-    const search = new URLSearchParams({ ...params, mode, views })
+    const search = new URLSearchParams({ mode, views, ...params })
     try {
       return await api<T>('workspaces/' + workspace.workspaceId + '/finance/' + path + '?' + search, {
         method, body, signal: controller.signal,
@@ -97,7 +106,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
     }
   }
 
-  return { workspace, mode, views, accounts, link, go, request }
+  return { workspace, mode, views, accounts, link, go, request, businesses, selected, ownerName }
 }
 
 export type Book = ReturnType<typeof createBook>

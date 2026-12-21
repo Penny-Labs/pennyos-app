@@ -5,8 +5,8 @@ import type { Workspace, Features } from '~/utils/client'
 const props = defineProps<{ workspace: Workspace }>()
 const emit = defineEmits<{ changed: [features: Features], refresh: [] }>()
 const options = {
-  household: { title: 'Household', description: 'Organize joint accounts and shared expenses.' },
-  business: { title: 'Business', description: 'Review balances and owner movements for separate businesses.' },
+  household: { title: 'Household', description: 'Organize shared expenses. Turning this off hides Household and joint accounts, even from Personal.' },
+  business: { title: 'Business', description: 'Organize separate businesses. Turning this off hides their accounts and ownership stakes.' },
 }
 type Feature = keyof typeof options
 const pending = ref<Feature>()

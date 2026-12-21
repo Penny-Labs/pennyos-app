@@ -2,7 +2,7 @@
 import Button from 'primevue/button'
 
 const props = defineProps<{ compact?: boolean }>()
-const { accounts, link } = useBook()
+const { accounts, link, ownerName } = useBook()
 const search = ref('')
 const kind = ref('')
 const order = ref('name')
@@ -28,7 +28,7 @@ watch([search, kind, order], () => { offset.value = 0 })
       <label>Type
         <select v-model="kind">
           <option value="">All types</option>
-          <option v-for="(name, key) in kinds" :key="key" :value="key">{{ name }}</option>
+          <option v-for="item in [...new Set(accounts.map(a => a.kind))]" :key="item" :value="item">{{ kinds[item] }}</option>
         </select>
       </label>
       <label>Sort by
@@ -51,7 +51,7 @@ watch([search, kind, order], () => { offset.value = 0 })
           <tr v-for="item in visible" :key="item.id">
             <td>
               <NuxtLink :to="link('accounts', { record: item.id })">{{ item.name }}</NuxtLink>
-              <small>{{ kinds[item.kind] }} · {{ item.owner }}{{ item.included ? '' : ' · Excluded' }}</small>
+              <small>{{ kinds[item.kind] }} · {{ ownerName(item) }}{{ item.included ? '' : ' · Excluded' }}</small>
             </td>
             <td class="number">
               {{ cash(item.balance, item.currency) }} {{ item.currency }}

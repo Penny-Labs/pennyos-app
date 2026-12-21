@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import type { Workspace } from '~/utils/client'
-import type { Account } from '~/utils/finance'
+import type { Account, Business } from '~/utils/finance'
 
 const props = defineProps<{ workspace: Workspace, page: string }>()
 const emit = defineEmits<{ refresh: [] }>()
@@ -18,6 +18,17 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
+    const { household, business } = props.workspace.features
+    const optional = book.selected.filter(id => id !== 'personal' && id !== 'household')
+    if ((!household && book.selected.includes('household')) || (!business && optional.length)) {
+      error.value = 'This financial view is disabled. Your records are still saved.'
+      return
+    }
+    if (business) book.businesses.value = await book.request<Business[]>('businesses', undefined, undefined, { views: 'personal' })
+    if (optional.some(id => !book.businesses.value.some(item => item.id === id))) {
+      error.value = 'The selected business is unavailable in this workspace.'
+      return
+    }
     accounts.value = await book.request<Account[]>('accounts')
   }
   catch (e) {
@@ -32,13 +43,14 @@ onMounted(load)
 
 <template>
   <div class="toolbar">
+    <ViewSelector v-if="!loading && !error && (workspace.features.household || workspace.features.business)" :page="page" />
     <label>Data
-      <select :value="mode" @change="book.go('overview', { mode: ($event.target as HTMLSelectElement).value })">
+      <select :value="mode" @change="book.go('overview', { views: undefined, mode: ($event.target as HTMLSelectElement).value })">
         <option value="actual">My records</option>
         <option value="fixture">Sample records</option>
       </select>
     </label>
-    <NuxtLink v-if="page !== 'accounts' || !record" class="action-link" :to="link('accounts', { record: 'new' })">Add account</NuxtLink>
+    <NuxtLink v-if="!error && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</NuxtLink>
   </div>
   <p v-if="mode === 'fixture'" class="notice" role="status">Sample data · Separate from your actual records. Use this view to try entries and imports.</p>
   <p v-if="loading" role="status">Loading accounts…</p>

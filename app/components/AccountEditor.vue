@@ -5,14 +5,19 @@ import type { Account, AccountInput, Kind } from '~/utils/finance'
 const props = defineProps<{ account?: Account }>()
 const book = useBook()
 const original = props.account
+const household = book.workspace.features.household
+const personalView = book.selected.includes('personal')
+const homeView = book.selected.includes('household')
+const businesses = computed(() => book.businesses.value.filter(b => original || book.selected.includes(b.id)))
+const initialBusiness = personalView || homeView ? undefined : businesses.value[0]?.id
 const input = reactive<AccountInput>({
   name: original?.name ?? '', kind: original?.kind ?? 'bank', currency: original?.currency ?? 'USD',
-  owner: original?.owner ?? 'personal', method: original?.method ?? 'reported',
-  businessId: original?.businessId, included: original?.included ?? true, embeddedIn: original?.embeddedIn,
+  owner: original?.owner ?? (initialBusiness ? 'business' : personalView ? 'personal' : 'household'), method: original?.method ?? 'reported',
+  businessId: original?.businessId ?? initialBusiness, included: original?.included ?? true, embeddedIn: original?.embeddedIn,
 })
 const debt = computed(() => ['card', 'loan', 'liability'].includes(input.kind))
 const investments = computed(() => ['brokerage', 'retirement', 'hsa'].includes(input.kind))
-const availableKinds = computed(() => (Object.keys(kinds) as Kind[]).filter(kind => kind !== 'ownership'))
+const availableKinds = computed(() => (Object.keys(kinds) as Kind[]).filter(kind => kind !== 'ownership' || (personalView && book.businesses.value.length > 0)))
 const equity = computed(() => book.accounts.value.filter(a => !a.capabilities.debt && a.currency === input.currency
   && a.owner === input.owner && a.businessId === input.businessId && a.method === 'reported' && a.kind !== 'ownership'))
 const date = ref(todayUTC())
@@ -20,9 +25,27 @@ const amount = ref('')
 const error = ref('')
 const busy = ref(false)
 watch(() => input.kind, () => {
+  if (input.kind === 'ownership') {
+    input.owner = 'personal'
+    input.businessId = book.businesses.value[0]?.id
+  }
+  else if (input.owner !== 'business') input.businessId = undefined
   input.method = 'reported'
   input.embeddedIn = undefined
 })
+
+function changeOwner(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  input.embeddedIn = undefined
+  if (value === 'personal' || value === 'joint' || value === 'household') {
+    input.owner = value
+    input.businessId = undefined
+  }
+  else {
+    input.owner = 'business'
+    input.businessId = value
+  }
+}
 
 async function save() {
   if (busy.value) return
@@ -31,7 +54,7 @@ async function save() {
   try {
     if (original) {
       await book.request('accounts/' + original.id, input, 'PUT')
-      await book.go('accounts')
+      await book.go('accounts', { views: input.owner === 'business' ? input.businessId : input.owner === 'joint' ? 'personal' : input.owner })
     }
     else {
       const opening = amount.value && input.method === 'reported' ? { amount: amount.value, date: date.value } : undefined
@@ -66,6 +89,21 @@ async function save() {
         </select>
       </label>
     </div>
+    <label v-if="input.kind === 'ownership'">Business interest
+      <select v-model="input.businessId" required>
+        <option v-for="b in book.businesses.value" :key="b.id" :value="b.id">{{ b.name }}</option>
+      </select>
+      <small>Enter the value of your own stake. In combined views the business accounts replace this value.</small>
+    </label>
+    <label v-else-if="household || businesses.length">Financial owner
+      <select :value="input.businessId ?? input.owner" @change="changeOwner">
+        <option v-if="original || personalView" value="personal">Personal</option>
+        <option v-if="household && (original || homeView)" value="household">Household</option>
+        <option v-if="household && (original || personalView || homeView)" value="joint">Joint · Personal and Household</option>
+        <option v-for="b in businesses" :key="b.id" :value="b.id">{{ b.name }} · Business</option>
+      </select>
+      <small v-if="original">Changing the owner moves this account and its full activity history.</small>
+    </label>
     <label v-if="investments">Account value
       <select v-model="input.method">
         <option value="reported">Reported equity</option>
