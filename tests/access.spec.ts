@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test'
+
+const primary = { userId: 'one', workspaceId: 'private', name: 'Daily money', features: { personal: true, household: false, business: false } }
+const other = { ...primary, workspaceId: 'another', name: 'Other books' }
+
+test('keeps workspaces out of SSR and rejects an unlisted deep link', async ({ page }) => {
+  await page.route('**/api/v1/workspaces', route => route.fulfill({ json: [primary] }))
+  const response = await page.goto('/?workspace=another')
+  expect(await response?.text()).not.toContain('Daily money')
+  await expect(page.getByText('You don’t have access to this workspace.')).toBeVisible()
+  await expect(page.getByText('Daily money')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open first workspace' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Daily money')
+})
+
+test('a delayed workspace list cannot restore revoked data after sign-out', async ({ page }) => {
+  let checks = 0
+  let finish!: () => void
+  const held = new Promise<void>((resolve) => { finish = resolve })
+  await page.route('**/api/v1/workspaces', async (route) => {
+    checks++
+    if (checks === 2) await held
+    await route.fulfill({ json: [primary, other] }).catch(() => {})
+  })
+  await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204 }))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Daily money')
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect.poll(() => checks).toBe(2)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  finish()
+  await expect(page.getByText('Other books')).toHaveCount(0)
+})
+
+test('mobile workspace creation and feature errors preserve form and server state', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.route('**/api/v1/workspaces', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 409, json: { code: 'conflict' } })
+    : route.fulfill({ json: [primary] }))
+  await page.route('**/api/v1/workspaces/private/features/household', route => route.fulfill({ status: 503, json: { code: 'unavailable' } }))
+  await page.goto('/?workspace=private&page=settings')
+  await page.locator('.picker summary').press('Enter')
+  await page.getByRole('button', { name: 'Create workspace' }).press('Enter')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Workspace name').fill('Duplicate')
+  await dialog.getByRole('button', { name: 'Create workspace' }).press('Enter')
+  await expect(dialog.getByRole('alert')).toContainText('already')
+  await expect(dialog.getByLabel('Workspace name')).toHaveValue('Duplicate')
+  await page.keyboard.press('Escape')
+  await page.locator('.picker summary').press('Enter')
+  const toggle = page.getByRole('switch', { name: 'Household' })
+  await toggle.press('Space')
+  await page.getByRole('button', { name: 'Enable Household' }).click()
+  await expect(page.getByRole('region', { name: 'Financial views' }).getByRole('alert')).toContainText('connection')
+  await expect(toggle).not.toBeChecked()
+  expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('the UI proxy refuses foreign form posts and does not cache denials', async ({ request }) => {
+  const response = await request.post('/api/v1/auth/logout', { form: {} })
+  expect(response.status()).toBe(403)
+  expect(response.headers()['cache-control']).toBe('no-store')
+  expect(await response.json()).toEqual({ code: 'invalid_request_origin' })
+})

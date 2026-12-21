@@ -1,43 +1,165 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { ApiStatus, ApiStatusResponse } from '#shared/types/api-status'
+import type { Workspace, Features } from '~/utils/client'
+import '~/assets/workspace.css'
 
-useHead({ title: 'Personal' })
+definePageMeta({ layout: false })
+useHead({ title: 'Private workspace', meta: [{ name: 'referrer', content: 'no-referrer' }] })
+const route = useRoute()
+const router = useRouter()
+const state = ref<'checking' | 'login' | 'open' | 'denied' | 'offline' | 'logout-failed'>('checking')
+const expired = ref(false)
+const workspaces = ref<Workspace[]>([])
+const active = ref<Workspace>()
+const requested = computed(() => route.query.workspace)
+let check: AbortController | undefined
+let channel: BroadcastChannel | undefined
+let timer: ReturnType<typeof setInterval> | undefined
 
-const descriptions: Record<ApiStatus, string> = {
-  ready: 'PennyOS API is ready.',
-  'not-ready': 'PennyOS API is reachable and still waiting for its database. Try again shortly.',
-  'not-configured': 'PennyOS API connection is missing or invalid. Set NUXT_API_BASE_URL on the UI server and restart it.',
-  'timed-out': 'PennyOS API took too long to respond. Try again.',
-  unavailable: 'Could not reach PennyOS API. Check that it is running and try again.',
-  'unexpected-response': 'PennyOS API returned an unexpected response. Check the API service and try again.',
+function clear() {
+  check?.abort()
+  active.value = undefined
+  workspaces.value = []
+  state.value = 'checking'
 }
 
-const status = ref<ApiStatus>()
-const checking = ref(true)
-
-async function checkConnection() {
-  checking.value = true
+// The server renders an empty gate. Workspace data lives only in the active
+// component tree. An old request can never reopen it after a session change.
+async function refresh(background = false) {
+  const wasOpen = state.value === 'open'
+  const target = requested.value
+  if (!background) clear()
+  else check?.abort()
+  const controller = new AbortController()
+  check = controller
   try {
-    const response = await $fetch<ApiStatusResponse>('/api/status', { timeout: 5000, retry: 0 })
-    status.value = response.status
-  } catch {
-    status.value = 'unavailable'
-  } finally {
-    checking.value = false
+    const items = await api<Workspace[]>('workspaces', { signal: controller.signal })
+    if (controller.signal.aborted) return
+    const chosen = target === undefined ? items[0] : items.find(item => item.workspaceId === target)
+    if (!chosen) {
+      clear()
+      state.value = 'denied'
+      return
+    }
+    workspaces.value = items
+    active.value = chosen
+    expired.value = false
+    state.value = 'open'
+  }
+  catch (e) {
+    if (controller.signal.aborted) return
+    clear()
+    if (e instanceof ApiError && e.status === 401) {
+      expired.value = wasOpen
+      state.value = 'login'
+    }
+    else state.value = e instanceof ApiError && e.status === 403 ? 'denied' : 'offline'
   }
 }
 
-onMounted(checkConnection)
+async function select(id?: string) {
+  clear()
+  const previous = requested.value
+  await router.push({ path: '/', query: id ? { workspace: id } : {} })
+  if (previous === requested.value) await refresh()
+}
+
+async function signedIn() {
+  channel?.postMessage('session')
+  await select()
+}
+
+async function logout(all = false) {
+  clear()
+  try {
+    await api(all ? 'auth/logout-all' : 'auth/logout', { body: {} })
+  }
+  catch (e) {
+    if (!(e instanceof ApiError && e.status === 401)) {
+      state.value = 'logout-failed'
+      return
+    }
+  }
+  channel?.postMessage('session')
+  await router.replace('/')
+  expired.value = false
+  state.value = 'login'
+}
+
+function changed(features: Features) {
+  if (!active.value) return
+  active.value.features = features
+  channel?.postMessage('settings')
+}
+
+function revalidate() {
+  if (state.value === 'open' && !document.hidden) void refresh(true)
+}
+
+function restore(event: PageTransitionEvent) {
+  if (event.persisted) void refresh()
+}
+
+watch(requested, () => refresh())
+onMounted(() => {
+  if ('BroadcastChannel' in window) {
+    channel = new BroadcastChannel('pennyos-access')
+    channel.onmessage = () => refresh()
+  }
+  window.addEventListener('pagehide', clear)
+  window.addEventListener('pageshow', restore)
+  document.addEventListener('visibilitychange', revalidate)
+  timer = setInterval(revalidate, 60000)
+  void refresh()
+})
+onBeforeUnmount(() => {
+  clear()
+  channel?.close()
+  clearInterval(timer)
+  window.removeEventListener('pagehide', clear)
+  window.removeEventListener('pageshow', restore)
+  document.removeEventListener('visibilitychange', revalidate)
+})
 </script>
 
 <template>
-  <div>
-    <h1>Personal</h1>
-    <section aria-labelledby="api-connection">
-      <h2 id="api-connection">API connection</h2>
-      <p role="status">{{ checking ? 'Checking connection…' : descriptions[status ?? 'unavailable'] }}</p>
-      <Button label="Check again" :disabled="checking" @click="checkConnection" />
-    </section>
+  <div class="penny">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <WorkspaceShell
+v-if="state === 'open' && active" :key="active.userId + active.workspaceId"
+      :workspace="active" :workspaces="workspaces" @select="select" @refresh="refresh(true)"
+      @changed="changed" @logout="logout" />
+    <main v-else id="main-content" tabindex="-1" class="gate">
+      <div class="gate-inner stack">
+        <div class="brand"><img src="/pennyos-mark.png" alt="" width="32" height="32">PennyOS</div>
+        <div class="panel stack">
+          <template v-if="state === 'login'">
+            <p v-if="expired" role="status">Your session has ended. Sign in again.</p>
+            <SignIn @signed-in="signedIn" />
+          </template>
+          <template v-else-if="state === 'checking'">
+            <h1>Opening PennyOS</h1>
+            <p role="status">Checking workspace access…</p>
+          </template>
+          <template v-else-if="state === 'denied'">
+            <h1>Workspace unavailable</h1>
+            <p role="alert">You don’t have access to this workspace.</p>
+            <Button label="Open first workspace" @click="select()" />
+            <Button label="Sign out" class="secondary" @click="logout()" />
+          </template>
+          <template v-else-if="state === 'logout-failed'">
+            <h1>Sign-out unconfirmed</h1>
+            <p role="alert">The server could not confirm sign-out. Your session may still be active.</p>
+            <Button label="Retry sign out" @click="logout()" />
+          </template>
+          <template v-else>
+            <h1>Connection unavailable</h1>
+            <p role="alert">PennyOS couldn’t open your workspace. Check your connection and try again.</p>
+            <Button label="Try again" @click="refresh()" />
+            <NuxtLink to="/status">Check API connection</NuxtLink>
+          </template>
+        </div>
+      </div>
+    </main>
   </div>
 </template>
