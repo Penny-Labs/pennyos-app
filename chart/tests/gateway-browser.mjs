@@ -11,7 +11,7 @@ try {
   const page = await browser.newPage()
   const requests = []
   page.on('request', request => requests.push(request.url()))
-  const response = await page.goto(publicOrigin)
+  const response = await page.goto(publicOrigin + '/status')
   assert.equal(response?.status(), 200)
   await expect(page.getByRole('heading', { name: 'Personal', level: 1 })).toBeVisible()
   await expect(page.getByRole('region', { name: 'API connection' }).getByRole('status')).toHaveText('PennyOS API is ready.')

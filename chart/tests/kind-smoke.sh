@@ -67,8 +67,11 @@ kubectl config set-context --current --namespace="$namespace"
 kubectl run postgres --image=postgres:18.7 --port=5432 \
   --env=POSTGRES_DB=pennyos --env=POSTGRES_USER=pennyos --env=POSTGRES_PASSWORD=pennyos_kind
 kubectl expose pod postgres --port=5432
+kubectl create secret generic pennyos-migrator \
+  --from-literal='PENNYOS_DATABASE_URL=postgres://pennyos:pennyos_kind@postgres:5432/pennyos?sslmode=disable'
 kubectl create secret generic pennyos-postgres \
-  --from-literal=PENNYOS_DATABASE_URL=postgres://pennyos:pennyos_kind@postgres:5432/pennyos?sslmode=disable
+  --from-literal='PENNYOS_DATABASE_URL=postgres://pennyos_runtime:pennyos_runtime_kind@postgres:5432/pennyos?sslmode=disable' \
+  --from-literal="PENNYOS_SECRET_KEY=$(openssl rand -hex 32)"
 kubectl create secret generic pennyos-ui-config --from-literal="api-url=$api_origin"
 
 helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
@@ -84,6 +87,9 @@ kubectl exec postgres -- sh -ec '
   done
   exit 1
 '
+
+kubectl exec postgres -- psql -v ON_ERROR_STOP=1 -U pennyos -d pennyos \
+  -c "CREATE ROLE pennyos_runtime LOGIN PASSWORD 'pennyos_runtime_kind';"
 
 kubectl apply -f - <<YAML
 apiVersion: batch/v1
@@ -104,7 +110,7 @@ spec:
             - name: PENNYOS_DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: pennyos-postgres
+                  name: pennyos-migrator
                   key: PENNYOS_DATABASE_URL
 YAML
 if ! kubectl wait job/pennyos-migrate --for=condition=Complete --timeout=90s; then
@@ -113,7 +119,7 @@ if ! kubectl wait job/pennyos-migrate --for=condition=Complete --timeout=90s; th
 fi
 
 helm install api "$api_checkout/chart/" \
-  --set "image.tag=$cluster,database.existingSecret.name=pennyos-postgres" \
+  --set "image.tag=$cluster,database.existingSecret.name=pennyos-postgres,auth.existingSecret.name=pennyos-postgres" \
   --wait --timeout=2m
 
 cat > "$work_dir/ui-values.yaml" <<YAML

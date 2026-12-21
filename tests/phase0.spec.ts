@@ -12,7 +12,7 @@ async function selectApiScenario(request: APIRequestContext, scenario: string) {
 
 test('shows database readiness and reconnects on retry', async ({ page, request }) => {
   await selectApiScenario(request, 'not-ready')
-  await page.goto('/')
+  await page.goto('/status')
   const status = page.getByRole('region', { name: 'API connection' }).getByRole('status')
   await expect(status).toContainText('reachable and still waiting for its database')
   await selectApiScenario(request, 'ready')
@@ -28,13 +28,13 @@ for (const [scenario, message] of [
 ]) {
   test(`shows the ${scenario} outcome`, async ({ page, request }) => {
     await selectApiScenario(request, scenario)
-    await page.goto('/')
+    await page.goto('/status')
     await expect(page.getByRole('region', { name: 'API connection' }).getByRole('status')).toContainText(message)
   })
 }
 
 test('keeps the preview disabled and reports missing runtime configuration', async ({ page, request }) => {
-  await page.goto(disabledURL)
+  await page.goto(disabledURL + '/status')
   await expect(page.getByRole('region', { name: 'API connection' }).getByRole('status')).toContainText('connection is missing or invalid')
   await expect(page.getByRole('link', { name: 'Component preview' })).toHaveCount(0)
   expect((await request.get(disabledURL + '/preview')).status()).toBe(404)
@@ -48,7 +48,7 @@ test('keeps the API origin private in assets, page content, and browser requests
   page.on('request', browserRequest => browserURLs.push(browserRequest.url()))
 
   const statusResponse = page.waitForResponse(response => response.url().endsWith('/api/status'))
-  const pageResponse = await page.goto('/')
+  const pageResponse = await page.goto('/status')
   const status = await statusResponse
   await expect(page.getByRole('region', { name: 'API connection' }).getByRole('status')).toHaveText('PennyOS API is ready.')
   expect(status.headers()['cache-control']).toBe('no-store')
@@ -69,7 +69,7 @@ for (const width of [390, 768, 1440]) {
   test(`supports keyboard navigation and transaction notes at ${width}px`, async ({ page, request }) => {
     await selectApiScenario(request, 'ready')
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
+    await page.goto('/status')
     const skipLink = page.getByRole('link', { name: 'Skip to content' })
     await page.keyboard.press('Tab')
     await expect(skipLink).toBeFocused()

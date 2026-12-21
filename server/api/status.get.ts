@@ -3,11 +3,8 @@ import type { ApiStatus, ApiStatusResponse } from '#shared/types/api-status'
 export default defineEventHandler(async (event): Promise<ApiStatusResponse> => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
 
-  const { apiBaseUrl } = useRuntimeConfig(event)
-  const url = URL.parse(apiBaseUrl)
-  const isOrigin = url && ['http:', 'https:'].includes(url.protocol)
-    && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash
-  if (!isOrigin) {
+  const url = apiOrigin(event)
+  if (!url) {
     return { status: 'not-configured' }
   }
 

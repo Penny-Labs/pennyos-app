@@ -1,0 +1,77 @@
+export type Features = { personal: true, household: boolean, business: boolean }
+export type Workspace = { userId: string, workspaceId: string, name: string, features: Features }
+export type Setup = { setupToken: string, totpUri: string }
+export type RecoveryCodes = { recoveryCodes: string[] }
+
+export class ApiError extends Error {
+  constructor(readonly code: string, readonly status: number) {
+    super(code)
+  }
+}
+
+type Options = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  body?: object
+  signal?: AbortSignal
+}
+
+export async function api<T>(path: string, { method, body, signal }: Options = {}): Promise<T> {
+  const response = await fetch('/api/v1/' + path, {
+    method: method ?? (body ? 'POST' : 'GET'),
+    headers: { 'Content-Type': 'application/json', 'X-PennyOS': '1' },
+    cache: 'no-store',
+    redirect: 'error',
+    signal,
+    body: body && JSON.stringify(body),
+  })
+  if (response.status === 204) return undefined as T
+  const data = await response.json()
+  if (!response.ok) throw new ApiError(data.code, response.status)
+  return data
+}
+
+const errors: Record<string, string> = {
+  authentication_required: 'Check your sign-in details. Use an unused code or start again if the challenge expired.',
+  fresh_authentication_required: 'Verify your identity below, then retry your change.',
+  invalid_request: 'Check the required fields and try again.',
+  try_again_later: 'Too many attempts. Wait five minutes before trying again.',
+  conflict: 'This item has changed. Refresh the page to see the current value.',
+  workspace_access_denied: 'You no longer have access to this workspace.',
+  not_found: 'This record is unavailable. Check the selected workspace.',
+  invalid_request_origin: 'This site is not configured for sign-in. Ask the operator to check the browser origin.',
+  request_too_large: 'The file is too large. Split it into smaller files and try again.',
+}
+
+export function messageFor(error: unknown) {
+  if (error instanceof ApiError && errors[error.code]) return errors[error.code]!
+  if (error instanceof DOMException && error.name === 'NotAllowedError') return 'The passkey request was cancelled or timed out.'
+  if (error instanceof Error && error.message === 'passkey_unsupported') return 'Use a passkey-capable browser on HTTPS or localhost.'
+  return 'Could not confirm the result. Check the connection and try again.'
+}
+
+type PasskeyOptions<T> = { token: string, options: { publicKey: T } }
+
+export async function usePasskey(action: 'login' | 'enroll' | 'verify') {
+  if (!window.PublicKeyCredential || !PublicKeyCredential.parseRequestOptionsFromJSON
+    || !PublicKeyCredential.parseCreationOptionsFromJSON) throw new Error('passkey_unsupported')
+  const prefix = action === 'verify' ? 'auth/reauth/passkey/' : 'auth/passkeys/' + action + '/'
+  const start = prefix + 'start'
+  let credential: Credential | null
+  let token: string
+  if (action === 'enroll') {
+    const response = await api<PasskeyOptions<PublicKeyCredentialCreationOptionsJSON>>(start, { body: {} })
+    token = response.token
+    credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(response.options.publicKey),
+    })
+  }
+  else {
+    const response = await api<PasskeyOptions<PublicKeyCredentialRequestOptionsJSON>>(start, { body: {} })
+    token = response.token
+    credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(response.options.publicKey),
+    })
+  }
+  if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Cancelled', 'NotAllowedError')
+  await api(prefix + 'finish', { body: { token, credential: credential.toJSON() } })
+}
