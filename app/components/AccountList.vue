@@ -63,6 +63,7 @@ watch([search, kind, order], () => { offset.value = 0 })
           </tr>
         </tbody>
       </table>
+      <small v-if="compact && matches.length > size">Showing {{ visible.length }} of {{ matches.length }} balances. Open the breakdown to see all accounts.</small>
       <div v-if="!compact && matches.length > size" class="row">
         <Button label="Previous" class="secondary" :disabled="offset === 0" @click="offset -= size" />
         <span role="status">{{ offset + 1 }}–{{ offset + visible.length }} of {{ matches.length }}</span>

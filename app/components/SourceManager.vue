@@ -49,7 +49,7 @@ async function save(id?: string) {
           <p>{{ source.fields.length ? 'Supplies ' + source.fields.join(', ') : 'No fields selected' }}</p>
         </div>
         <Button
-class="secondary" :label="source.verified ? 'Choose fields' : 'Review match'"
+          class="secondary" :label="source.verified ? 'Choose fields' : 'Review match'"
           @click="editing = source.id; fields = []; error = ''" />
       </div>
       <form v-if="editing === source.id" class="form" @submit.prevent="save(source.id)">

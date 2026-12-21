@@ -59,14 +59,18 @@ export interface ActivityReport {
   debts: Debt[]
 }
 
+export function countLabel(count: number | string, item: string) {
+  return count + ' ' + item + (String(count) === '1' ? '' : 's')
+}
+
 export function activityWarnings(t: FlowTotals) {
   const warnings = []
-  if (t.noActivity) warnings.push(t.noActivity + ' accounts without activity')
-  if (t.stale) warnings.push(t.stale + ' stale sources')
+  if (t.noActivity) warnings.push(countLabel(t.noActivity, 'account') + ' without activity')
+  if (t.stale) warnings.push(countLabel(t.stale, 'stale source'))
   if (t.uncertain) warnings.push(t.uncertain + ' to classify or review')
-  if (t.unmatched) warnings.push(t.unmatched + ' unmatched movements')
-  if (t.excluded) warnings.push(t.excluded + ' excluded accounts')
-  if (t.unsupportedFx) warnings.push(t.unsupportedFx + ' accounts without FX conversion')
+  if (t.unmatched) warnings.push(countLabel(t.unmatched, 'unmatched movement'))
+  if (t.excluded) warnings.push(countLabel(t.excluded, 'excluded account'))
+  if (t.unsupportedFx) warnings.push(countLabel(t.unsupportedFx, 'account') + ' without FX conversion')
   return warnings.join(' · ')
 }
 

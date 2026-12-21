@@ -26,7 +26,7 @@ function show(group: string, category?: string, ids?: string[]) {
           <tr v-for="item in categories" :key="item.treatment + item.category">
             <td>
               <Button class="link" :label="item.category || 'Uncategorized'" @click="show(item.treatment, item.category)" />
-              <small>{{ treatments[item.treatment] }} · {{ item.count }} records</small>
+              <small>{{ treatments[item.treatment] }} · {{ countLabel(item.count, 'record') }}</small>
             </td>
             <td class="number">{{ cash(item.amount) }}</td>
           </tr>
@@ -77,7 +77,7 @@ function show(group: string, category?: string, ids?: string[]) {
     <div v-for="item in coverage" :key="item.accountId" class="entry">
       <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</WorkspaceLink>
       · {{ sourceName(account(item.accountId), item.sourceId) }}
-      <small>{{ item.count }} records · {{ item.first ? item.first + ' – ' + item.latest : 'No activity' }}{{ item.stale ? ' · Stale' : '' }}</small>
+      <small>{{ countLabel(item.count, 'record') }} · {{ item.first ? item.first + ' – ' + item.latest : 'No activity' }}{{ item.stale ? ' · Stale' : '' }}</small>
       <small v-if="item.omitted">{{ treatments[item.omitted] }}</small>
     </div>
   </details>

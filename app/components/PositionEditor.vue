@@ -85,7 +85,7 @@ async function save() {
         <small>Recorded {{ new Date(statement.observedAt).toLocaleString() }}</small>
         <p v-if="!statement.positions.length">No positions</p>
         <p v-for="row in statement.positions" :key="row.symbol">
-          {{ row.symbol }} · {{ row.quantity }} units · {{ cash(row.value, account.currency) }} · Basis {{ cash(row.basis, account.currency) }}
+          {{ row.symbol }} · {{ countLabel(row.quantity, 'unit') }} · {{ cash(row.value, account.currency) }} · Basis {{ cash(row.basis, account.currency) }}
         </p>
       </div>
     </details>

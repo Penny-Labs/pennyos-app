@@ -13,6 +13,12 @@ const parts = [
 const snapshot = computed(() => composition.filter(line => line.treatment === 'asset' || line.treatment === 'debt'))
 const investments = computed(() => composition.filter(line => line.account.capabilities.holdings))
 const omitted = computed(() => composition.filter(line => ['excluded', 'underlying_business', 'embedded'].includes(line.treatment)))
+const coverage = computed(() => {
+  const messages = [value.known + ' of ' + value.expected + ' values known in USD.']
+  if (value.unsupportedFx) messages.push('No FX conversion for ' + countLabel(value.unsupportedFx, 'account') + '.')
+  if (value.known + value.unsupportedFx < value.expected) messages.push('Some valuations are missing.')
+  return messages.join(' ')
+})
 </script>
 
 <template>
@@ -46,15 +52,11 @@ const omitted = computed(() => composition.filter(line => ['excluded', 'underlyi
           <small>Included in assets</small>
         </div>
       </div>
-      <p v-if="value.known < value.expected" class="notice">
-        {{ value.known }} of {{ value.expected }} values known in USD.
-        <span v-if="value.unsupportedFx">No FX conversion for {{ value.unsupportedFx }}.</span>
-        <span v-if="value.known + value.unsupportedFx < value.expected">Some valuations are missing.</span>
-      </p>
+      <p v-if="value.known < value.expected" class="notice">{{ coverage }}</p>
       <div v-if="page === 'overview'" class="row">
         <WorkspaceLink :to="book.link('net-worth')">How net worth is calculated</WorkspaceLink>
         <WorkspaceLink v-if="investments.length" :to="book.link('portfolio')">Portfolio · {{ measureLabel(portfolio) }}{{ portfolio.known < portfolio.expected ? ' (partial)' : '' }}</WorkspaceLink>
-        <small v-if="omitted.length">{{ omitted.length }} accounts counted indirectly or excluded</small>
+        <small v-if="omitted.length">{{ countLabel(omitted.length, 'account') }} counted indirectly or excluded</small>
       </div>
     </section>
     <div v-if="page === 'overview'" class="columns">

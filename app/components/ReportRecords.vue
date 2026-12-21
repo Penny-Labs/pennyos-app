@@ -69,7 +69,7 @@ defineExpose({ show })
     </div>
     <p v-if="category !== undefined">Category · {{ category || 'Uncategorized' }}</p>
     <p v-if="paymentIds">Payments posted to the selected debt account</p>
-    <p role="status">{{ matches.length }} of {{ records.length }} records · Filters here only narrow this list.</p>
+    <p role="status">{{ matches.length }} of {{ countLabel(records.length, 'record') }} · Filters here only narrow this list.</p>
     <table v-if="matches.length">
       <caption class="sr-only">Activity with amount, date and treatment</caption>
       <thead><tr><th>Transaction</th><th class="number">Signed amount</th></tr></thead>

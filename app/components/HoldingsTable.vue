@@ -13,7 +13,7 @@ defineProps<{ account: Account }>()
       <thead><tr><th>Holding</th><th class="number">Value</th><th class="number">Basis</th></tr></thead>
       <tbody>
         <tr v-for="position in account.positions" :key="position.symbol">
-          <td>{{ position.symbol }}<small>{{ position.quantity }} units</small></td>
+          <td>{{ position.symbol }}<small>{{ countLabel(position.quantity, 'unit') }}</small></td>
           <td class="number">{{ cash(position.value, account.currency) }}</td>
           <td class="number">{{ cash(position.basis, account.currency) }}</td>
         </tr>

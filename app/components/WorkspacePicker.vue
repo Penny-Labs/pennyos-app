@@ -47,7 +47,7 @@ async function create() {
     </summary>
     <div class="options">
       <Button
-v-for="item in workspaces" :key="item.workspaceId" :label="item.name" class="link"
+        v-for="item in workspaces" :key="item.workspaceId" :label="item.name" class="link"
         :aria-current="item.workspaceId === workspace.workspaceId ? 'true' : undefined" @click="select(item.workspaceId)" />
       <Button class="link" label="Create workspace" @click="openForm" />
     </div>

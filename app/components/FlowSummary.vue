@@ -32,7 +32,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
         <Button class="link" label="Net income after spending" @click="$emit('show', 'net')" />
         <strong :class="{ positive: isPositive(totals.net) }">{{ signedCash(totals.net) }}</strong>
       </div>
-      <small>{{ totals.records }} included records · Latest activity {{ totals.latest }}</small>
+      <small>{{ countLabel(totals.records, 'included record') }} · Latest activity {{ totals.latest }}</small>
     </template>
     <p v-else>No included USD activity in this period. <WorkspaceLink :to="book.link('imports')">Import a statement</WorkspaceLink></p>
     <p v-if="warning" class="notice">Partial coverage · {{ warning }}</p>

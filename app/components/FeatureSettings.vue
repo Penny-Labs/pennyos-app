@@ -55,7 +55,7 @@ async function save(key: Feature) {
             <p class="muted">{{ option.description }}</p>
           </div>
           <Button
-class="switch secondary" role="switch" :aria-checked="workspace.features[key]" :aria-label="option.title"
+            class="switch secondary" role="switch" :aria-checked="workspace.features[key]" :aria-label="option.title"
             :disabled="busy" :label="workspace.features[key] ? 'On' : 'Off'" @click="pending = key" />
         </div>
         <div v-if="pending === key" class="actions">
