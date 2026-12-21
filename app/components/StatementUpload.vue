@@ -86,21 +86,22 @@ async function changeFile() {
 </script>
 
 <template>
-  <StatementMapper
-    v-if="statement && selected && source" v-bind="statement"
-    :account="selected" :source="source" @change-file="changeFile" @saved="draft = undefined"
-  />
-  <div v-show="!statement" class="columns panels">
-    <form v-if="accounts.length" class="panel form" @submit.prevent="preview">
+  <div :class="statement || !accounts.length ? 'stack' : 'columns panels'">
+    <StatementMapper
+      v-if="statement && selected && source" v-bind="statement"
+      :account="selected" :source="source" @change-file="changeFile" @saved="draft = undefined"
+    />
+    <form v-if="accounts.length" v-show="!statement" class="panel form" @submit.prevent="preview">
       <h2>Import transactions</h2>
-      <label>Destination account
+      <p class="muted">Upload a statement to review the columns, categories and duplicates before applying it.</p>
+      <label v-if="accounts.length > 1 || !selected">Destination account
         <select v-model="accountId" required :disabled="busy">
           <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.name }} · {{ account.currency }}</option>
         </select>
       </label>
       <template v-if="selected && source">
-        <p>Activity source · {{ source.label }}<template v-if="source.reference !== selected.id"> · {{ source.reference }}</template></p>
-        <WorkspaceLink :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
+        <p><strong v-if="accounts.length === 1">{{ selected.name }} · {{ selected.currency }} · </strong>Source · {{ source.label }}</p>
+        <WorkspaceLink v-if="selected.sources.some(item => item.verified && item.id !== source?.id)" :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
       </template>
       <label>CSV file
         <input
@@ -110,6 +111,7 @@ async function changeFile() {
       </label>
       <details>
         <summary>File options</summary>
+        <p>Include a date, a description and a signed amount or separate debit and credit columns. Headers are optional. Select one account per import.</p>
         <label>File encoding
           <select v-model="encoding" :disabled="busy">
             <option value="">Detect automatically</option>
@@ -118,7 +120,8 @@ async function changeFile() {
         </label>
         <label class="check"><input v-model="review" type="checkbox" :disabled="busy">Review columns even for the PennyOS template</label>
       </details>
-      <p class="muted">Check the detected columns and amounts before applying. A preview leaves your account activity unchanged.</p>
+      <p v-if="!selected" class="notice">Choose a destination account to continue.</p>
+      <p v-else-if="!source" class="notice">Set a verified activity source in <WorkspaceLink :to="book.link('accounts', { record: selected.id })">account settings</WorkspaceLink> to import a file.</p>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <div v-if="progress" class="transfer">
         <div class="row">
@@ -128,22 +131,17 @@ async function changeFile() {
         <progress :aria-label="progress.phase + ' statement'" :value="progress.percent" max="100" />
       </div>
       <Button v-else type="submit" :label="busy ? 'Checking statement…' : 'Preview import'" :disabled="busy || !file || !source" />
+      <div v-if="book.mode === 'fixture'" class="actions">
+        <a download href="/statement-example.csv">Download a sample bank export</a>
+        <a download href="/checking-example.csv">Download sample USD transactions</a>
+      </div>
     </form>
     <div v-else class="panel stack">
       <h2>Add an account first</h2>
       <p>Bank, card, loan and investment accounts can receive transactions.</p>
       <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Create an account</WorkspaceLink>
     </div>
-    <section class="panel stack">
-      <h2>CSV format</h2>
-      <p>Use your bank’s export with the original column names and order. You can also map a file without a header.</p>
-      <p>Choose a date, a description and either a signed amount or separate columns for money in and out. We’ll suggest matches and use the account currency when it’s missing.</p>
-      <p>Upload the whole statement. Large files are read in parts and reviewed as one import. For a file with several accounts, select one account at a time.</p>
-      <template v-if="book.mode === 'fixture'">
-        <a download href="/statement-example.csv">Download a sample bank export</a>
-        <a download href="/checking-example.csv">Download sample USD transactions</a>
-      </template>
-    </section>
+    <slot />
   </div>
 </template>
 

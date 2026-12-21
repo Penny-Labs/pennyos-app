@@ -4,41 +4,103 @@ import type { ImportJob } from '~/utils/activity'
 
 const book = useBook()
 const route = useRoute()
+const router = useRouter()
 const accounts = computed(() => book.accounts.value.filter(a => a.capabilities.activity))
 const jobs = ref<ImportJob[]>([])
 const current = ref<ImportJob>()
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
+const message = ref('')
 const uncertain = ref(false)
 const changingPage = ref(false)
-const table = ref<HTMLTableElement>()
+const table = useTemplateRef('decisions')
+const filter = ref('')
 const offset = computed(() => current.value?.rowOffset || 0)
 const jobId = String(route.query.job || '')
 const statuses = { preview: 'Preview', applied: 'Applied', invalid: 'Needs correction', stale: 'Preview out of date' }
 const limit = 20
 const target = computed(() => accounts.value.find(a => a.id === current.value?.accountId))
 const rows = computed(() => current.value?.rows || [])
-const last = computed(() => Math.floor(((current.value?.counts.total || 1) - 1) / limit) * limit)
+const failures = computed(() => rows.value.filter(row => row.error))
+const total = computed(() => current.value?.status === 'invalid'
+  ? current.value.counts.failed
+  : current.value?.filteredTotal ?? current.value?.counts.total ?? 0)
+const displayed = computed(() => current.value?.status === 'invalid' ? failures.value : rows.value)
+const last = computed(() => Math.floor((total.value - 1) / limit) * limit)
 const jobPath = 'imports/' + encodeURIComponent(jobId)
+const removing = ref<ImportJob>()
+const transaction = ref('')
+const activeSource = computed(() => target.value?.sources.some(s => s.id === current.value?.sourceId && s.fields.includes('activity')))
+const stale = computed(() => current.value?.status === 'stale' || (current.value?.status === 'preview' && !activeSource.value))
+const blocked = computed(() => busy.value || changingPage.value)
+const summary = computed(() => {
+  if (!current.value) return ''
+  const c = current.value.counts
+  return [
+    c.processed + ' of ' + c.total + ' processed',
+    c.insert && c.insert + ' new', c.update && c.update + ' updated',
+    c.duplicates && countLabel(c.duplicates, 'duplicate'),
+    c.preserved && countLabel(c.preserved, 'correction') + ' preserved',
+  ].filter(Boolean).join(' · ')
+})
 
-function pageParams(position: number) {
-  return { offset: String(position), limit: String(limit) }
+const previewHint = computed(() => {
+  const counts = current.value?.counts
+  if (!counts) return ''
+  const action = counts.insert + counts.update
+    ? 'Review the transactions below. Existing corrections are protected.'
+    : 'These transactions are already recorded. Applying will leave them unchanged.'
+  const scope = counts.total > limit || filter.value ? ' Apply import covers all ' + counts.total + ' transactions.' : ''
+  return 'Nothing applied yet. ' + action + scope
+})
+
+// Older imports stored the displayed error, before file mapping and
+// streaming were available. Keep the evidence and offer today's next step.
+const legacyAdvice = computed(() => {
+  if (current.value?.counts.failed !== 1) return ''
+  const reason = failures.value[0]?.error
+  if (reason?.startsWith('Use exactly these columns in order')) return 'Select the original file again to match its columns.'
+  switch (reason) {
+    case 'Use a file of at most 512 KiB.':
+    case 'Check the separator. Use at most 256 columns.':
+    case 'Split the file into at most 500 data rows per import.':
+    case 'Choose a range of up to 500 transactions or split the file.':
+      return 'You can now preview the full statement without splitting it. Select the original file again.'
+    default: return ''
+  }
+})
+
+function pageParams(position: number, selection = filter.value) {
+  return { offset: String(position), limit: String(limit), ...(selection && { filter: selection }) }
 }
 
-function fetchPage(position: number) {
-  return book.request<ImportJob>(jobPath, undefined, undefined, pageParams(position))
+function reviewParams() {
+  return { ...pageParams(offset.value), version: String(current.value!.reviewVersion) }
 }
 
-async function changePage(position: number) {
-  if (changingPage.value || busy.value) return
+function fetchPage(position: number, selection = filter.value) {
+  return book.request<ImportJob>(jobPath, undefined, undefined, pageParams(position, selection))
+}
+
+// An edit can remove the last matching row from a filtered page.
+async function showPage(page: ImportJob, selection = filter.value) {
+  const matches = page.filteredTotal ?? 0
+  if (matches && !page.rows?.length) page = await fetchPage(Math.floor((matches - 1) / limit) * limit, selection)
+  current.value = page
+  filter.value = page.filteredTotal === undefined ? '' : selection
+}
+
+async function changePage(position: number, selection = filter.value) {
+  if (blocked.value) return
   changingPage.value = true
   error.value = ''
+  message.value = ''
   try {
-    current.value = await fetchPage(position)
+    const paging = filter.value === selection
+    await showPage(await fetchPage(position, selection), selection)
     await nextTick()
-    table.value?.focus({ preventScroll: true })
-    table.value?.scrollIntoView({ block: 'start' })
+    if (paging) table.value?.focus()
   }
   catch (e) {
     error.value = messageFor(e)
@@ -52,11 +114,12 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    jobs.value = await book.request<ImportJob[]>('imports')
-    if (jobId) current.value = await fetchPage(offset.value)
+    if (jobId) await showPage(await fetchPage(offset.value))
+    else jobs.value = await book.request<ImportJob[]>('imports')
     uncertain.value = false
   }
   catch (e) {
+    current.value = undefined
     error.value = messageFor(e)
   }
   finally {
@@ -65,12 +128,13 @@ async function load() {
 }
 
 async function apply() {
-  if (busy.value || changingPage.value || current.value?.status !== 'preview') return
+  if (blocked.value || current.value?.status !== 'preview') return
   busy.value = true
   error.value = ''
+  message.value = ''
   try {
-    current.value = await book.request<ImportJob>(jobPath + '/apply', {}, undefined, pageParams(offset.value))
-    jobs.value = jobs.value.map(job => job.id === current.value?.id ? current.value : job)
+    const params = filter.value ? { ...pageParams(0, ''), version: String(current.value.reviewVersion) } : reviewParams()
+    await showPage(await book.request<ImportJob>(jobPath + '/apply', {}, undefined, params))
   }
   catch (e) {
     uncertain.value = true
@@ -81,101 +145,160 @@ async function apply() {
   }
 }
 
+async function discard(job: ImportJob) {
+  if (blocked.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await book.request('imports/' + job.id, undefined, 'DELETE', { version: String(job.reviewVersion) })
+    removing.value = undefined
+    if (jobId) await router.replace(book.link('imports', { target: job.accountId }))
+    else {
+      jobs.value = jobs.value.filter(item => item.id !== job.id)
+      message.value = 'Import deleted. No transactions changed.'
+    }
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+async function refresh(text = 'Classification saved.') {
+  transaction.value = ''
+  message.value = text
+  await load()
+}
+
 onMounted(load)
 </script>
 
 <template>
   <p v-if="loading" role="status">Checking saved imports…</p>
   <div v-else class="stack">
-    <div v-if="error" class="notice">
+    <WorkspaceLink v-if="jobId" :to="book.link('imports')">All imports</WorkspaceLink>
+    <div v-if="error && !removing" class="notice">
       <p role="alert" class="error">{{ error }}</p>
       <Button class="link" label="Check saved status" @click="load" />
     </div>
+    <p v-if="message" class="notice" role="status">{{ message }}</p>
     <section v-if="current && target" class="panel stack" aria-label="Import details">
-      <div class="row">
-        <h2>{{ statuses[current.status] }} · {{ target.name }}</h2>
-        <WorkspaceLink :to="book.link('imports', { target: target.id })">Preview another file</WorkspaceLink>
+      <div class="row job-heading">
+        <div>
+          <h2>{{ stale ? statuses.stale : statuses[current.status] }} · {{ target.name }}</h2>
+          <small>{{ sourceName(target, current.sourceId) }} · {{ target.currency }} · {{ new Date(current.createdAt).toLocaleString() }}</small>
+        </div>
+        <div v-if="!uncertain" class="actions">
+          <WorkspaceLink :to="book.link('imports', { target: target.id })">Preview another file</WorkspaceLink>
+          <Button v-if="current.status !== 'applied'" class="link danger" label="Delete import" :disabled="blocked" @click="error = ''; removing = current" />
+        </div>
       </div>
-      <p>{{ sourceName(target, current.sourceId) }} · {{ target.currency }} · {{ new Date(current.createdAt).toLocaleString() }}</p>
-      <p role="status">
-        {{ current.counts.processed }} of {{ current.counts.total }} processed ·
-        {{ current.counts.insert }} new · {{ current.counts.update }} updated ·
-        {{ current.counts.duplicates }} {{ current.counts.duplicates === 1 ? 'duplicate' : 'duplicates' }} · {{ current.counts.failed }} failed ·
-        {{ current.counts.preserved }} {{ current.counts.preserved === 1 ? 'correction' : 'corrections' }} preserved
-      </p>
-      <p v-if="current.status === 'invalid'" class="notice">Nothing applied. Fix the listed errors and preview the corrected file.</p>
-      <p v-else-if="current.status === 'stale'" class="notice">The records or source changed. Preview this file again before applying.</p>
-      <template v-else-if="current.status === 'preview' && !uncertain">
-        <p>Nothing applied yet. Review new rows and changes. User corrections will be kept.</p>
-        <small v-if="current.counts.total > limit">Applying includes all {{ current.counts.total }} transactions across every page.</small>
-        <Button label="Apply import" :disabled="busy || changingPage" @click="apply" />
+      <template v-if="current.status === 'invalid'">
+        <div class="notice stack" role="alert">
+          <template v-if="legacyAdvice">
+            <strong>Nothing applied. This preview used an older importer.</strong>
+            <p>{{ legacyAdvice }}</p>
+          </template>
+          <template v-else>
+            <strong>Nothing applied. {{ countLabel(current.counts.failed, 'error') }} in the file.</strong>
+            <div v-for="row in failures" :key="row.line">
+              <span class="error">Line {{ row.line }}</span> · {{ row.error }}
+              <small v-if="originalValues(row.original)">{{ originalValues(row.original) }}</small>
+            </div>
+            <small>Correct the file and preview it again, or delete this import.</small>
+          </template>
+        </div>
       </template>
-      <WorkspaceLink v-if="current.status === 'applied'" :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
-      <p v-if="busy" role="status">Applying the file in one transaction…</p>
-      <table ref="table" tabindex="-1" :aria-busy="changingPage">
-        <caption class="sr-only">Import decisions, errors first</caption>
-        <thead><tr><th class="line-col">Line</th><th>Activity</th><th>Decision</th></tr></thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.line">
-            <td>{{ row.line }}</td>
-            <td>
-              <template v-if="row.error">
-                {{ originalValues(row.original) || 'File validation' }}
-              </template>
-              <template v-else>
-                {{ row.entry.description }}
-                <small>{{ row.entry.date }} · {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}</small>
-                <small>{{ actions[row.entry.kind] }}<template v-if="row.entry.category"> · {{ row.entry.category }}</template></small>
-                <small v-if="row.entry.reference">Reference {{ row.entry.reference }}</small>
-                <small v-if="row.entry.basis">Basis {{ cash(row.entry.basis, row.entry.currency) }}</small>
-                <details>
-                  <summary>Source values</summary>
-                  <small>{{ originalValues(row.original) }}</small>
-                  <small>{{ row.original.externalId ? 'Transaction ID' : 'Generated ID' }} · {{ row.entry.externalId }}</small>
-                </details>
-              </template>
-            </td>
-            <td>
-              <span v-if="row.error" class="error">{{ row.error }}</span>
-              <template v-else>
-                {{ row.action }}
-                <small v-if="row.previousRevision">Prior revision {{ row.previousRevision }}</small>
-                <small v-if="row.preserved">Correction kept</small>
-              </template>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <nav v-if="current.counts.total > limit" class="row" aria-label="Import pages">
+      <p v-else-if="stale" class="notice">The records or source changed. Nothing applied. Preview this file again to check the latest records.</p>
+      <template v-else>
+        <p role="status">{{ summary }}</p>
+        <template v-if="!uncertain">
+          <small v-if="current.status === 'preview'">{{ previewHint }}</small>
+          <div class="actions">
+            <Button v-if="current.status === 'preview'" label="Apply import" :disabled="blocked" @click="apply" />
+            <WorkspaceLink v-else :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+          </div>
+          <small v-if="current.status === 'applied' && rows.some(row => row.transactionId)">Select a transaction to edit its current classification.</small>
+          <p v-if="busy && !removing" role="status">Applying all transactions…</p>
+        </template>
+        <div v-if="!uncertain && current.counts.total > 1" class="toolbar review-filters">
+          <label>Show transactions
+            <select :value="filter" :disabled="blocked" @change="changePage(0, ($event.target as HTMLSelectElement).value)">
+              <option value="">All transactions</option>
+              <option value="unclassified">Unclassified</option>
+              <option value="uncategorized">Missing a category</option>
+              <option v-if="current.counts.duplicates" value="duplicates">Duplicates</option>
+            </select>
+          </label>
+          <p v-if="filter" role="status">{{ total }} {{ total === 1 ? 'match' : 'matches' }} in this statement</p>
+          <Button v-if="filter" class="link" label="Clear filter" :disabled="blocked" @click="changePage(0, '')" />
+        </div>
+        <ImportDecisions
+          v-if="!uncertain && rows.length" ref="decisions" :rows="rows" :preview="current.status === 'preview'"
+          :busy="blocked" @open="transaction = $event"
+        />
+      </template>
+      <nav
+        v-if="!uncertain && !stale && total > limit"
+        class="row" aria-label="Import pages"
+      >
         <div class="actions">
-          <Button class="secondary" label="First" :disabled="busy || changingPage || !offset" @click="changePage(0)" />
-          <Button class="secondary" label="Previous" :disabled="busy || changingPage || !offset" @click="changePage(offset - limit)" />
+          <Button class="secondary" label="First" :disabled="blocked || !offset" @click="changePage(0)" />
+          <Button class="secondary" label="Previous" :disabled="blocked || !offset" @click="changePage(offset - limit)" />
         </div>
         <span role="status">
           <template v-if="changingPage">Loading rows…</template>
-          <template v-else>{{ offset + 1 }}–{{ offset + rows.length }} of {{ current.counts.total }}</template>
+          <template v-else>{{ offset + 1 }}–{{ offset + displayed.length }} of {{ total }}</template>
         </span>
         <div class="actions">
-          <Button class="secondary" label="Next" :disabled="busy || changingPage || offset >= last" @click="changePage(offset + limit)" />
-          <Button class="secondary" label="Last" :disabled="busy || changingPage || offset >= last" @click="changePage(last)" />
+          <Button class="secondary" label="Next" :disabled="blocked || offset >= last" @click="changePage(offset + limit)" />
+          <Button class="secondary" label="Last" :disabled="blocked || offset >= last" @click="changePage(last)" />
         </div>
       </nav>
     </section>
-    <StatementUpload v-else-if="!jobId" :accounts="accounts" />
-    <section class="panel stack">
-      <h2>Recent imports</h2>
-      <p v-if="!jobs.length">No saved imports for this selection.</p>
-      <div v-for="job in jobs" :key="job.id" class="row entry">
-        <WorkspaceLink :to="book.link('imports', { job: job.id })">
-          {{ accounts.find(a => a.id === job.accountId)?.name }} · {{ statuses[job.status] }}
-        </WorkspaceLink>
-        <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.counts.total }} {{ job.counts.total === 1 ? 'row' : 'rows' }}</small>
-      </div>
-    </section>
+    <template v-else-if="!jobId">
+      <StatementUpload :accounts="accounts">
+        <section v-if="jobs.length || accounts.length" class="stack recent">
+          <div class="row">
+            <h2>Recent imports</h2>
+            <WorkspaceLink :to="book.link('rules')">Transaction rules</WorkspaceLink>
+          </div>
+          <p v-if="!jobs.length">No saved imports for this selection.</p>
+          <div v-for="job in jobs" :key="job.id" class="row entry">
+            <div>
+              <WorkspaceLink :to="book.link('imports', { job: job.id })">
+                {{ book.byId.value.get(job.accountId)?.name }} · {{ statuses[job.status] }}
+              </WorkspaceLink>
+              <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.status === 'invalid' ? countLabel(job.counts.failed, 'error') : countLabel(job.counts.total, 'row') }}</small>
+            </div>
+            <Button v-if="job.status !== 'applied'" class="link danger" label="Delete import" :disabled="busy" @click="error = ''; removing = job" />
+          </div>
+        </section>
+      </StatementUpload>
+    </template>
+    <ConfirmRemoval
+      v-if="removing" :title="'Delete import for ' + book.byId.value.get(removing.accountId)?.name + '?'"
+      action="Delete import" :busy="busy" :error="error" @cancel="removing = undefined" @confirm="discard(removing)"
+    >
+      <p>{{ statuses[removing.status] }} · {{ new Date(removing.createdAt).toLocaleString() }}</p>
+      <p>This permanently removes the preview and its edits. No transactions will change.</p>
+    </ConfirmRemoval>
+    <TransactionDetail v-if="transaction" :id="transaction" :import-id="jobId" @close="transaction = ''" @saved="refresh" />
   </div>
 </template>
 
 <style scoped>
-.line-col { width: 4.5rem; }
-table { scroll-margin-top: 16px; }
+.penny .recent { gap: 0; }
+.recent h2 { padding-block: 12px; }
+@media (min-width: 781px) {
+  .recent { padding: 8px 0 0 12px; }
+}
+.penny .job-heading > div:first-child { flex-basis: 260px; }
+.penny .review-filters { border-top: 1px solid var(--line); padding-top: 12px; }
+.penny .review-filters p { align-self: center; color: var(--muted); }
+@media (max-width: 600px) {
+  .penny .job-heading > div { width: 100%; justify-content: space-between; }
+}
 </style>
