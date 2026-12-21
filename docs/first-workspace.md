@@ -49,6 +49,14 @@ For a different export, use **File options** before preview to change the text e
 
 Choose a bank transaction ID when available. With generated IDs, changed data can appear as a new transaction, and identical purchases on overlapping statements may be indistinguishable. Review duplicates and updates carefully. Unclassified records stay out of income and spending until classified.
 
+## Review a large statement
+
+Choose one file in **Imports**. The browser reads large files in parts and shows progress. **Cancel** stops the transfer. A quoted description can cross lines, and a transaction can span two upload parts. Leave the file intact so the importer can use dates, amount formats and repeated IDs from the entire statement.
+
+The API keeps a temporary copy of large uploads while you review the mapping. **Change file or account** discards it. Saving a preview replaces the temporary copy with the selected transactions and their mapped source values. An unused upload expires after an hour. If it expires or a transfer fails, select the original file again. Use a separate preview for each account in a combined export.
+
+Check the total above the sample. If there are problems, expand the full error list and use **Next errors** to see later lines. Correct the mapping or original file before applying. Saved previews show 20 decisions per page, with errors first. **Last** jumps to the end. **Apply import** processes every page together. An interruption can leave the outcome uncertain in the browser. Reopen the saved job to check its status before retrying.
+
 ## Trace a balance
 
 - **Accounts** shows dated balances and the source for each field. A second statement for an existing account belongs under **Sources**. Confirm the match and choose which fields it supplies.
