@@ -7,14 +7,13 @@ const book = useBook()
 const query = useRoute().query
 const data = shallowRef<ActivityReport | Overview>()
 const error = ref('')
-const saved = ref(false)
+const saved = ref('')
 const filters: Record<string, string> = {}
 for (const key of ['from', 'through', 'accounts']) {
   if (query[key]) filters[key] = String(query[key])
 }
 
 async function load() {
-  data.value = undefined
   error.value = ''
   try {
     const path = props.page === 'activity' ? 'activity' : 'overview'
@@ -34,7 +33,7 @@ onMounted(load)
 </script>
 
 <template>
-  <p v-if="saved" class="notice" role="status">Classification saved.</p>
+  <p v-if="saved" class="notice" role="status">{{ saved }}</p>
   <div v-if="error" class="panel stack">
     <p class="error" role="alert">{{ error }}</p>
     <div class="actions">
@@ -45,7 +44,7 @@ onMounted(load)
   <p v-else-if="!data" role="status">Loading report…</p>
   <template v-else>
     <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" />
-    <ActivityScreen v-if="'totals' in data" :report="data" @saved="saved = true; load()" />
+    <ActivityScreen v-if="'totals' in data" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
     <OverviewScreen v-else :report="data" :page="page" />
   </template>
 </template>

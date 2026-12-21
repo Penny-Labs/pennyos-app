@@ -12,6 +12,8 @@ export interface ReportPeriod {
 
 export interface FlowTotals {
   income: string
+  incomeCount: number
+  spendingCount: number
   spending: string
   net: string
   proceeds: string

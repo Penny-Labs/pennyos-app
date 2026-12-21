@@ -3,19 +3,33 @@ import Button from 'primevue/button'
 import type { FlowRecord } from '~/utils/reports'
 
 const props = defineProps<{ records: FlowRecord[] }>()
-defineEmits<{ saved: [] }>()
+defineEmits<{ saved: [message?: string] }>()
 const book = useBook()
 const account = (id: string) => book.byId.value.get(id)!
 const groups = {
   all: 'All records', net: 'Income and spending', ...treatments,
-  payments: 'Card and loan payments', unmatched: 'Unmatched movements',
+  payments: 'Card and loan payments', unmatched: 'Unmatched movements', recorded: 'Included USD records',
+  uncategorized: 'Missing a category',
 }
 const route = useRoute()
 const heading = ref<HTMLElement>()
 const group = ref('all')
+const availableGroups = computed(() => {
+  const keys = new Set(['all', group.value])
+  for (const item of props.records) {
+    keys.add(item.treatment)
+    if (!item.entry.category) keys.add('uncategorized')
+    if (item.match === 'unmatched' || item.match === 'ambiguous') keys.add('unmatched')
+    if (['card_payment', 'loan_payment'].includes(item.entry.kind)) keys.add('payments')
+    if (item.treatment === 'income' || item.treatment === 'spending') keys.add('net')
+    if (item.treatment !== 'excluded' && item.treatment !== 'unsupported_fx') keys.add('recorded')
+  }
+  return Object.entries(groups).filter(([key]) => keys.has(key))
+})
 const search = ref('')
 const category = ref<string>()
 const paymentIds = ref<string[]>()
+const bucket = ref<string>()
 const selected = ref<FlowRecord>()
 const byId = computed(() => new Map(props.records.map(record => [record.id, record])))
 const counterpart = computed(() => byId.value.get(selected.value?.counterpart ?? ''))
@@ -24,12 +38,15 @@ const limit = 20
 const matches = computed(() => {
   const term = search.value.trim().toLowerCase()
   return props.records.filter((item) => {
+    if (bucket.value && !item.entry.date.startsWith(bucket.value)) return false
     if (paymentIds.value && !paymentIds.value.includes(item.id)) return false
     if (category.value !== undefined && item.entry.category !== category.value) return false
     if (term && ![item.entry.description, item.entry.category, item.entry.reference, account(item.accountId).name]
       .some(value => value.toLowerCase().includes(term))) return false
     switch (group.value) {
       case 'all': return true
+      case 'recorded': return !['excluded', 'unsupported_fx'].includes(item.treatment)
+      case 'uncategorized': return !item.entry.category
       case 'net': return item.treatment === 'income' || item.treatment === 'spending'
       case 'payments': return ['card_payment', 'loan_payment'].includes(item.entry.kind)
       case 'unmatched': return item.match === 'unmatched' || item.match === 'ambiguous'
@@ -38,7 +55,8 @@ const matches = computed(() => {
   })
 })
 
-function show(key: string, name?: string, ids?: string[]) {
+function show(key: string, name?: string, ids?: string[], date?: string) {
+  bucket.value = date
   group.value = key
   category.value = name
   paymentIds.value = ids
@@ -47,6 +65,9 @@ function show(key: string, name?: string, ids?: string[]) {
   heading.value?.focus()
 }
 
+watch(() => matches.value.length, (count) => {
+  if (offset.value >= count) offset.value = Math.max(0, Math.floor((count - 1) / limit) * limit)
+})
 watch([group, search], () => { offset.value = 0 })
 onMounted(() => {
   const target = String(route.query.group || '')
@@ -57,17 +78,21 @@ defineExpose({ show })
 
 <template>
   <section class="panel stack" aria-labelledby="support-title">
-    <h2 id="support-title" ref="heading" tabindex="-1">Supporting records</h2>
+    <div class="row">
+      <h2 id="support-title" ref="heading" tabindex="-1">Supporting records</h2>
+      <WorkspaceLink :to="book.link('rules')">Transaction rules</WorkspaceLink>
+    </div>
     <div class="toolbar">
       <label>Show records
-        <select v-model="group" @change="category = undefined; paymentIds = undefined">
-          <option v-for="(label, key) in groups" :key="key" :value="key">{{ label }}</option>
+        <select v-model="group" @change="category = undefined; paymentIds = undefined; bucket = undefined">
+          <option v-for="[key, label] in availableGroups" :key="key" :value="key">{{ label }}</option>
         </select>
       </label>
       <label>Find a transaction<input v-model="search" type="search"></label>
-      <Button class="link" label="Show all records" @click="show('all')" />
+      <Button v-if="group !== 'all' || search || bucket || paymentIds || category !== undefined" class="link" label="Show all records" @click="show('all')" />
     </div>
     <p v-if="category !== undefined">Category · {{ category || 'Uncategorized' }}</p>
+    <p v-if="bucket">Recorded activity · {{ bucket }}</p>
     <p v-if="paymentIds">Payments posted to the selected debt account</p>
     <p role="status">{{ matches.length }} of {{ countLabel(records.length, 'record') }} · Filters here only narrow this list.</p>
     <table v-if="matches.length">
@@ -78,7 +103,7 @@ defineExpose({ show })
           <td>
             <Button class="link" :label="row.entry.description" @click="selected = row" />
             <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
-            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : '' }}</small>
+            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + row.rule.name : '' }}</small>
           </td>
           <td class="number">
             {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}
@@ -95,7 +120,7 @@ defineExpose({ show })
       <span role="status">{{ offset + 1 }}–{{ Math.min(offset + limit, matches.length) }} of {{ matches.length }}</span>
       <Button class="secondary" label="Next" :disabled="offset + limit >= matches.length" @click="offset += limit" />
     </div>
-    <TransactionDetail v-if="selected" :id="selected.id" :key="selected.id" @close="selected = undefined" @saved="$emit('saved')">
+    <TransactionDetail v-if="selected" :id="selected.id" :key="selected.id" @close="selected = undefined" @saved="$emit('saved', $event)">
       <template #default="{ transaction }">
         <small v-if="transaction.revision !== selected.revision">This source changed. Reload the report to see updated totals.</small>
         <div v-else class="notice">
