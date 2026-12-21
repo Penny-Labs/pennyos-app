@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "check": "yarn typecheck && yarn build",
+    "test:unit": "node --test tests/*.unit.mjs",
     "test:e2e": "playwright test",
     "test:live": "playwright test --config playwright.live.config.ts",
     "test:paired": "bash scripts/test-paired.sh",
