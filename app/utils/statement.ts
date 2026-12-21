@@ -1,3 +1,4 @@
+import type { RuleResult } from './rules'
 import type { Classification, Entry, SourceEntry } from './activity'
 
 export interface CSVFormat {
@@ -57,7 +58,7 @@ export interface CSVInspection {
   failed: number
   unclassified: number
   issues?: { line: number, message: string }[]
-  samples: { line: number, error?: string, entry: Entry, original: SourceEntry }[]
+  samples: { line: number, rule?: RuleResult, error?: string, entry: Entry, original: SourceEntry }[]
 }
 
 export function originalValues(row: SourceEntry) {

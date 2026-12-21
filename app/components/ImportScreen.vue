@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { ImportJob } from '~/utils/activity'
+import type { Classification, ImportJob } from '~/utils/activity'
 
 const book = useBook()
 const route = useRoute()
@@ -30,6 +30,7 @@ const displayed = computed(() => current.value?.status === 'invalid' ? failures.
 const last = computed(() => Math.floor((total.value - 1) / limit) * limit)
 const jobPath = 'imports/' + encodeURIComponent(jobId)
 const removing = ref<ImportJob>()
+const editing = ref<number>()
 const transaction = ref('')
 const activeSource = computed(() => target.value?.sources.some(s => s.id === current.value?.sourceId && s.fields.includes('activity')))
 const stale = computed(() => current.value?.status === 'stale' || (current.value?.status === 'preview' && !activeSource.value))
@@ -49,7 +50,7 @@ const previewHint = computed(() => {
   const counts = current.value?.counts
   if (!counts) return ''
   const action = counts.insert + counts.update
-    ? 'Review the transactions below. Existing corrections are protected.'
+    ? 'Categorize transactions below. Existing corrections are protected.'
     : 'These transactions are already recorded. Applying will leave them unchanged.'
   const scope = counts.total > limit || filter.value ? ' Apply import covers all ' + counts.total + ' transactions.' : ''
   return 'Nothing applied yet. ' + action + scope
@@ -166,7 +167,28 @@ async function discard(job: ImportJob) {
   }
 }
 
+async function saveEdit(value?: Classification) {
+  if (blocked.value || editing.value === undefined) return
+  const { line, position } = rows.value[editing.value]!
+  const body = { position: position ?? offset.value + editing.value, line, ...(value ? { correction: value } : { reset: true }) }
+  busy.value = true
+  error.value = ''
+  try {
+    const page = await book.request<ImportJob>(jobPath + '/classification', body, 'PUT', reviewParams())
+    editing.value = undefined
+    await showPage(page)
+    message.value = 'Line ' + line + ' updated in the preview.'
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
 async function refresh(text = 'Classification saved.') {
+  editing.value = undefined
   transaction.value = ''
   message.value = text
   await load()
@@ -179,7 +201,7 @@ onMounted(load)
   <p v-if="loading" role="status">Checking saved imports…</p>
   <div v-else class="stack">
     <WorkspaceLink v-if="jobId" :to="book.link('imports')">All imports</WorkspaceLink>
-    <div v-if="error && !removing" class="notice">
+    <div v-if="error && !removing && editing === undefined" class="notice">
       <p role="alert" class="error">{{ error }}</p>
       <Button class="link" label="Check saved status" @click="load" />
     </div>
@@ -219,9 +241,14 @@ onMounted(load)
           <div class="actions">
             <Button v-if="current.status === 'preview'" label="Apply import" :disabled="blocked" @click="apply" />
             <WorkspaceLink v-else :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+            <ImportRuleActions
+              v-if="activeSource && current.counts.insert + current.counts.update > 0"
+              :account-id="target.id" :import-id="jobId" :preview="current.status === 'preview'" :disabled="blocked"
+              @saved="refresh"
+            />
           </div>
           <small v-if="current.status === 'applied' && rows.some(row => row.transactionId)">Select a transaction to edit its current classification.</small>
-          <p v-if="busy && !removing" role="status">Applying all transactions…</p>
+          <p v-if="busy && !removing && editing === undefined" role="status">Applying all transactions…</p>
         </template>
         <div v-if="!uncertain && current.counts.total > 1" class="toolbar review-filters">
           <label>Show transactions
@@ -237,7 +264,7 @@ onMounted(load)
         </div>
         <ImportDecisions
           v-if="!uncertain && rows.length" ref="decisions" :rows="rows" :preview="current.status === 'preview'"
-          :busy="blocked" @open="transaction = $event"
+          :busy="blocked" @edit="editing = $event; error = ''" @open="transaction = $event"
         />
       </template>
       <nav
@@ -285,6 +312,10 @@ onMounted(load)
       <p>{{ statuses[removing.status] }} · {{ new Date(removing.createdAt).toLocaleString() }}</p>
       <p>This permanently removes the preview and its edits. No transactions will change.</p>
     </ConfirmRemoval>
+    <PreviewEditor
+      v-if="editing !== undefined && target" :row="rows[editing]!" :busy="busy" :error="error"
+      :account-id="target.id" :import-id="jobId" @close="editing = undefined" @save="saveEdit" @rule-saved="refresh"
+    />
     <TransactionDetail v-if="transaction" :id="transaction" :import-id="jobId" @close="transaction = ''" @saved="refresh" />
   </div>
 </template>

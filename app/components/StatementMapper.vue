@@ -196,7 +196,8 @@ onMounted(() => title.value?.focus())
                   <strong>{{ row.entry.description }}</strong>
                   <strong>{{ cash(row.entry.amount, row.entry.currency) }}</strong>
                 </div>
-                <small>Line {{ row.line }} · {{ row.entry.date }} · {{ actions[row.entry.kind] }}<template v-if="row.entry.category"> · {{ row.entry.category }}</template></small>
+                <small>Line {{ row.line }} · {{ row.entry.date }} · {{ actions[row.rule?.kind || row.entry.kind] }}<template v-if="row.rule?.category || row.entry.category"> · {{ row.rule?.category || row.entry.category }}</template></small>
+                <small v-if="row.rule">Suggested by {{ row.rule.name }} · Confirm in the saved preview</small>
                 <small>Source · {{ originalValues(row.original) }}</small>
               </template>
             </div>
@@ -228,7 +229,7 @@ onMounted(() => title.value?.focus())
           </p>
         </template>
         <Button type="submit" :label="busy ? 'Working…' : 'Save preview'" :disabled="!ready" />
-        <small>Review all rows and duplicates in the saved preview before applying.</small>
+        <small>Categorize individual transactions or create a rule in the saved preview.</small>
       </section>
     </form>
   </div>

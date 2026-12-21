@@ -3,7 +3,7 @@ import Button from 'primevue/button'
 import type { ImportRow } from '~/utils/activity'
 
 defineProps<{ rows: ImportRow[], preview: boolean, busy: boolean }>()
-defineEmits<{ open: [id: string] }>()
+defineEmits<{ edit: [index: number], open: [id: string] }>()
 const titles = { error: 'Check row', insert: 'New', update: 'Update', duplicate: 'Duplicate' }
 const table = ref<HTMLTableElement>()
 defineExpose({
@@ -19,7 +19,7 @@ defineExpose({
     <caption class="sr-only">Statement transactions and classifications</caption>
     <thead><tr><th>Transaction</th><th>Classification and category</th><th class="number">Amount</th></tr></thead>
     <tbody>
-      <tr v-for="row in rows" :key="row.line">
+      <tr v-for="(row, index) in rows" :key="row.line">
         <td class="identity">
           <Button v-if="row.transactionId" :disabled="busy" class="link" :label="row.entry.description" @click="$emit('open', row.transactionId)" />
           <template v-else>{{ row.entry.description }}</template>
@@ -40,6 +40,12 @@ defineExpose({
           <small v-if="row.preserved">Correction kept</small>
           <small v-else-if="preview && row.correction">Your edit</small>
           <small v-else-if="preview && row.rule">Rule · {{ row.rule.name }}</small>
+          <Button
+            v-if="preview && !row.preserved && row.action !== 'duplicate'"
+            class="link" :disabled="busy"
+            :label="!previewClass(row).category || previewClass(row).kind === 'unclassified' ? 'Categorize' : 'Edit category'"
+            @click="$emit('edit', index)"
+          />
         </td>
         <td class="number">
           {{ cash(row.entry.amount, row.entry.currency) }}
