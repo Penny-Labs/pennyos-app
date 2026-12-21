@@ -8,7 +8,7 @@ const route = useRoute()
 const menu = ref(false)
 const menuButton = ref<HTMLButtonElement>()
 const heading = ref<HTMLElement>()
-const pages: Record<string, string> = { overview: 'Overview', settings: 'Settings' }
+const pages: Record<string, string> = { overview: 'Overview', accounts: 'Accounts', settings: 'Settings' }
 const page = computed(() => String(route.query.page || 'overview'))
 const title = computed(() => page.value === 'overview' ? props.workspace.name : pages[page.value] ?? 'Page unavailable')
 
@@ -32,7 +32,7 @@ watch(() => route.fullPath, async () => {
       <button ref="menuButton" class="menu secondary" :aria-expanded="menu" aria-controls="navigation" @click="menu = !menu">Menu</button>
       <nav id="navigation" aria-label="Workspace" :class="{ expanded: menu }">
         <NuxtLink
-v-for="(label, key) in pages" :key="key" :to="{ query: { workspace: workspace.workspaceId, page: key } }"
+          v-for="(label, key) in pages" :key="key" :to="bookLink(workspace.workspaceId, route.query, key)"
           :aria-current="key === page ? 'page' : undefined" @click="menu = false">
           {{ label }}
         </NuxtLink>
@@ -45,10 +45,9 @@ v-for="(label, key) in pages" :key="key" :to="{ query: { workspace: workspace.wo
         <FeatureSettings :workspace="workspace" @changed="$emit('changed', $event)" @refresh="$emit('refresh')" />
         <SecuritySettings @logout-all="$emit('logout', true)" />
       </template>
-      <section v-else-if="page === 'overview'" class="panel">
-        <h2>Personal</h2>
-        <p>Your private workspace is ready.</p>
-      </section>
+      <FinanceRoot
+v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath"
+        :workspace="workspace" :page="page" @refresh="$emit('refresh')" />
       <NuxtLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</NuxtLink>
     </main>
   </div>

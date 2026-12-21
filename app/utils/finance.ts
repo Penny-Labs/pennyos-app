@@ -1,0 +1,107 @@
+import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import type { Workspace } from './client'
+
+export const kinds = {
+  bank: 'Bank', card: 'Credit card', loan: 'Loan', brokerage: 'Brokerage', retirement: 'Retirement',
+  hsa: 'HSA', property: 'Property', asset: 'Other asset', liability: 'Other liability', ownership: 'Ownership stake',
+}
+export type Kind = keyof typeof kinds
+export type Owner = 'personal' | 'joint' | 'household' | 'business'
+export type SourceField = 'balance' | 'activity' | 'holdings' | 'basis'
+export interface AccountSource {
+  id: string
+  label: string
+  reference: string
+  verified: boolean
+  fields: SourceField[]
+}
+export interface Position {
+  symbol: string
+  quantity: string
+  value: string | null
+  basis: string | null
+}
+interface Observation { sourceId: string, date: string, observedAt: string }
+export interface AccountInput {
+  name: string
+  kind: Kind
+  currency: string
+  owner: Owner
+  businessId?: string
+  included: boolean
+  embeddedIn?: string
+  method: 'reported' | 'components'
+}
+export interface Account extends AccountInput {
+  id: string
+  mode: 'actual' | 'fixture'
+  capabilities: { debt: boolean, holdings: boolean, activity: boolean }
+  sources: AccountSource[]
+  balance: string | null
+  effective: string
+  valueSource: string
+  stale: boolean
+  positions: Position[] | null
+  positionsDate: string
+}
+export interface AccountDetail extends Account {
+  valuations: (Observation & { amount: string | null })[]
+  statements: (Observation & { positions: Position[] })[]
+}
+
+export const todayUTC = () => new Date().toISOString().slice(0, 10)
+
+// Preserve every digit of the API amount, even beyond Number.MAX_SAFE_INTEGER.
+export function cash(value: string | null, currency = 'USD') {
+  if (value === null) return 'Unknown'
+  const [whole = '0', cents = '00'] = value.split('.')
+  const integer = whole === '-0' ? -0 : BigInt(whole)
+  const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency })
+  return formatter.formatToParts(integer).map(part => part.type === 'fraction' ? cents.padEnd(2, '0') : part.value).join('')
+}
+
+export function sourceName(a: Account, id: string) {
+  return a.sources.find(s => s.id === id)?.label ?? 'Unknown source'
+}
+
+export function bookLink(workspace: string, query: LocationQuery, page: string, params: LocationQueryRaw = {}) {
+  return { path: '/', query: { workspace, page, mode: query.mode, views: query.views, ...params } }
+}
+
+export function createBook(workspace: Workspace, refreshAccess: () => void) {
+  const route = useRoute()
+  const router = useRouter()
+  const query = route.query
+  const mode = query.mode === 'fixture' ? 'fixture' : 'actual'
+  const views = String(query.views || 'personal')
+  const accounts = ref<Account[]>([])
+  const controller = new AbortController()
+  onScopeDispose(() => controller.abort())
+
+  function link(page: string, params: LocationQueryRaw = {}) {
+    return bookLink(workspace.workspaceId, query, page, params)
+  }
+  async function go(page: string, params: LocationQueryRaw = {}) {
+    if (!controller.signal.aborted) await router.push(link(page, params))
+  }
+  async function request<T>(path: string, body?: object, method?: 'PUT' | 'PATCH', params: Record<string, string> = {}) {
+    const search = new URLSearchParams({ ...params, mode, views })
+    try {
+      return await api<T>('workspaces/' + workspace.workspaceId + '/finance/' + path + '?' + search, {
+        method, body, signal: controller.signal,
+      })
+    }
+    catch (e) {
+      if (!controller.signal.aborted && e instanceof ApiError && [401, 403].includes(e.status)) refreshAccess()
+      throw e
+    }
+  }
+
+  return { workspace, mode, views, accounts, link, go, request }
+}
+
+export type Book = ReturnType<typeof createBook>
+export const bookKey: InjectionKey<Book> = Symbol('Workspace finances')
+export function useBook() {
+  return inject(bookKey)!
+}

@@ -39,6 +39,17 @@ const errors: Record<string, string> = {
   workspace_access_denied: 'You no longer have access to this workspace.',
   not_found: 'This record is unavailable. Check the selected workspace.',
   invalid_request_origin: 'This site is not configured for sign-in. Ask the operator to check the browser origin.',
+  invalid_name: 'Enter a name of up to 120 characters without control characters.',
+  invalid_amount: 'Use a decimal amount with up to 16 whole digits and two decimal places.',
+  negative_amount: 'Enter a positive amount or zero for debts and positions.',
+  invalid_date: 'Use a valid date no later than today.',
+  invalid_symbol: 'Use a unique symbol of up to 32 characters for each holding.',
+  invalid_quantity: 'Enter a quantity above zero with up to eight decimal places.',
+  invalid_source: 'Provide both a source name and a non-secret reference.',
+  invalid_embedded_debt: 'Choose a reported asset with the same owner and currency.',
+  unlink_debt_first: 'Remove linked debt before changing ownership or valuation method.',
+  context_disabled: 'This view is unavailable. Choose an enabled view in the current workspace.',
+  unverified_source: 'Check the source match before entering values.',
   request_too_large: 'The file is too large. Split it into smaller files and try again.',
 }
 

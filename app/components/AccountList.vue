@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import Button from 'primevue/button'
+
+const props = defineProps<{ compact?: boolean }>()
+const { accounts, link } = useBook()
+const search = ref('')
+const kind = ref('')
+const order = ref('name')
+const offset = ref(0)
+const size = computed(() => props.compact ? 5 : 12)
+const matches = computed(() => {
+  const items = accounts.value.filter(a => (!kind.value || a.kind === kind.value)
+    && a.name.toLowerCase().includes(search.value.trim().toLowerCase()))
+  return items.sort((a, b) => order.value === 'date' ? b.effective.localeCompare(a.effective) : a.name.localeCompare(b.name))
+})
+const visible = computed(() => matches.value.slice(offset.value, offset.value + size.value))
+watch([search, kind, order], () => { offset.value = 0 })
+</script>
+
+<template>
+  <section class="panel stack" aria-labelledby="balances">
+    <div class="row">
+      <h2 id="balances">Account balances</h2>
+      <NuxtLink v-if="compact && accounts.length" :to="link('accounts')">All accounts ({{ accounts.length }})</NuxtLink>
+    </div>
+    <div v-if="!compact && accounts.length" class="toolbar">
+      <label>Find an account<input v-model="search" type="search"></label>
+      <label>Type
+        <select v-model="kind">
+          <option value="">All types</option>
+          <option v-for="(name, key) in kinds" :key="key" :value="key">{{ name }}</option>
+        </select>
+      </label>
+      <label>Sort by
+        <select v-model="order">
+          <option value="name">Name</option>
+          <option value="date">Newest balance</option>
+        </select>
+      </label>
+    </div>
+    <template v-if="!accounts.length">
+      <p>Start with a bank account, card, investment, asset or debt. You can add a balance later.</p>
+      <NuxtLink :to="link('accounts', { record: 'new' })">Add your first account</NuxtLink>
+    </template>
+    <p v-else-if="!visible.length" role="status">No accounts match these filters.</p>
+    <template v-else>
+      <table>
+        <caption class="sr-only">Account balances by currency and date</caption>
+        <thead><tr><th>Account</th><th class="number">Balance</th></tr></thead>
+        <tbody>
+          <tr v-for="item in visible" :key="item.id">
+            <td>
+              <NuxtLink :to="link('accounts', { record: item.id })">{{ item.name }}</NuxtLink>
+              <small>{{ kinds[item.kind] }} · {{ item.owner }}{{ item.included ? '' : ' · Excluded' }}</small>
+            </td>
+            <td class="number">
+              {{ cash(item.balance, item.currency) }} {{ item.currency }}
+              <small>{{ item.capabilities.debt ? 'Owed · ' : '' }}{{ item.effective || 'Undated' }}{{ item.stale ? ' · Stale' : '' }}</small>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-if="!compact && matches.length > size" class="row">
+        <Button label="Previous" class="secondary" :disabled="offset === 0" @click="offset -= size" />
+        <span role="status">{{ offset + 1 }}–{{ offset + visible.length }} of {{ matches.length }}</span>
+        <Button label="Next" class="secondary" :disabled="offset + size >= matches.length" @click="offset += size" />
+      </div>
+    </template>
+  </section>
+</template>

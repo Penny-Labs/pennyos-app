@@ -139,3 +139,35 @@
   .penny .picker { justify-self: stretch; width: 100%; }
   .penny .options { left: 0; right: auto; }
 }
+
+.penny .toolbar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.penny .toolbar label { display: grid; font-size: 13px; gap: 4px; min-width: 0; }
+.penny .toolbar :is(input,select) { font-size: 15px; }
+.penny .toolbar .action-link { margin-left: auto; }
+.penny .action-link { display: inline-flex; align-items: center; text-decoration: none; background: var(--text); color: var(--ground); border-radius: 8px; min-height: 44px; padding: 8px 16px; font-size: 14px; font-weight: 600; }
+.penny .action-link:hover { background: var(--focus); }
+.penny .notice { background: var(--raised); border-radius: 8px; padding: 12px 16px; }
+.penny .columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--gap); }
+.penny .panels { align-items: start; }
+.penny .fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); gap: 12px; align-items: end; }
+.penny fieldset { min-width: 0; border: 1px solid var(--line); padding: 16px; border-radius: 8px; }
+.penny .editor { width: min(100%, 680px); }
+.penny label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.penny input[type=checkbox] { accent-color: var(--focus); margin: 0; min-height: 0; width: 18px; height: 18px; flex: none; }
+.penny table { width: 100%; text-align: left; border-collapse: collapse; table-layout: fixed; }
+.penny th { color: var(--muted); font-size: 13px; font-weight: 500; }
+.penny :is(td, th) { padding: 10px 6px; vertical-align: top; }
+.penny :is(td, th):first-child { padding-left: 0; }
+.penny :is(td, th):last-child { padding-right: 0; }
+.penny td { border-top: 1px solid var(--line); }
+.penny .number { text-align: right; font-variant-numeric: tabular-nums; }
+.penny .entry { padding-block: 12px; border-top: 1px solid var(--line); }
+.penny .entry .form { margin-top: 12px; }
+.penny .sr-only { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 780px) {
+  .penny .columns { grid-template-columns: minmax(0,1fr); }
+  .penny small { font-size: 12px; }
+  .penny .toolbar label { flex: 1 1 128px; }
+  .penny .toolbar .action-link { padding-inline: 12px; }
+  .penny .toolbar :is(input,select) { font-size: 16px; }
+}
