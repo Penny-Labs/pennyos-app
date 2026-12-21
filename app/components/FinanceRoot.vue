@@ -42,9 +42,9 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="toolbar">
+  <div class="toolbar workspace-tools">
     <ViewSelector v-if="!loading && !error && (workspace.features.household || workspace.features.business)" :page="page" />
-    <label>Data
+    <label><span class="sr-only">Data</span>
       <select :value="mode" @change="book.go('overview', { views: undefined, accounts: undefined, mode: ($event.target as HTMLSelectElement).value })">
         <option value="actual">My records</option>
         <option value="fixture">Sample records</option>
@@ -65,7 +65,7 @@ onMounted(load)
     <AccountRecord v-else-if="current" :account="current" />
     <p v-else role="alert">Account unavailable in this view.</p>
   </template>
-  <ReportScreen v-else-if="page === 'activity'" :page="page" />
+  <ReportScreen v-else-if="page !== 'accounts' && page !== 'imports'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />
-  <AccountList v-else :compact="page === 'overview'" />
+  <AccountList v-else />
 </template>

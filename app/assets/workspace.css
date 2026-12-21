@@ -83,6 +83,7 @@
 .penny .shell { min-height: 100dvh; display: grid; grid-template-columns: 228px minmax(0,1fr); }
 .penny aside { background: var(--side); display: flex; flex-direction: column; gap: 24px; padding: 28px 16px; min-width: 0; }
 .penny aside .brand { padding-inline: 10px; }
+.penny .brand img { border-radius: 6px; }
 .penny .menu { display: none; }
 .penny nav { display: flex; flex-direction: column; flex: 1; gap: 4px; }
 .penny nav a, .penny .options button.link, .penny button.sign-out {
@@ -97,7 +98,7 @@
   border-radius: 8px;
   text-align: left;
 }
-.penny nav a:hover, .penny [aria-current] { background: var(--raised); color: var(--text); }
+.penny nav a:hover, .penny nav [aria-current=page], .penny .options [aria-current=true] { background: var(--raised); color: var(--text); }
 .penny nav a[aria-current=page], .penny .options button[aria-current] { color: var(--focus); font-weight: 650; }
 .penny button.sign-out { margin-top: auto; }
 .penny .picker { position: relative; min-width: 0; }
@@ -170,4 +171,22 @@
   .penny .toolbar label { flex: 1 1 128px; }
   .penny .toolbar .action-link { padding-inline: 12px; }
   .penny .toolbar :is(input,select) { font-size: 16px; }
+}
+
+.penny .canvas:has(> .workspace-tools) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-content: start;
+}
+.penny .canvas:has(> .workspace-tools) > * { grid-column: 1 / -1; }
+.penny .canvas:has(> .workspace-tools) > h1 { grid-column: 1; align-self: center; }
+.penny .canvas:has(> .workspace-tools) > .workspace-tools { grid-column: 2; }
+.penny .workspace-tools { justify-content: flex-end; }
+.penny .workspace-tools .action-link { margin-left: 0; }
+.penny .workspace-tools select { font-size: 14px; }
+@media(max-width: 900px) {
+  .penny .canvas:has(> .workspace-tools) { display: flex; }
+  .penny .canvas:has(> .workspace-tools) > h1 { align-self: start; }
+  .penny .workspace-tools { justify-content: flex-start; gap: 8px; }
+  .penny .workspace-tools .selector { width: 100%; }
 }

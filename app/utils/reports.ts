@@ -1,3 +1,4 @@
+import type { Account, Business } from './finance'
 import type { Transaction } from './activity'
 
 export interface ReportPeriod {
@@ -67,4 +68,73 @@ export function activityWarnings(t: FlowTotals) {
   if (t.excluded) warnings.push(t.excluded + ' excluded accounts')
   if (t.unsupportedFx) warnings.push(t.unsupportedFx + ' accounts without FX conversion')
   return warnings.join(' · ')
+}
+
+export interface Measure {
+  value: string | null
+  knownValue: string | null
+  expected: number
+  known: number
+  unsupportedFx: number
+  stale: number
+  earliest: string
+  latest: string
+}
+
+export interface CompositionLine {
+  account: Account
+  treatment: 'asset' | 'debt' | 'excluded' | 'embedded' | 'underlying_business' | 'unsupported_fx'
+  contribution: string | null
+  business?: Business
+  positionsStale: boolean
+  unknownBasis: number
+}
+
+interface AccountAmount { accountId: string, amount: string | null }
+export interface Snapshot {
+  date: string
+  netWorth: string | null
+  portfolio: string | null
+  known: number
+  portfolioKnown: number
+  observations: AccountAmount[]
+}
+
+interface ValueChange {
+  from: string
+  through: string
+  amount: string
+  components: AccountAmount[]
+}
+
+export interface Overview {
+  period: ReportPeriod
+  flow: FlowTotals
+  netWorth: Measure
+  portfolio: Measure
+  assets: Measure
+  deductions: Measure
+  composition: CompositionLine[]
+  history: Snapshot[]
+  netChange: ValueChange | null
+  portfolioChange: ValueChange | null
+}
+
+export function isPositive(value: string) {
+  return !value.startsWith('-') && value !== '0.00'
+}
+
+export function signedCash(value: string | null) {
+  return value && isPositive(value) ? '+' + cash(value) : cash(value)
+}
+
+export function measureLabel(value: Measure) {
+  if (!value.expected) return 'None selected'
+  return cash(value.knownValue)
+}
+
+export function measureDate(value: Measure) {
+  if (!value.latest) return 'No known USD valuations'
+  if (value.earliest === value.latest) return 'Valued ' + value.latest
+  return 'Mixed dates · ' + value.earliest + ' – ' + value.latest
 }

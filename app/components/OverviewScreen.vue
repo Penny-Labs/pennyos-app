@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import type { Overview } from '~/utils/reports'
+
+const props = defineProps<{ report: Overview, page: string }>()
+const book = useBook()
+const { netWorth, assets, deductions, portfolio, composition } = props.report
+const isPortfolio = props.page === 'portfolio'
+const value = isPortfolio ? portfolio : netWorth
+const parts = [
+  { name: 'Assets', amount: assets },
+  { name: 'Debt deducted', amount: deductions },
+]
+const snapshot = computed(() => composition.filter(line => line.treatment === 'asset' || line.treatment === 'debt'))
+const investments = computed(() => composition.filter(line => line.account.capabilities.holdings))
+const omitted = computed(() => composition.filter(line => ['excluded', 'underlying_business', 'embedded'].includes(line.treatment)))
+</script>
+
+<template>
+  <section v-if="!composition.length" class="panel stack empty">
+    <h2>Start with an account</h2>
+    <p>Add a bank account, card, investment, property or debt in this view. You can enter a balance now and import a statement later.</p>
+    <div><NuxtLink class="action-link" :to="book.link('accounts', { record: 'new' })">Add your first account</NuxtLink></div>
+  </section>
+  <template v-else>
+    <section class="panel stack position" aria-labelledby="position-title">
+      <div class="figures" :class="{ investments: isPortfolio }">
+        <div>
+          <h2 id="position-title">{{ isPortfolio ? 'Portfolio value' : 'Net worth' }}</h2>
+          <p v-if="value.known && value.value === null" class="subtotal">Known subtotal · Partial coverage</p>
+          <div class="amount">
+            <strong>{{ measureLabel(value) }}</strong>
+            <small v-if="value.expected">USD</small>
+          </div>
+          <small>{{ measureDate(value) }}{{ value.stale ? ' · Stale balances (' + value.stale + ')' : '' }}</small>
+        </div>
+        <template v-if="!isPortfolio">
+          <div v-for="part in parts" :key="part.name" class="part">
+            <p>{{ part.name }}</p>
+            <strong>{{ measureLabel(part.amount) }}</strong>
+            <small v-if="part.amount.known < part.amount.expected">{{ part.amount.known }} of {{ part.amount.expected }} known</small>
+          </div>
+        </template>
+        <div v-else class="part">
+          <p>Investment accounts</p>
+          <strong>{{ portfolio.known }} of {{ portfolio.expected }} valued</strong>
+          <small>Included in assets</small>
+        </div>
+      </div>
+      <p v-if="value.known < value.expected" class="notice">
+        {{ value.known }} of {{ value.expected }} values known in USD.
+        <span v-if="value.unsupportedFx">No FX conversion for {{ value.unsupportedFx }}.</span>
+        <span v-if="value.known + value.unsupportedFx < value.expected">Some valuations are missing.</span>
+      </p>
+      <div v-if="page === 'overview'" class="row">
+        <NuxtLink :to="book.link('net-worth')">How net worth is calculated</NuxtLink>
+        <NuxtLink v-if="investments.length" :to="book.link('portfolio')">Portfolio · {{ measureLabel(portfolio) }}{{ portfolio.known < portfolio.expected ? ' (partial)' : '' }}</NuxtLink>
+        <small v-if="omitted.length">{{ omitted.length }} accounts counted indirectly or excluded</small>
+      </div>
+    </section>
+    <div v-if="page === 'overview'" class="columns">
+      <AccountList v-if="snapshot.length" :snapshot="snapshot" />
+      <section v-else class="panel stack">
+        <h2>Account balances</h2>
+        <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
+        <NuxtLink :to="book.link('net-worth')">Review accounts</NuxtLink>
+      </section>
+      <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })" />
+    </div>
+    <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" />
+    <NetWorthBreakdown v-else :composition="composition" />
+    <SnapshotHistory v-if="value.expected" :report="report" :portfolio="isPortfolio" />
+  </template>
+</template>
+
+<style scoped>
+.penny .position { background: var(--raised); padding: 28px 32px; }
+.figures { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items: center; }
+.investments { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+.position :is(h2,.part p) { color: var(--muted); }
+.amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: clamp(34px, 4vw, 46px); line-height: 1.25; letter-spacing: -.035em; }
+.amount small { font-weight: 600; letter-spacing: 0; }
+.subtotal { color: #ffdb9d; }
+.part { border-left: 1px solid var(--line); padding-inline: 20px; }
+.part strong { font-size: 24px; }
+.position .row { font-size: 14px; }
+.empty { max-width: 660px; }
+@media(max-width: 780px) {
+  .penny .position { padding: 20px; }
+  .figures { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 18px; }
+  .figures > div:first-child, .investments .part { grid-column: 1 / -1; }
+  .part { border-left: none; padding: 0; }
+  .part strong { font-size: 18px; }
+}
+</style>

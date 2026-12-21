@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
+import type { CompositionLine } from '~/utils/reports'
 
-const props = defineProps<{ compact?: boolean }>()
+const props = defineProps<{ snapshot?: CompositionLine[] }>()
+const compact = computed(() => !!props.snapshot)
 const { accounts, link, ownerName } = useBook()
 const search = ref('')
 const kind = ref('')
 const order = ref('name')
 const offset = ref(0)
-const size = computed(() => props.compact ? 5 : 12)
+const size = computed(() => compact.value ? 5 : 12)
 const matches = computed(() => {
+  if (props.snapshot) return props.snapshot.map(line => line.account)
   const items = accounts.value.filter(a => (!kind.value || a.kind === kind.value)
     && a.name.toLowerCase().includes(search.value.trim().toLowerCase()))
   return items.sort((a, b) => order.value === 'date' ? b.effective.localeCompare(a.effective) : a.name.localeCompare(b.name))
@@ -21,7 +24,7 @@ watch([search, kind, order], () => { offset.value = 0 })
   <section class="panel stack" aria-labelledby="balances">
     <div class="row">
       <h2 id="balances">Account balances</h2>
-      <NuxtLink v-if="compact && accounts.length" :to="link('accounts')">All accounts ({{ accounts.length }})</NuxtLink>
+      <NuxtLink v-if="compact && matches.length" :to="link('net-worth')">Breakdown ({{ matches.length }})</NuxtLink>
     </div>
     <div v-if="!compact && accounts.length" class="toolbar">
       <label>Find an account<input v-model="search" type="search"></label>

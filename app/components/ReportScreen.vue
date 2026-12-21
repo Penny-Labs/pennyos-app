@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { ActivityReport } from '~/utils/reports'
+import type { Overview, ActivityReport } from '~/utils/reports'
 
 const props = defineProps<{ page: string }>()
 const book = useBook()
 const query = useRoute().query
-const data = shallowRef<ActivityReport>()
+const data = shallowRef<ActivityReport | Overview>()
 const error = ref('')
 const saved = ref(false)
 const filters: Record<string, string> = {}
@@ -17,7 +17,8 @@ async function load() {
   data.value = undefined
   error.value = ''
   try {
-    const result = await book.request<ActivityReport>('activity', undefined, undefined, filters)
+    const path = props.page === 'activity' ? 'activity' : 'overview'
+    const result = await book.request<ActivityReport | Overview>(path, undefined, undefined, filters)
     if (result.period.accountIds.some(id => !book.byId.value.has(id))) {
       error.value = 'Your account list changed. Reload the page to update it.'
       return
@@ -43,7 +44,8 @@ onMounted(load)
   </div>
   <p v-else-if="!data" role="status">Loading report…</p>
   <template v-else>
-    <ReportFilters :page="page" :period="data.period" />
-    <ActivityScreen :report="data" @saved="saved = true; load()" />
+    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" />
+    <ActivityScreen v-if="'totals' in data" :report="data" @saved="saved = true; load()" />
+    <OverviewScreen v-else :report="data" :page="page" />
   </template>
 </template>

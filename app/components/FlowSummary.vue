@@ -30,7 +30,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
       </div>
       <div class="row entry">
         <Button class="link" label="Net income after spending" @click="$emit('show', 'net')" />
-        <strong>{{ cash(totals.net) }}</strong>
+        <strong :class="{ positive: isPositive(totals.net) }">{{ signedCash(totals.net) }}</strong>
       </div>
       <small>{{ totals.records }} included records · Latest activity {{ totals.latest }}</small>
     </template>
