@@ -42,7 +42,8 @@ export default defineEventHandler(async (event) => {
   // A completed upload can take longer than a regular request to check
   // or apply. Cancel work on disconnect while keeping the normal timeout
   // for individual upload parts and all unrelated requests.
-  const statement = method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/inspect)?|imports\/[^/]+\/apply)$/.test(url.pathname)
+  const statement = (method === 'PUT' && /\/finance\/rules\/[^/]+$/.test(url.pathname))
+    || (method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/inspect)?|imports\/[^/]+\/apply|rules(?:\/test)?)$/.test(url.pathname))
   const connection = new AbortController()
   const disconnected = () => connection.abort()
   if (statement) event.node.res.once('close', disconnected)

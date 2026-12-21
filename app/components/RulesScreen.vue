@@ -1,0 +1,141 @@
+<script setup lang="ts">
+import Button from 'primevue/button'
+import type { Rule } from '~/utils/rules'
+
+const book = useBook()
+const accounts = book.accounts.value.filter(a => a.capabilities.activity)
+const rules = shallowRef<Rule[]>([])
+const account = (rule: Rule) => book.byId.value.get(rule.accountId)!
+const accountId = ref('')
+const visible = computed(() => rules.value.filter(r => !accountId.value || r.accountId === accountId.value))
+const editing = ref<Rule>()
+const open = ref(false)
+const removing = ref<Rule>()
+const loading = ref(true)
+const busy = ref(false)
+const error = ref('')
+const status = ref('')
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    rules.value = await book.request<Rule[]>('rules')
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    loading.value = false
+  }
+}
+
+function edit(rule?: Rule) {
+  status.value = ''
+  editing.value = rule
+  open.value = true
+}
+
+async function saved(message: string) {
+  open.value = false
+  removing.value = undefined
+  status.value = message
+  await load()
+}
+
+async function change(rule: Rule, remove = false) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  status.value = ''
+  try {
+    const path = 'rules/' + rule.id
+    if (remove) {
+      await book.request(path, undefined, 'DELETE', { version: String(rule.version) })
+      await saved('Rule deleted. Existing classifications were kept.')
+    }
+    else {
+      const definition = { ...rule.definition, enabled: !rule.definition.enabled }
+      await book.request(path, { accountId: rule.accountId, definition, version: rule.version }, 'PUT')
+      await saved(rule.definition.name + (definition.enabled ? ' is active.' : ' is paused.'))
+    }
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <section class="panel stack" aria-labelledby="automation-title">
+    <div class="row">
+      <h2 id="automation-title">Automatic categorization</h2>
+      <Button v-if="accounts.length" label="Create rule" :disabled="busy || loading" @click="edit()" />
+    </div>
+    <p v-if="status" role="status" class="notice">{{ status }}</p>
+    <div v-if="error && !removing" class="actions">
+      <p role="alert" class="error">{{ error }}</p>
+      <Button class="link" label="Reload rules" @click="load" />
+    </div>
+    <p v-if="loading" role="status">Loading rules…</p>
+    <template v-else-if="!accounts.length">
+      <p>Add a bank, card, loan or investment account to categorize its transactions.</p>
+      <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Add an account</WorkspaceLink>
+    </template>
+    <template v-else-if="!error || rules.length">
+      <p v-if="!rules.length">Create a rule for a recurring transaction. For example, match your grocery store’s name on purchases and set the category to Groceries.</p>
+      <template v-else>
+        <small>Rules run in the order shown. The first active match wins. Manual corrections take precedence.</small>
+        <div v-if="accounts.length > 1" class="toolbar">
+          <label>Filter by account
+            <select v-model="accountId">
+              <option value="">All accounts</option>
+              <option v-for="item in accounts" :key="item.id" :value="item.id">{{ item.name }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="!visible.length">No rules for this account.</p>
+        <div v-for="item in visible" :key="item.id" class="rule-line entry">
+          <div>
+            <strong>{{ item.definition.name }}</strong>
+            <small>{{ account(item).name }} · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</small>
+            <small :class="{ positive: item.definition.enabled }">{{ item.definition.enabled ? 'Active' : 'Paused' }}</small>
+          </div>
+          <div>
+            {{ matchNames[item.definition.match] }} “{{ item.definition.pattern }}”
+            <small>
+              {{ directions[item.definition.direction] }}
+              <template v-if="item.definition.minimum"> · Min {{ cash(item.definition.minimum, account(item).currency) }}</template>
+              <template v-if="item.definition.maximum"> · Max {{ cash(item.definition.maximum, account(item).currency) }}</template>
+            </small>
+            <small>Set {{ [item.definition.kind && actions[item.definition.kind], item.definition.category].filter(Boolean).join(' · ') }}</small>
+          </div>
+          <div class="actions">
+            <Button class="secondary" label="Edit or test" :disabled="busy" @click="edit(item)" />
+            <Button class="link" :label="item.definition.enabled ? 'Pause' : 'Resume'" :disabled="busy" @click="change(item)" />
+            <Button class="link danger" label="Delete" :disabled="busy" @click="error = ''; removing = item" />
+          </div>
+        </div>
+      </template>
+    </template>
+  </section>
+  <RuleEditor v-if="open" :rule="editing" :account-id="accountId || undefined" @close="open = false" @saved="saved" />
+  <ConfirmRemoval
+    v-if="removing" :title="'Delete ' + removing.definition.name + '?'" action="Delete rule" :error="error"
+    :busy="busy" @cancel="removing = undefined; error = ''" @confirm="change(removing, true)"
+  >
+    <p>This stops future matches for {{ account(removing).name }}. Saved previews and existing transactions keep their classifications.</p>
+  </ConfirmRemoval>
+</template>
+
+<style scoped>
+.rule-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 16px; }
+@media (max-width: 900px) {
+  .rule-line { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+</style>

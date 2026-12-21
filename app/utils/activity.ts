@@ -1,3 +1,5 @@
+import type { RuleResult } from './rules'
+
 export const actions = {
   income: 'Income', expense: 'Expense', refund: 'Refund', transfer: 'Transfer',
   card_payment: 'Card payment', loan_payment: 'Loan payment', interest: 'Interest received',
@@ -39,11 +41,14 @@ export interface Transaction {
   observedAt: string
   entry: Entry
   corrected: boolean
+  rule?: RuleResult
   history?: Revision[]
 }
 
 export interface ImportJob {
   rowOffset?: number
+  filteredTotal?: number
+  reviewVersion: number
   id: string
   accountId: string
   sourceId: string
@@ -52,6 +57,7 @@ export interface ImportJob {
   status: 'invalid' | 'preview' | 'applied' | 'stale'
   counts: { total: number, insert: number, update: number, duplicates: number, failed: number, preserved: number, processed: number }
   rows?: {
+    position?: number
     line: number
     action: 'error' | 'insert' | 'update' | 'duplicate'
     error?: string
@@ -59,5 +65,11 @@ export interface ImportJob {
     entry: Entry
     preserved: boolean
     previousRevision: number
+    transactionId?: string
+    current?: Classification
+    rule?: RuleResult
+    correction?: Classification
   }[]
 }
+
+export type ImportRow = NonNullable<ImportJob['rows']>[number]
