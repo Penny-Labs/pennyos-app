@@ -15,6 +15,10 @@ const book = useBook()
 const { netWorth, assets, deductions, portfolio, composition } = props.report
 const isPortfolio = props.page === 'portfolio'
 const value = isPortfolio ? portfolio : netWorth
+const change = isPortfolio ? props.report.portfolioChange : props.report.netChange
+const history = computed(() => isPortfolio
+  ? props.report.history.filter(point => point.observations.some(row => book.byId.value.get(row.accountId)?.capabilities.holdings))
+  : props.report.history)
 const parts = [
   { name: 'Assets', amount: assets },
   { name: 'Debt deducted', amount: deductions },
@@ -42,14 +46,19 @@ const coverage = computed(() => {
   <template v-else>
     <section v-if="!statement && (!isPortfolio || investments.length)" class="panel stack position" aria-labelledby="position-title">
       <div class="figures" :class="{ paired: isPortfolio || parts.length === 1 }">
-        <div>
-          <h2 id="position-title">{{ isPortfolio ? 'Portfolio value' : 'Net worth' }}</h2>
-          <p v-if="value.known && value.value === null" class="subtotal">Known subtotal · Partial coverage</p>
-          <div class="amount" :class="{ long: measureLabel(value).length > 16 }">
-            <strong>{{ measureLabel(value) }}</strong>
-            <small v-if="value.expected">USD</small>
+        <div class="balance">
+          <div class="headline">
+            <div>
+              <h2 id="position-title">{{ isPortfolio ? 'Portfolio value' : 'Net worth' }}</h2>
+              <p v-if="value.known && value.value === null" class="subtotal">Known subtotal · Partial coverage</p>
+              <div class="amount" :class="{ long: measureLabel(value).length > 16 }">
+                <strong>{{ measureLabel(value) }}</strong>
+                <small v-if="value.expected">USD</small>
+              </div>
+              <small>{{ measureDate(value) }}{{ value.stale ? ' · Stale balances (' + value.stale + ')' : '' }}</small>
+            </div>
+            <BalanceTrend v-if="change" :history="history" :change="change" :portfolio="isPortfolio" />
           </div>
-          <small>{{ measureDate(value) }}{{ value.stale ? ' · Stale balances (' + value.stale + ')' : '' }}</small>
         </div>
         <template v-if="!isPortfolio">
           <div v-for="part in parts" :key="part.name" class="part">
@@ -105,7 +114,7 @@ const coverage = computed(() => {
       <NetWorthBreakdown v-if="!statement" :composition="composition" />
     </template>
     <BalanceStatement v-if="statement" :report="report" :portfolio="isPortfolio" />
-    <SnapshotHistory v-else-if="value.expected" :report="report" :portfolio="isPortfolio" />
+    <SnapshotHistory v-else-if="value.expected" :history="history" :report="report" :portfolio="isPortfolio" />
   </template>
 </template>
 
@@ -116,6 +125,11 @@ const coverage = computed(() => {
 .penny .position { background: var(--raised); padding: 28px 32px; }
 .figures { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items: center; }
 .paired { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+.balance { container-type: inline-size; }
+.headline { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding-right: 12px; }
+@container (max-width: 445px) {
+  .headline { grid-template-columns: minmax(0,1fr); padding-right: 0; }
+}
 .position :is(h2,.part p) { color: var(--muted); }
 .amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: clamp(30px, 4vw, 38px); line-height: 1.25; letter-spacing: -.035em; }
 .amount.long, .part:has(.long) { container-type: inline-size; }

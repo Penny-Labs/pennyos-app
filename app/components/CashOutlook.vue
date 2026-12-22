@@ -52,7 +52,7 @@ onMounted(() => { if (current) void load() })
 
 <template>
   <div v-if="selected.length || current" :class="{ columns: selected.length && current }">
-    <section v-if="selected.length" class="panel stack" aria-label="Net cash">
+    <section v-if="selected.length" class="panel stack" :class="{ historical: !current }" aria-label="Net cash">
       <div class="row">
         <h2>{{ incomplete ? 'Known net cash' : 'Net cash' }}</h2>
         <WorkspaceLink :to="book.link('accounts')">Manage balances</WorkspaceLink>
@@ -92,4 +92,11 @@ onMounted(() => { if (current) void load() })
 
 <style scoped>
 .amount { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.03em; }
+@media (min-width: 990px) {
+  .penny .historical { display: grid; grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap: 6px 20px; align-items: center; }
+  .historical .row:first-child { grid-column: 1 / -1; }
+  .historical small { grid-column: 1 / -1; grid-row: 3; }
+  .historical .row:not(:first-child) { display: grid; gap: 2px; padding: 0 0 0 20px; border-top: 0; border-left: 1px solid var(--line); font-size: 18px; }
+  .historical .row:not(:first-child) span { color: var(--muted); font-size: 13px; }
+}
 </style>

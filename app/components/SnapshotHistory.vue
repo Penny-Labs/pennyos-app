@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BalanceSheet, Snapshot } from '~/utils/reports'
 
-const props = defineProps<{ report: BalanceSheet, portfolio: boolean }>()
+const props = defineProps<{ report: BalanceSheet, portfolio: boolean, history: Snapshot[] }>()
 const book = useBook()
 const title = props.portfolio ? 'Portfolio history' : 'Net worth history'
 const measure = props.portfolio ? props.report.portfolio : props.report.netWorth
@@ -10,7 +10,7 @@ const valueOf = (point: Snapshot) => props.portfolio ? point.portfolio : point.n
 const observed = (point: Snapshot) => props.portfolio ? point.portfolioKnown : point.known
 const account = (id: string) => book.byId.value.get(id)!
 const observations = (point: Snapshot) => point.observations.filter(row => !props.portfolio || account(row.accountId).capabilities.holdings)
-const history = props.report.history.filter(point => !props.portfolio || observations(point).length)
+const history = props.history
 const points = history.filter(point => valueOf(point) !== null)
 const missing = history.length - points.length
 
@@ -20,7 +20,7 @@ const observationsForChart = history.map(point => ({ date: point.date, value: va
 <template>
   <section class="panel stack" aria-labelledby="history-title">
     <div class="row">
-      <h2 id="history-title">{{ title }}</h2>
+      <h2 id="history-title" tabindex="-1">{{ title }}</h2>
       <small>USD · Exact dates only</small>
     </div>
     <p v-if="!history.length">No valuation dates in this period. Choose a wider date range or record a valuation.</p>
