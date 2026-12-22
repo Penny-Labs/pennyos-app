@@ -59,7 +59,7 @@ Check the total above the sample. If there are problems, expand the full error l
 
 ## Fix or delete an import
 
-Open **Imports** and choose an item under **Recent imports**. A failed import shows the lines to correct. Choose **Preview another file** to try again. **Delete import** permanently removes that preview and any edits after you confirm. You can also remove a pending or out-of-date preview directly from the list. Applied imports stay with the transaction history, even if they contained only duplicates.
+Open **Imports** and choose an item under **Recent imports**. Use **Older imports** and **Newer imports** to browse the full history for your selected views. A failed import shows the lines to correct. Choose **Preview another file** to try again. **Delete import** permanently removes that preview and any edits after you confirm. You can also remove a pending or out-of-date preview directly from the list. Applied imports stay with the transaction history, even if they contained only duplicates.
 
 ## Categorize a transaction
 
@@ -68,6 +68,8 @@ Open a saved preview and choose **Categorize** or **Edit category**. Classificat
 **Save to preview** changes one row. **Restore file values** removes your choice and any rule suggestion from it. Review **Source values** to see what the bank sent. Use **Show transactions** to find unclassified rows, missing categories or duplicates across all pages. **Apply import** still processes the whole file.
 
 For an applied import, select the transaction description and choose **Save correction**. You can also open the transaction in **Activity** or its account. A manual correction survives a later source update. **Restore latest source** removes the correction or rule result and uses the most recent source values.
+
+If someone changes the transaction while you are editing, your draft stays visible. Note any changes you want to keep before choosing **Load latest transaction**. Review the new values and make your correction again. If the latest statement supplies a cost basis for a sale you had classified differently, **Use sale and keep category** lets you retain your category. Save the correction to include the proceeds and known gain or loss in investment activity.
 
 ## Automate recurring transactions
 
@@ -86,7 +88,7 @@ Use **Review a saved rule** on a statement to try an existing rule. Saving edits
 
 ## Trace a balance
 
-- **Accounts** shows dated balances and the source for each field. A second statement for an existing account belongs under **Sources**. Confirm the match and choose which fields it supplies.
+- **Accounts** shows dated balances and the source for each field. A second statement for an existing account belongs under **Sources**. Confirm the match and choose which fields it supplies. If a proposed match belongs elsewhere, choose **Decline match** to release the reference. A verified source keeps its history. Use **Choose fields** on another source to change which values or transactions appear in reports.
 - **Portfolio** includes brokerage, retirement and HSA accounts. Use **Reported equity** for a statement balance, or **Sum of holdings including cash** for complete dated holdings. Enter total market value per position. Leave unknown basis blank.
 - **Net worth** explains the contribution or omission of each account. Enter debts as positive amounts owed. Choose **Already deducted from** only when the selected asset value already reflects that debt. A separate debt still appears in gross debt.
 - **View history as a table** gives exact recorded dates and identifies gaps. Add valuations on the same dates for all included accounts to see a complete series. An observed zero differs from an unknown amount. Non-USD records remain visible without currency conversion.

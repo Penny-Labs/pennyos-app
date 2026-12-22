@@ -26,7 +26,13 @@ test('restore to a second database and sign in with the original authenticator a
   const { email, password, generator } = await enroll(page, 'Recovery check')
   const step = Math.floor(Date.now() / 30000)
   const { account, rows, send, root } = await finance(page)
-  const item = await account('Test account', 'bank', '900.50')
+  for (const feature of ['household', 'business']) await send('features/' + feature, { previous: false, enabled: true }, '', 'PUT')
+  const item = await account('Test account', 'bank', '900.50', { owner: 'joint' })
+  const business = await send<{ id: string }>('finance/businesses', { name: 'Studio', ownershipPercent: null })
+  await account('Studio checking', 'bank', '100', { owner: 'business', businessId: business.id }, 'views=' + business.id)
+  const sources = 'finance/accounts/' + item.id + '/sources'
+  const proposed = await send<typeof item>(sources, { label: 'Statement', reference: 'review' })
+  const candidate = proposed.sources.find(source => !source.verified)!
   await rows(item, 'entry,2026-04-25,Purchase,-30,USD,expense,Books,,')
   await send('finance/accounts/' + item.id + '/imports/uploads', {
     sourceId: item.sources[0]!.id, content: 'Date,Name,Amount\n2026-04-01,Draft,1', part: 0, final: true,
@@ -50,12 +56,20 @@ test('restore to a second database and sign in with the original authenticator a
   })
   expect(login.status()).toBe(204)
   const list = await request.get(restored + '/v1/workspaces')
-  expect(await list.json()).toEqual([expect.objectContaining({ name: 'Recovery check', workspaceId: root.split('/').at(-1) })])
+  expect(await list.json()).toMatchObject([{
+    name: 'Recovery check', workspaceId: root.split('/').at(-1),
+    features: { personal: true, household: true, business: true },
+  }])
   const result = await request.get(workspace + '/finance/overview?through=2026-04-30')
   expect(await result.json()).toMatchObject({
     netWorth: { value: '900.50' }, flow: { spending: '30.00' },
-    composition: [{ account: { id: item.id } }],
+    composition: [{ account: { id: item.id, owner: 'joint' } }],
   })
+  const combined = await request.get(workspace + '/finance/overview?through=2026-04-30&views=personal,household,' + business.id)
+  expect(await combined.json()).toMatchObject({ netWorth: { value: '1000.50', expected: 2 }, flow: { spending: '30.00' } })
+  const decline = await request.delete(workspace + '/' + sources + '/' + candidate.id, { headers })
+  expect(await decline.json()).toMatchObject({ sources: [{ id: item.sources[0]!.id, verified: true }] })
+  expect((await request.delete(workspace + '/' + sources + '/' + item.sources[0]!.id, { headers })).status()).toBe(409)
   const imports = await request.get(workspace + '/finance/imports')
   const [job] = await imports.json()
   const saved = await request.get(workspace + '/finance/imports/' + job.id + '?limit=1')

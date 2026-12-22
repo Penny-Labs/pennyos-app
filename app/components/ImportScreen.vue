@@ -7,6 +7,10 @@ const route = useRoute()
 const router = useRouter()
 const accounts = computed(() => book.accounts.value.filter(a => a.capabilities.activity))
 const jobs = ref<ImportJob[]>([])
+const historySize = 10
+const historyOffset = ref(0)
+const historyTitle = useTemplateRef('historyTitle')
+const hasOlder = computed(() => jobs.value.length > historySize)
 const current = ref<ImportJob>()
 const loading = ref(true)
 const busy = ref(false)
@@ -111,12 +115,38 @@ async function changePage(position: number, selection = filter.value) {
   }
 }
 
+async function loadHistory(position: number) {
+  const page = await book.request<ImportJob[]>('imports', undefined, undefined, {
+    offset: String(position), limit: String(historySize + 1),
+  })
+  jobs.value = page
+  historyOffset.value = position
+}
+
+async function browseHistory(position: number) {
+  if (blocked.value) return
+  changingPage.value = true
+  error.value = ''
+  message.value = ''
+  try {
+    await loadHistory(position)
+    await nextTick()
+    historyTitle.value?.focus()
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    changingPage.value = false
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = ''
   try {
     if (jobId) await showPage(await fetchPage(offset.value))
-    else jobs.value = await book.request<ImportJob[]>('imports')
+    else await loadHistory(historyOffset.value)
     uncertain.value = false
   }
   catch (e) {
@@ -157,6 +187,9 @@ async function discard(job: ImportJob) {
     else {
       jobs.value = jobs.value.filter(item => item.id !== job.id)
       message.value = 'Import deleted. No transactions changed.'
+      await loadHistory(jobs.value.length ? historyOffset.value : Math.max(0, historyOffset.value - historySize))
+      await nextTick()
+      historyTitle.value?.focus()
     }
   }
   catch (e) {
@@ -240,7 +273,11 @@ onMounted(load)
           <small v-if="current.status === 'preview'">{{ previewHint }}</small>
           <div class="actions">
             <Button v-if="current.status === 'preview'" label="Apply import" :disabled="blocked" @click="apply" />
-            <WorkspaceLink v-else :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+            <WorkspaceLink v-else-if="activeSource" :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+            <p v-else class="notice">
+              This statement used a previous source. Current activity and reports use a different source.
+              <WorkspaceLink :to="book.link('accounts', { record: target.id })">Review account sources</WorkspaceLink>
+            </p>
             <ImportRuleActions
               v-if="activeSource && current.counts.insert + current.counts.update > 0"
               :account-id="target.id" :import-id="jobId" :preview="current.status === 'preview'" :disabled="blocked"
@@ -289,19 +326,24 @@ onMounted(load)
       <StatementUpload :accounts="accounts">
         <section v-if="jobs.length || accounts.length" class="stack recent">
           <div class="row">
-            <h2>Recent imports</h2>
+            <h2 ref="historyTitle" tabindex="-1">Recent imports</h2>
             <WorkspaceLink :to="book.link('rules')">Transaction rules</WorkspaceLink>
           </div>
-          <p v-if="!jobs.length">No saved imports for this selection.</p>
-          <div v-for="job in jobs" :key="job.id" class="row entry">
+          <p v-if="!jobs.length && !historyOffset">No saved imports for this selection.</p>
+          <div v-for="job in jobs.slice(0, historySize)" :key="job.id" class="row entry">
             <div>
               <WorkspaceLink :to="book.link('imports', { job: job.id })">
                 {{ book.byId.value.get(job.accountId)?.name }} · {{ statuses[job.status] }}
               </WorkspaceLink>
               <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.status === 'invalid' ? countLabel(job.counts.failed, 'error') : countLabel(job.counts.total, 'row') }}</small>
             </div>
-            <Button v-if="job.status !== 'applied'" class="link danger" label="Delete import" :disabled="busy" @click="error = ''; removing = job" />
+            <Button v-if="job.status !== 'applied'" class="link danger" label="Delete import" :disabled="blocked" @click="error = ''; removing = job" />
           </div>
+          <nav v-if="historyOffset || hasOlder" class="row entry" aria-label="Import history">
+            <Button class="link" label="Newer imports" :disabled="blocked || !historyOffset" @click="browseHistory(historyOffset - historySize)" />
+            <span role="status">{{ changingPage ? 'Loading…' : 'Page ' + (historyOffset / historySize + 1) }}</span>
+            <Button class="link" label="Older imports" :disabled="blocked || !hasOlder" @click="browseHistory(historyOffset + historySize)" />
+          </nav>
         </section>
       </StatementUpload>
     </template>

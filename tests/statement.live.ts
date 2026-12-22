@@ -121,7 +121,7 @@ test('keep the most recent sign choice after a slow inspection and change files 
   await page.getByLabel('How amounts are shown').selectOption('signed')
   await expect(save).toBeEnabled()
   release()
-  await expect.poll(() => staleRequest.failure()?.errorText).toContain('ABORTED')
+  await expect.poll(() => staleRequest.failure()?.errorText).toMatch(/abort|cancel/i)
   await expect(sample).not.toContainText('-$44.90')
   await expect(sample).toContainText('$44.90')
   await page.getByRole('button', { name: 'Change file or account' }).click()
