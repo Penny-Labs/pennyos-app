@@ -96,7 +96,8 @@
 .penny .shell { min-height: 100dvh; display: grid; grid-template-columns: 228px minmax(0,1fr); }
 .penny aside { background: var(--side); display: flex; flex-direction: column; gap: 24px; padding: 28px 16px; min-width: 0; }
 .penny aside .brand { padding-inline: 10px; }
-.penny .brand img { border-radius: 6px; }
+.penny .brand picture, .penny .brand img { display: block; }
+.penny .gate .brand img { width: 56px; height: 56px; }
 .penny .menu { display: none; }
 .penny aside nav { display: flex; flex-direction: column; flex: 1; gap: 4px; }
 .penny nav a, .penny .options button.link, .penny button.sign-out {

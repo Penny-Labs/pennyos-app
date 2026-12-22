@@ -90,7 +90,7 @@ function reset() {
   <a href="#main-content" class="skip-link">Skip to content</a>
   <div class="shell" @keydown.esc="menu = false">
     <aside>
-      <div class="brand"><img src="/pennyos-mark.png" alt="" width="30" height="30">PennyOS</div>
+      <PennyBrand />
       <small>Demo mode</small>
       <button class="secondary menu" :aria-expanded="menu" aria-controls="demo-nav" @click="menu = !menu">Menu</button>
       <nav id="demo-nav" :class="{ expanded: menu }" aria-label="Demo">

@@ -24,6 +24,10 @@ Upgrade to the matching API and schema 17 before starting this UI. The sign-in f
 
 The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/integrations/vue/) for activity and balance history and [TradingView Lightweight Charts](https://tradingview.github.io/lightweight-charts/tutorials/vuejs/wrapper) for recorded holding prices. Both libraries render locally when a chart has enough observations. No financial data goes to a chart provider. Keep the built-in branding and [chart credits](public/licenses/index.html) available when packaging the UI.
 
+## PennyOS artwork
+
+[PennyOS marks](public/brand) include the transparent white and green mark for dark screens, the black and green print variant and both original robot icons. [The web manifest](public/site.webmanifest) and the page head use the archived home screen and browser icons. The [animated SVG](app/assets/brand/PennyLogoAnimated.svg) is kept as source. It contains its own animation player, so the app does not serve or execute it.
+
 ## Run locally
 
 Use Node.js 26 and Yarn 4.12.0. If Yarn is missing, install it with `npm install --global @yarnpkg/cli-dist@4.12.0`.

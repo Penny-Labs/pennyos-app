@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
       @changed="changed" @logout="logout" />
     <main v-else id="main-content" tabindex="-1" class="gate">
       <div class="gate-inner stack">
-        <div class="brand"><img src="/pennyos-mark.png" alt="" width="32" height="32">PennyOS</div>
+        <PennyBrand />
         <div class="panel stack">
           <template v-if="state === 'login'">
             <p v-if="expired" role="status">Your session has ended. Sign in again.</p>

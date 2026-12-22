@@ -48,7 +48,7 @@ watch(pageKey, async () => {
 <template>
   <div class="shell" @keydown.esc="menu && closeMenu()">
     <aside>
-      <div class="brand"><img src="/pennyos-mark.png" width="30" height="30" alt="">PennyOS</div>
+      <PennyBrand />
       <WorkspacePicker :workspace="workspace" :workspaces="workspaces" @select="$emit('select', $event)" @refresh="$emit('refresh', $event)" />
       <button ref="menuButton" class="menu secondary" :aria-expanded="menu" aria-controls="navigation" @click="menu = !menu">Menu</button>
       <nav id="navigation" aria-label="Workspace" :class="{ expanded: menu }">
