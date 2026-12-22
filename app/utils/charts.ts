@@ -32,7 +32,7 @@ export function priceScale(points: ChartPoint[]) {
 export function activityPoints(report: ActivityReport, monthly: boolean): ChartPoint[] {
   const sums = new Map<string, { incoming: bigint, outgoing: bigint }>()
   for (const record of report.records) {
-    if (record.treatment === 'excluded' || record.treatment === 'unsupported_fx') continue
+    if (['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(record.treatment)) continue
     const date = monthly ? record.entry.date.slice(0, 7) + '-01' : record.entry.date
     const current = sums.get(date) ?? { incoming: 0n, outgoing: 0n }
     const cents = BigInt(record.entry.amount.replace('.', ''))

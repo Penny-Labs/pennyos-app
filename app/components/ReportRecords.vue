@@ -23,7 +23,7 @@ const availableGroups = computed(() => {
     if (item.match === 'unmatched' || item.match === 'ambiguous') keys.add('unmatched')
     if (['card_payment', 'loan_payment'].includes(item.entry.kind)) keys.add('payments')
     if (item.treatment === 'income' || item.treatment === 'spending') keys.add('net')
-    if (item.treatment !== 'excluded' && item.treatment !== 'unsupported_fx') keys.add('recorded')
+    if (!['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(item.treatment)) keys.add('recorded')
   }
   return Object.entries(groups).filter(([key]) => keys.has(key))
 })
@@ -37,7 +37,7 @@ const counterpart = computed(() => byId.value.get(selected.value?.counterpart ??
 const offset = ref(0)
 const limit = 20
 function outdated(row: FlowRecord, latest: Transaction) {
-  return row.revision !== latest.revision || row.entry.kind !== latest.entry.kind
+  return row.revision !== latest.revision || row.detailVersion !== latest.detailVersion || row.entry.kind !== latest.entry.kind
     || row.entry.category !== latest.entry.category || row.entry.reference !== latest.entry.reference
 }
 const matches = computed(() => {
@@ -50,7 +50,7 @@ const matches = computed(() => {
       .some(value => value.toLowerCase().includes(term))) return false
     switch (group.value) {
       case 'all': return true
-      case 'recorded': return !['excluded', 'unsupported_fx'].includes(item.treatment)
+      case 'recorded': return !['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(item.treatment)
       case 'uncategorized': return !item.entry.category
       case 'net': return item.treatment === 'income' || item.treatment === 'spending'
       case 'payments': return ['card_payment', 'loan_payment'].includes(item.entry.kind)
@@ -109,6 +109,7 @@ defineExpose({ show })
             <Button class="link" :label="row.entry.description" @click="selected = row" />
             <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
             <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + row.rule.name : '' }}</small>
+            <TransactionFlags :transaction="row" />
           </td>
           <td class="number">
             {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}

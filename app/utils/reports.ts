@@ -21,6 +21,8 @@ export interface FlowTotals {
   distributions: string
   unknownBasis: number
   records: number
+  pending: number
+  ignored: number
   uncertain: number
   unmatched: number
   noActivity: number
@@ -30,6 +32,7 @@ export interface FlowTotals {
   latest: string
 }
 export const treatments = {
+  pending: 'Pending', ignored: 'Ignored',
   income: 'Income', spending: 'Spending', movement: 'Movement', investment: 'Investment purchase',
   distribution: 'Distribution', proceeds: 'Sale proceeds', uncertain: 'Needs classification or sign review',
   excluded: 'Excluded account', unsupported_fx: 'No FX conversion',
@@ -67,6 +70,8 @@ export function countLabel(count: number | string, item: string) {
 
 export function activityWarnings(t: FlowTotals) {
   const warnings = []
+  if (t.pending) warnings.push(t.pending + ' pending')
+  if (t.ignored) warnings.push(t.ignored + ' ignored')
   if (t.noActivity) warnings.push(countLabel(t.noActivity, 'account') + ' without activity')
   if (t.stale) warnings.push(countLabel(t.stale, 'stale source'))
   if (t.uncertain) warnings.push(t.uncertain + ' to classify or review')
@@ -116,6 +121,8 @@ interface ValueChange {
 export interface Overview {
   period: ReportPeriod
   flow: FlowTotals
+  recent: FlowRecord[]
+  categories: ActivityReport['categories']
   netWorth: Measure
   portfolio: Measure
   assets: Measure

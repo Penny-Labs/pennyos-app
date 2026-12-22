@@ -42,6 +42,8 @@ const errors: Record<string, string> = {
   invalid_ownership: 'Enter a percentage from 0 to 100 with up to four decimal places.',
   outside_selection: 'Choose the owner’s view before adding an account.',
   invalid_transaction: 'Use a valid date, description and signed amount. Provide nonnegative basis only for a sale.',
+  invalid_transaction_details: 'Check the name, payment channel, posting date and notes.',
+  invalid_tag: 'Use unique tags of up to 80 characters each. Separate tags with commas.',
   import_applied: 'This import has already been applied. Its history is kept with the transactions.',
   invalid_rule: 'Enter a name and description to match. Check the direction, source and priority.',
   missing_rule_action: 'Choose a classification, enter a category, or do both.',

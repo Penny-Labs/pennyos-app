@@ -8,6 +8,7 @@ const book = useBook()
 const dialog = ref<HTMLDialogElement>()
 const transaction = ref<Transaction>()
 const correction = ref<Classification>()
+const editing = ref(false)
 const changed = ref(false)
 const basisConflict = computed(() => !!transaction.value?.entry.basis && correction.value?.kind !== 'sale')
 const loading = ref(false)
@@ -38,6 +39,7 @@ async function load() {
     const { kind, category, reference } = transaction.value.entry
     correction.value = { kind, category, reference }
     changed.value = false
+    editing.value = false
     ruleMessage.value = ''
   }
   catch (e) {
@@ -88,7 +90,18 @@ onMounted(() => {
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + transaction.rule.name : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" />
-        <form class="form" @submit.prevent="save()">
+        <div class="actions switch-view" aria-label="Transaction options">
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="!editing" @click="editing = false">Classification</button>
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="editing" @click="editing = true">Edit details</button>
+        </div>
+        <TransactionNotes
+          v-if="editing" :transaction="transaction"
+          @busy="saving = $event" @saved="emit('saved', 'Details saved.'); dialog?.close()"
+          @reload="load"
+        />
+        <form v-else class="form" @submit.prevent="save()">
+          <TransactionFlags :transaction="transaction" />
+          <p v-if="transaction.details.notes" class="notice">{{ transaction.details.notes }}</p>
           <Button
             v-if="transferSuggestion(transaction.entry) && correction.kind === 'unclassified'"
             type="button" class="link" label="Mark as transfer" @click="correction.kind = 'transfer'"

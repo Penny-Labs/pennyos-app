@@ -120,6 +120,7 @@ onMounted(() => load())
             <td>
               <Button class="link" :label="item.entry.description" @click="selected = item.id" />
               <small>{{ item.entry.date }} · {{ actions[item.entry.kind] }} · {{ item.entry.category || 'No category' }}</small>
+              <TransactionFlags :transaction="item" />
             </td>
             <td class="number">
               {{ cash(item.entry.amount, item.entry.currency) }}

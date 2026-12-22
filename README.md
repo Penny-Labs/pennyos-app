@@ -13,7 +13,7 @@ Place this checkout next to [pennyos-api](https://github.com/Penny-Labs/pennyos-
 
 Open [PennyOS](http://localhost:3000) and follow [Your first workspace](docs/first-workspace.md) to sign in, import four sample transactions, and check the resulting balance, spending and transfer. The stack keeps its database and key across restarts. See [setup and recovery](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md) for Kubernetes and backup instructions.
 
-Upgrade to the matching API and schema 9 before starting this UI. The update supports declining unconfirmed matches, browsing older imports and checking for edits from other tabs. See [categorizing transactions](docs/first-workspace.md#categorize-a-transaction) for the difference between a preview, a correction and an automatic rule.
+Upgrade to the matching API and schema 10 before starting this UI. The update keeps transaction notes and edits through reimports, and excludes pending and ignored entries from cash flow. See [categorizing transactions](docs/first-workspace.md#categorize-a-transaction) for the difference between a preview, a correction and an automatic rule.
 
 The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/integrations/vue/) for activity and balance history and [TradingView Lightweight Charts](https://tradingview.github.io/lightweight-charts/tutorials/vuejs/wrapper) for recorded holding prices. Both libraries render locally when a chart has enough observations. No financial data goes to a chart provider. Keep the built-in branding and [chart credits](public/licenses/index.html) available when packaging the UI.
 

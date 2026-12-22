@@ -12,6 +12,8 @@ test('daily and monthly charts separate signed flows and include only recorded U
     row('2026-04-25', '-25.90', 'movement'),
     row('2026-04-25', '0.23', 'income'),
     row('2026-04-25', '2.00', 'unsupported_fx'),
+    row("2026-04-25", "-123.45", "ignored"),
+    row("2026-04-25", "18.00", "pending"),
     row('2026-04-27', '-3.50', 'excluded'),
   ]
   assert.deepEqual(activityPoints({ records }, false), [

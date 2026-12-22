@@ -62,6 +62,10 @@
 }
 .penny button:hover:not(:disabled) { background: var(--focus); color: #182e60; }
 .penny button.secondary { color: var(--text); background: transparent; border-color: var(--outline); }
+.penny .switch-view { gap: 4px; padding: 4px; background: var(--ground); border-radius: 10px; width: fit-content; max-width: 100%; }
+.penny .switch-view button.secondary { color: var(--muted); padding: 6px 12px; border-color: transparent; }
+.penny .switch-view button[aria-pressed=true] { background: var(--raised); color: var(--text); }
+.penny .switch-view button.secondary:hover { background: var(--panel); color: var(--text); }
 .penny button.link { color: var(--focus); background: transparent; padding: 0 4px; }
 .penny button.link:hover:not(:disabled) { color: var(--text); text-decoration: underline; background: transparent; }
 .penny button:disabled { color: var(--muted); background: var(--raised); cursor: default; }

@@ -32,6 +32,17 @@ interface Revision {
   importId?: string
   original: SourceEntry
 }
+export interface TransactionDetails {
+  description?: string
+  date?: string
+  amount?: string
+  channel?: string
+  notes?: string
+  tags?: string[]
+  pending?: boolean
+  ignored?: boolean
+  taxDeductible?: boolean
+}
 export interface Transaction {
   id: string
   accountId: string
@@ -41,6 +52,9 @@ export interface Transaction {
   observedAt: string
   entry: Entry
   corrected: boolean
+  details: TransactionDetails
+  detailVersion: number
+  sourceValues?: Pick<Entry, 'description' | 'date' | 'amount'>
   rule?: RuleResult
   history?: Revision[]
 }
