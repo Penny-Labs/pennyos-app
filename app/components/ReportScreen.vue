@@ -56,7 +56,7 @@ onMounted(load)
     <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load" />
     <template v-if="'totals' in data">
       <InsightsScreen v-if="page === 'insights'" :key="version" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
-      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @reload="saved = ''; load()" @saved="saved = $event || 'Classification saved.'; load()" />
       <ActivityScreen v-else :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
     </template>
     <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="saved = $event || 'Classification saved.'; load()" />

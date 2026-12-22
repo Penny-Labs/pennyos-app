@@ -3,7 +3,7 @@ import type { ActivityReport, FlowRecord } from '~/utils/reports'
 import type { LedgerOrder } from '~/utils/ledger'
 
 const props = defineProps<{ report: ActivityReport }>()
-defineEmits<{ saved: [message?: string] }>()
+defineEmits<{ saved: [message?: string], reload: [] }>()
 const book = useBook()
 const query = useRoute().query
 const router = useRouter()
@@ -15,7 +15,7 @@ const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.map(r => r.entry.category))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
-const defaults = { merchant: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
+const defaults = { merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
 const filters = reactive({ ...defaults, merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
 const filtered = computed(() => Object.keys(defaults).some(k => filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
@@ -29,6 +29,8 @@ const page = ref(1)
 const size = ref(25)
 const active = ref(records.value.find(row => row.id === query.entry)?.id ?? '')
 const selected = ref(new Set<string>())
+const editing = ref(false)
+const kindsInUse = computed(() => [...new Set(records.value.map(row => row.entry.kind))].sort((a, b) => actions[a].localeCompare(actions[b])))
 const columns = { date: 'Date', description: 'Name', category: 'Category', amount: 'Amount' } as const
 const matches = computed(() => {
   if (invalid.value) return []
@@ -37,6 +39,7 @@ const matches = computed(() => {
     const entry = row.entry
     if (filters.merchant && entry.description !== filters.merchant) return false
     if (filters.category !== null && filters.category !== entry.category) return false
+    if (filters.kind && filters.kind !== entry.kind) return false
     if (filters.account && row.accountId !== filters.account) return false
     if (filters.status === 'tax' ? !row.details.taxDeductible : filters.status && row.treatment !== filters.status) return false
     if (filters.tag && !transactionTags(row).includes(filters.tag)) return false
@@ -47,6 +50,7 @@ const matches = computed(() => {
 })
 const sorted = computed(() => sortEntries(matches.value, order.value, ascending.value))
 const rows = computed(() => sorted.value.slice((page.value - 1) * size.value, page.value * size.value))
+const selection = computed(() => sorted.value.filter(row => selected.value.has(row.id)))
 const selectedOnPage = computed(() => rows.value.filter(item => selected.value.has(item.id)).length)
 const metrics = computed(() => {
   const totals = flowSummary(matches.value)
@@ -62,7 +66,7 @@ const statuses = computed(() => new Set(records.value.map(r => r.treatment)))
 const monthly = computed(() => Date.parse(props.report.period.through) - Date.parse(props.report.period.from) >= 62 * 86400000)
 
 watch(filters, () => { page.value = 1; selected.value.clear() })
-watch(records, () => { selected.value.clear() })
+watch(records, () => { selected.value.clear(); editing.value = false })
 
 function sortBy(field: LedgerOrder) {
   ascending.value = field === order.value ? !ascending.value : field !== 'date'
@@ -79,7 +83,7 @@ function toggleAll() {
 }
 
 function download() {
-  const exportRows = selected.value.size ? sorted.value.filter(row => selected.value.has(row.id)) : sorted.value
+  const exportRows = selected.value.size ? selection.value : sorted.value
   downloadEntries(exportRows, accountName, props.report.period.through)
 }
 
@@ -105,7 +109,6 @@ function status(row: FlowRecord) {
         <h2>{{ countLabel(matches.length, 'transaction') }}</h2>
         <div class="actions">
           <WorkspaceLink :to="book.link('imports')">Import</WorkspaceLink>
-          <button v-if="selected.size" class="link" @click="selected.clear()">Clear selection</button>
           <button v-if="matches.length" class="secondary" @click="download">{{ selected.size ? 'Export selected (' + selected.size + ')' : 'Export CSV' }}</button>
         </div>
       </div>
@@ -121,6 +124,12 @@ function status(row: FlowRecord) {
           <select v-model="filters.account" aria-label="Account">
             <option value="">All accounts</option>
             <option v-for="id in report.period.accountIds" :key="id" :value="id">{{ accountName(id) }}</option>
+          </select>
+        </label>
+        <label v-if="kindsInUse.length > 1">Type
+          <select v-model="filters.kind" aria-label="Type">
+            <option value="">All types</option>
+            <option v-for="k in kindsInUse" :key="k" :value="k">{{ actions[k] }}</option>
           </select>
         </label>
         <label>Show only
@@ -151,6 +160,11 @@ function status(row: FlowRecord) {
             </select>
           </label>
           <button class="link" @click="ascending = !ascending">{{ ascending ? 'Ascending' : 'Descending' }}</button>
+        </div>
+        <div v-if="selected.size" class="actions notice" role="group" aria-label="Selected transactions">
+          <button @click="editing = true">Edit selected ({{ selected.size }})</button>
+          <button v-if="selected.size < matches.length" class="link" @click="selected = new Set(matches.map(row => row.id))">Select all {{ matches.length }} matches</button>
+          <button class="link" @click="selected.clear()">Clear selection</button>
         </div>
         <table>
           <caption class="sr-only">Filtered transactions</caption>
@@ -189,6 +203,9 @@ function status(row: FlowRecord) {
       <AmountBars title="Spending by category" interactive :items="spending" :currency="report.period.currency" @select="filters.category = $event" />
       <SpendingTrend :records="matches" :monthly="monthly" :currency="report.period.currency" />
     </div>
+    <BatchEditor
+v-if="editing" :entries="selection" @close="editing = false"
+      @saved="editing = false; $emit('saved', $event)" @reload="editing = false; $emit('reload')" />
     <TransactionDetail v-if="active" :id="active" @close="closeEntry" @saved="$emit('saved', $event)" />
   </template>
 </template>

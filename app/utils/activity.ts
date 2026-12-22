@@ -54,6 +54,7 @@ export interface Transaction {
   corrected: boolean
   details: TransactionDetails
   detailVersion: number
+  reviewKey: string
   sourceValues?: Pick<Entry, 'description' | 'date' | 'amount'>
   rule?: RuleResult
   history?: Revision[]
