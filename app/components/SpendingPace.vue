@@ -14,6 +14,11 @@ const table = ref(false)
 const money = (amount: bigint) => cash(fromCents(amount), props.currency)
 const target = computed(() => props.target === undefined ? undefined : cents(props.target))
 const pace = computed(() => spendingPace(props.records, props.from, props.through, props.end, target.value))
+const explanation = computed(() => [
+  'Actual spending includes refunds through ' + props.through + '.',
+  pace.value.projected !== null && 'The projection extends the daily average through ' + props.end + '.',
+  target.value !== undefined && 'Budget pace spreads the target evenly across the period.',
+].filter(Boolean).join(' '))
 const difference = computed(() => target.value !== undefined ? target.value - (pace.value.projected ?? pace.value.actual) : undefined)
 const series = computed<TimelineSeries[]>(() => {
   const lines: TimelineSeries[] = [{ name: 'Actual', style: 'line', color: expenseColor }]
@@ -44,11 +49,7 @@ const series = computed<TimelineSeries[]>(() => {
       <template v-if="difference === 0n">on target.</template>
       <template v-else>{{ money(magnitude(difference)) }} {{ difference < 0n ? 'over' : 'under' }} target.</template>
     </p>
-    <small>
-      Actual spending includes refunds through {{ through }}.
-      <template v-if="pace.projected !== null">The projection extends the daily average through {{ end }}.</template>
-      <template v-if="target !== undefined">Budget pace spreads the target evenly across the period.</template>
-    </small>
+    <small>{{ explanation }}</small>
     <details v-if="pace.points.length > 1" @toggle="table = ($event.target as HTMLDetailsElement).open">
       <summary>View spending pace as a table</summary>
       <table v-if="table" aria-label="Spending pace by date">
@@ -71,6 +72,8 @@ const series = computed<TimelineSeries[]>(() => {
 .legend .dashed::before { border-top-style: dashed; }
 .legend strong { font-size: 18px; letter-spacing: -.02em; }
 .pace details { min-width: 0; overflow-x: auto; }
+.pace table { table-layout: auto; }
+.pace td { white-space: nowrap; }
 .pace summary { padding-bottom: 0; min-height: 34px; }
 @container (max-width: 460px) {
   .legend { gap: 12px; }

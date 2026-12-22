@@ -13,6 +13,9 @@ const emit = defineEmits<{ select: [name: string] }>()
 const state = computed(() => distribution(props.items))
 const active = ref<string | null>()
 const expanded = ref(false)
+const legend = useTemplateRef<HTMLElement>('legend')
+const more = useTemplateRef<HTMLButtonElement>('more')
+const toggle = useTemplateRef<HTMLButtonElement>('toggle')
 const show = computed(() => {
   if (expanded.value) return props.items
   if (!state.value.rest.length) return props.items.slice(0, 6)
@@ -36,8 +39,16 @@ function share(item: ShareItem) {
   const percent = Number((item.amount * 1000n + state.value.positive / 2n) / state.value.positive) / 10
   return percent ? percent + '%' : '<0.1%'
 }
+async function expand(showAll: boolean) {
+  const count = show.value.length
+  expanded.value = showAll
+  active.value = undefined
+  await nextTick()
+  if (!showAll) (more.value ?? toggle.value)?.focus()
+  else (legend.value?.querySelectorAll('button')[count] ?? toggle.value)?.focus()
+}
 function choose(key: string | null) {
-  if (key === null) expanded.value = true
+  if (key === null) void expand(true)
   else if (props.interactive) emit('select', key)
 }
 watch(() => props.items, () => {
@@ -66,7 +77,7 @@ watch(() => props.items, () => {
           <strong :class="{ long: focusAmount.length > 11 }">{{ focusAmount }}</strong>
         </div>
       </div>
-      <div class="legend" @mouseleave="active = undefined" @focusout="active = undefined">
+      <div ref="legend" class="legend" @mouseleave="active = undefined" @focusout="active = undefined">
         <div
           v-for="item in show" :key="item.name" class="legend-row"
           :class="{ active: item.name === active }" @mouseenter="highlight(item.name)" @focusin="highlight(item.name)"
@@ -82,7 +93,9 @@ watch(() => props.items, () => {
         </div>
         <div v-if="!expanded && state.remainder" class="legend-row" @mouseenter="active = null" @focusin="active = null">
           <i :style="{ backgroundColor: chartColors.at(-1) }" aria-hidden="true" />
-          <button type="button" class="link" :aria-expanded="false" :aria-label="'Show all ' + items.length" @click="expanded = true">Other ({{ state.rest.length }})</button>
+          <button ref="more" type="button" class="link" :aria-expanded="false" @click="expand(true)">
+            Other ({{ state.rest.length }})<span class="sr-only"> · Show all {{ items.length }}</span>
+          </button>
           <small>{{ share({ name: 'Other', amount: state.remainder }) }}</small>
           <strong>{{ amount(state.remainder) }}</strong>
         </div>
@@ -91,7 +104,7 @@ watch(() => props.items, () => {
     <small v-if="state.net !== state.positive && state.positive">
       Shares use positive totals of {{ amount(state.positive) }}. Negative amounts reduce the total by {{ amount(state.positive - state.net) }}.
     </small>
-    <button v-if="items.length > 6 && (expanded || !state.remainder)" type="button" class="link expand" :aria-expanded="expanded" @click="expanded = !expanded">
+    <button v-if="items.length > 6 && (expanded || !state.remainder)" ref="toggle" type="button" class="link expand" :aria-expanded="expanded" @click="expand(!expanded)">
       {{ expanded ? 'Show less' : 'Show all ' + items.length }}
     </button>
   </section>

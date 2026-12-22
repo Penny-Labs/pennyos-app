@@ -29,6 +29,7 @@ const narrow = ref(false)
 const showTable = ref(false)
 let root: am5.Root | undefined
 let resize: ResizeObserver | undefined
+let resizeFrame = 0
 
 const layout = computed(() => {
   const outgoing = new Set<string>()
@@ -110,13 +111,17 @@ function draw() {
 onMounted(() => {
   narrow.value = host.value!.clientWidth < 680
   draw()
-  resize = new ResizeObserver(([entry]) => {
-    if (entry) narrow.value = entry.contentRect.width < 680
+  // Compact routing can change the chart height. Apply it on the next
+  // frame so the resize notification never resizes its own target.
+  resize = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(() => { narrow.value = host.value!.clientWidth < 680 })
   })
   resize.observe(host.value!)
 })
-watch([drawing, () => props.currency], draw, { flush: 'post' })
+watch([drawing, narrow, () => props.currency], draw, { flush: 'post' })
 onBeforeUnmount(() => {
+  cancelAnimationFrame(resizeFrame)
   resize?.disconnect()
   root?.dispose()
 })
