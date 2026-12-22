@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import { enroll } from './enrollment'
 import { finance } from './finance'
+import type { Transaction } from '../app/utils/activity'
 
 function restore() {
   const container = process.env.PENNYOS_PAIRED_POSTGRES
@@ -34,9 +35,39 @@ test('restore to a second database and sign in with the original authenticator a
   const proposed = await send<typeof item>(sources, { label: 'Statement', reference: 'review' })
   const candidate = proposed.sources.find(source => !source.verified)!
   await rows(item, 'entry,2026-04-25,Purchase,-30,USD,expense,Books,,')
-  await send('finance/accounts/' + item.id + '/imports/uploads', {
+  const listPath = 'finance/accounts/' + item.id + '/transactions'
+  const activity = await page.request.get(root + '/' + listPath, { headers: { 'X-PennyOS': '1' } })
+  const [purchase] = await activity.json() as Transaction[]
+  const entry = 'finance/transactions/' + purchase!.id
+  const details = { notes: 'Local receipt', tags: ['Work'], reviewed: true }
+  const { reviewKey } = await send<Transaction>(entry + '/details', { revision: 1, detailVersion: 0, details }, '', 'PUT')
+  const parts = [{ category: 'Books', amount: '20.00' }, { category: 'Supplies', amount: '10.00' }]
+  await send(entry + '/splits', { reviewKey, parts }, '', 'PUT')
+  const plan = {
+    categories: [{ name: 'Books', parent: '' }], tags: ['Work'], budgets: [{
+      id: 'reading', name: 'Reading', currency: 'USD', periods: [{
+        from: '2026-04-01', through: '2026-04-30', closed: false, target: '50.00', earnings: '100.00',
+        allocations: [{ category: 'Books', amount: '30.00' }],
+      }],
+    }],
+  }
+  await send('finance/planning', { version: 0, ...plan }, '', 'PUT')
+  const credit = { scores: [{ date: '2026-04-20', score: 700, source: 'Example', model: 'A' }], reviewOn: '2026-07-20', dropThreshold: 10 }
+  await send('finance/credit', { version: 0, ...credit }, '', 'PUT')
+  const schedule = {
+    thresholds: { minimumCash: '500.00' }, goals: [], items: [{
+      name: 'Reading club', id: 'club', accountId: item.id, amount: '10.00', kind: 'subscription', frequency: 'monthly',
+      currency: 'USD', status: 'active', start: '2026-04-01', reminder: 3,
+    }],
+  }
+  await send('finance/schedule', { version: 0, ...schedule }, '', 'PUT')
+  const { uploadId } = await send<{ uploadId: string }>('finance/accounts/' + item.id + '/imports/uploads', {
     sourceId: item.sources[0]!.id, content: 'Date,Name,Amount\n2026-04-01,Draft,1', part: 0, final: true,
   })
+  const mappings = 'finance/accounts/' + item.id + '/imports/mappings'
+  const sourceId = item.sources[0]!.id
+  const mapping = { date: 1, description: 2, amount: 3 }
+  await send(mappings, { version: 0, action: 'save', name: 'Everyday', statement: { sourceId, uploadId, mapping } }, 'sourceId=' + sourceId)
   const connection = await send<{ id: string }>('connections', { label: 'Encrypted fixture' })
   const restored = 'http://127.0.0.1:43132'
   const workspace = restored + root.slice('/api'.length)
@@ -62,8 +93,21 @@ test('restore to a second database and sign in with the original authenticator a
   }])
   const result = await request.get(workspace + '/finance/overview?through=2026-04-30')
   expect(await result.json()).toMatchObject({
-    netWorth: { value: '900.50' }, flow: { spending: '30.00' },
+    netWorth: { value: '900.50' }, flow: { spending: '30.00', unreviewed: 0 },
+    recent: [{ details, split: { parts } }],
     composition: [{ account: { id: item.id, owner: 'joint' } }],
+  })
+  async function read(path: string) {
+    const response = await request.get(workspace + '/' + path)
+    expect(response.status(), path).toBe(200)
+    return response.json()
+  }
+  for (const [path, data] of Object.entries({ planning: plan, schedule, credit })) {
+    expect(await read('finance/' + path)).toMatchObject({ version: 1, ...data })
+  }
+  expect(await read(mappings + '?sourceId=' + sourceId)).toMatchObject({ version: 1, items: [{ name: 'Everyday', mapping }] })
+  expect(await read('finance/budget-history?from=2026-04-01&through=2026-04-30')).toMatchObject({
+    spending: '30.00', categories: parts,
   })
   const combined = await request.get(workspace + '/finance/overview?through=2026-04-30&views=personal,household,' + business.id)
   expect(await combined.json()).toMatchObject({ netWorth: { value: '1000.50', expected: 2 }, flow: { spending: '30.00' } })
