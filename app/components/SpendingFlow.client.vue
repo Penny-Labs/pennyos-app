@@ -5,7 +5,16 @@ import * as flow from '@amcharts/amcharts5/flow'
 const props = defineProps<{ links: ReturnType<typeof flowLinks>, currency: string }>()
 const host = ref<HTMLDivElement>()
 const zoom = ref(1)
+const viewport = useTemplateRef<HTMLDivElement>('viewport')
+const zoomIn = useTemplateRef<HTMLButtonElement>('zoomIn')
 let root: am5.Root | undefined
+
+async function resetZoom() {
+  zoom.value = 1
+  await nextTick()
+  viewport.value?.scrollTo({ left: 0, top: 0 })
+  zoomIn.value?.focus()
+}
 
 function draw() {
   root?.dispose()
@@ -41,10 +50,11 @@ onBeforeUnmount(() => root?.dispose())
       <div class="actions">
         <button type="button" class="secondary" aria-label="Zoom out" :disabled="zoom <= 1" @click="zoom -= 0.25">−</button>
         <span>{{ zoom * 100 }}%</span>
-        <button type="button" class="secondary" aria-label="Zoom in" :disabled="zoom >= 2" @click="zoom += 0.25">+</button>
+        <button ref="zoomIn" type="button" class="secondary" aria-label="Zoom in" :disabled="zoom >= 2" @click="zoom += 0.25">+</button>
+        <button v-if="zoom > 1" type="button" class="link" @click="resetZoom">Reset zoom</button>
       </div>
     </div>
-    <div class="flow-area" role="group" tabindex="0" aria-label="Spending flow diagram">
+    <div ref="viewport" class="flow-area" role="group" tabindex="0" aria-label="Spending flow diagram">
       <div ref="host" aria-hidden="true" :style="{ width: zoom * 100 + '%', height: Math.max(250, links.length * 37) * zoom + 'px' }" />
     </div>
     <details>
