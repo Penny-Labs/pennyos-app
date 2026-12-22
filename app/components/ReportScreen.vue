@@ -7,6 +7,7 @@ const book = useBook()
 const query = useRoute().query
 const data = shallowRef<ActivityReport | Overview>()
 const refreshing = ref(false)
+const version = ref(0)
 const error = ref('')
 const saved = ref('')
 const filters: Record<string, string> = {}
@@ -25,6 +26,7 @@ async function load() {
       return
     }
     data.value = result
+    version.value++
   }
   catch (e) {
     error.value = messageFor(e)
@@ -49,11 +51,11 @@ onMounted(load)
   <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
   <div v-if="data && !error" v-show="!refreshing" class="stack">
-    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" />
+    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load" />
     <template v-if="'totals' in data">
       <TransactionsScreen v-if="page === 'transactions'" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
       <ActivityScreen v-else :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
     </template>
-    <OverviewScreen v-else :report="data" :page="page" />
+    <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="saved = $event || 'Classification saved.'; load()" />
   </div>
 </template>

@@ -24,7 +24,10 @@ watch([search, kind, order], () => { offset.value = 0 })
   <section class="panel stack" aria-labelledby="balances">
     <div class="row">
       <h2 id="balances">Account balances</h2>
-      <WorkspaceLink v-if="compact && matches.length" :to="link('net-worth')">Breakdown ({{ matches.length }})</WorkspaceLink>
+      <div v-if="compact && matches.length" class="actions">
+        <WorkspaceLink :to="link('net-worth')">Breakdown ({{ matches.length }})</WorkspaceLink>
+        <WorkspaceLink :to="link('accounts')">Manage</WorkspaceLink>
+      </div>
     </div>
     <div v-if="!compact && accounts.length" class="toolbar">
       <label>Find an account<input v-model="search" type="search"></label>

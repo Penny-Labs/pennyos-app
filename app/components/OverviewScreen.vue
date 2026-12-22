@@ -2,6 +2,9 @@
 import type { Overview } from '~/utils/reports'
 
 const props = defineProps<{ report: Overview, page: string }>()
+defineEmits<{ saved: [message?: string] }>()
+const spending = computed(() => props.report.categories.filter(item => item.treatment === 'spending')
+  .map(item => ({ name: item.category, amount: cents(item.amount) })).sort((a, b) => Number(b.amount - a.amount)))
 const book = useBook()
 const { netWorth, assets, deductions, portfolio, composition } = props.report
 const isPortfolio = props.page === 'portfolio'
@@ -69,7 +72,14 @@ const coverage = computed(() => {
       <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })" />
     </div>
     <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
-    <NetWorthBreakdown v-else :composition="composition" />
+    <template v-else>
+      <NetWorthBreakdown :composition="composition" />
+      <BalanceGroups :composition="composition" />
+    </template>
+    <div v-if="page === 'overview' && report.recent.length" :class="{ 'columns panels': spending.length }">
+      <RecentTransactions :records="report.recent" :period="report.period" @saved="$emit('saved', $event)" />
+      <AmountBars v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })" />
+    </div>
     <SnapshotHistory v-if="value.expected" :report="report" :portfolio="isPortfolio" />
   </template>
 </template>

@@ -78,5 +78,5 @@ onMounted(load)
   <PlanningScreen v-else-if="page === 'budgets' || page === 'categories'" :page="page" />
   <ReportScreen v-else-if="page !== 'accounts' && page !== 'imports'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />
-  <AccountList v-else />
+  <AccountsScreen v-else />
 </template>

@@ -3,6 +3,7 @@ import Button from 'primevue/button'
 import type { ReportPeriod } from '~/utils/reports'
 
 const props = defineProps<{ period: ReportPeriod, page: string }>()
+defineEmits<{ refresh: [] }>()
 const book = useBook()
 const dialog = ref<HTMLDialogElement>()
 const start = ref('')
@@ -50,7 +51,10 @@ function lastMonth() {
 <template>
   <div class="row scope">
     <p>{{ period.from === '0001-01-01' ? 'All dates through' : period.from + ' –' }} {{ period.through }} UTC <span class="muted"> · {{ summary }} · {{ period.currency }}</span></p>
-    <Button class="secondary" aria-haspopup="dialog" label="Dates and accounts" @click="open" />
+    <div class="actions">
+      <Button class="link" label="Refresh" @click="$emit('refresh')" />
+      <Button class="secondary" aria-haspopup="dialog" label="Dates and accounts" @click="open" />
+    </div>
     <dialog ref="dialog" aria-labelledby="scope-title">
       <form class="form" @submit.prevent="apply">
         <h2 id="scope-title">Dates and accounts</h2>
