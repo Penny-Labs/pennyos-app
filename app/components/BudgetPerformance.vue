@@ -4,7 +4,8 @@ import type { ActivityReport, FlowRecord } from '~/utils/reports'
 import type { Schedule } from '~/utils/schedule'
 
 const props = defineProps<{ period: BudgetPeriod, categories: Category[], report: ActivityReport, schedule?: Schedule }>()
-const results = computed(() => budgetResults(props.categories, props.period, props.report.records))
+const portions = computed(() => allocatedRows(props.report.records))
+const results = computed(() => budgetResults(props.categories, props.period, portions.value))
 const totals = computed(() => props.report.totals)
 const money = (amount: bigint) => cash(fromCents(amount), props.report.period.currency)
 const target = computed(() => cents(props.period.target))
@@ -16,7 +17,7 @@ const bills = computed(() => {
   const all = p.accountIds.length === book.accounts.value.length
   const eligible = props.schedule.items.filter(i => i.currency === p.currency
     && (i.accountId ? p.accountIds.includes(i.accountId) && book.byId.value.get(i.accountId)?.included : all))
-  return billBudget(props.report.records, eligible, props.period.from, props.period.through, target.value)
+  return billBudget(portions.value, eligible, props.period.from, props.period.through, target.value)
 })
 const spending = computed(() => {
   const parents = new Map(props.categories.map(c => [c.name, c.parent]))
@@ -26,7 +27,7 @@ const spending = computed(() => {
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(record)
   }
-  for (const row of props.report.records) {
+  for (const row of portions.value) {
     if (row.treatment !== 'spending') continue
     const category = row.entry.category
     const parent = parents.get(category) || category

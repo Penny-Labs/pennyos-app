@@ -16,7 +16,7 @@ const table = useTemplateRef('table')
 const categoryMax = computed(() => categories.value.reduce((max, item) => Math.max(max, Math.abs(Number(item.amount))), 0) || 1)
 const investmentTypes = computed(() => new Set(records.value.filter(r => ['investment', 'distribution', 'proceeds'].includes(r.treatment)).map(r => r.treatment)))
 const hasInvestments = computed(() => investmentTypes.value.size > 0)
-const missingCategories = computed(() => records.value.filter(r => !r.entry.category).length)
+const missingCategories = computed(() => records.value.filter(r => !r.split && !r.entry.category).length)
 function show(group: string, category?: string, ids?: string[]) {
   table.value?.show(group, category, ids)
 }

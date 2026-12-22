@@ -19,6 +19,7 @@ const page = ref(1)
 const size = ref(25)
 const rows = computed(() => selected.slice((page.value - 1) * size.value, page.value * size.value))
 const accounts = [...new Set(selected.map(row => row.accountId))]
+const split = selected.some(row => row.split)
 const basis = selected.some(row => row.entry.basis !== null)
 const unclassified = computed(() => kind.value === 'unclassified'
   || (!kind.value && selected.some(row => row.entry.kind === 'unclassified')))
@@ -69,7 +70,7 @@ async function submit() {
 
 <template>
   <EditDialog
-:title="'Edit ' + countLabel(selected.length, 'transaction')" :busy="busy" :error="error"
+    :title="'Edit ' + countLabel(selected.length, 'transaction')" :busy="busy" :error="error"
     :disabled="disabled" :submit="'Update ' + countLabel(selected.length, 'transaction')" @cancel="close" @confirm="submit">
     <div>
       <p>{{ countLabel(accounts.length, 'account') }} · Only the fields you change will be updated.</p>
@@ -79,23 +80,26 @@ async function submit() {
         <div class="selected-rows">
           <div v-for="row in rows" :key="row.id">
             {{ row.entry.description }} · {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}
-            <small>{{ row.entry.date }} · {{ book.byId.value.get(row.accountId)?.name }} · {{ row.entry.category || 'Uncategorized' }}</small>
+            <small>{{ row.entry.date }} · {{ book.byId.value.get(row.accountId)?.name }} · {{ categoryLabel(row) }}</small>
           </div>
         </div>
         <PageControls v-if="selected.length > 25" v-model:page="page" v-model:size="size" name="Selection" :total="selected.length" />
       </details>
     </div>
     <fieldset :disabled="busy || stale" class="form">
-      <label v-if="!basis">Classification
-        <select v-model="kind">
-          <option value="">Keep current types</option>
-          <option v-for="(label, key) in actions" :key="key" :value="key">{{ label }}</option>
-        </select>
-      </label>
-      <small v-else>To change classification, deselect sales with a cost basis.</small>
-      <CategoryInput v-if="!clearCategory" v-model="category" :account-id="accounts[0]!" />
-      <label class="check"><input v-model="clearCategory" type="checkbox"> Clear categories</label>
-      <small v-if="!clearCategory && category && unclassified">Unclassified transactions stay outside income and spending until you choose a classification.</small>
+      <small v-if="split">Your selection contains a split. Edit its parts separately or deselect it to change types and categories.</small>
+      <template v-else>
+        <label v-if="!basis">Classification
+          <select v-model="kind">
+            <option value="">Keep current types</option>
+            <option v-for="(label, key) in actions" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </label>
+        <small v-else>To change classification, deselect sales with a cost basis.</small>
+        <CategoryInput v-if="!clearCategory" v-model="category" :account-id="accounts[0]!" />
+        <label class="check"><input v-model="clearCategory" type="checkbox"> Clear categories</label>
+        <small v-if="!clearCategory && category && unclassified">Unclassified transactions stay outside income and spending until you choose a classification.</small>
+      </template>
       <label>Tag changes
         <select v-model="tagAction">
           <option value="">Keep current tags</option>

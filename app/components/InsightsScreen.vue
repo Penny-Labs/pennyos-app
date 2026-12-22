@@ -20,7 +20,15 @@ const monthly = Date.parse(through) - Date.parse(from) >= 62 * 86400000
 const budget = computed(() => plan.value?.budgets.find(b => b.id === query.budget && b.currency === currency))
 const period = computed(() => budget.value?.periods.find(p => p.from === from && (p.through === through || p.through > today && through === today)))
 const available = computed(() => plan.value?.budgets.filter(b => b.periods.some(p => p.from <= today)) ?? [])
-const filtered = (rows: FlowRecord[]) => includeBills.value ? rows : rows.filter(r => !isBill(r, schedule.value?.items ?? []))
+function filtered(rows: FlowRecord[]) {
+  const parts = allocatedRows(rows)
+  return includeBills.value ? parts : parts.filter(r => !isBill(r, schedule.value?.items ?? []))
+}
+const recent = computed(() => {
+  if (includeBills.value) return props.report.records
+  const included = new Set(records.value.map(row => row.id))
+  return props.report.records.filter(row => included.has(row.id))
+})
 const records = computed(() => filtered(props.report.records))
 const totals = computed(() => flowSummary(records.value))
 const comparison = computed(() => comparisons(records.value, filtered(previous.value?.records ?? [])))
@@ -137,5 +145,5 @@ onMounted(load)
       <small v-if="end > through">Projection assumes the same daily spending rate for the rest of the period.</small>
     </AmountBars>
   </div>
-  <RecentTransactions v-if="records.length" :records="records" :period="report.period" @saved="$emit('saved', $event)" />
+  <RecentTransactions v-if="recent.length" :records="recent" :period="report.period" @saved="$emit('saved', $event)" />
 </template>

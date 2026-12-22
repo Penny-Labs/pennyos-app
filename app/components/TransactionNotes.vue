@@ -20,7 +20,7 @@ const conflict = ref(false)
 const error = ref('')
 
 function restore() {
-  Object.assign(draft.value, { description: source.description, amount: source.amount, date: source.date })
+  Object.assign(draft.value, { description: source.description, amount: props.transaction.split ? entry.amount : source.amount, date: source.date })
 }
 
 async function submit() {
@@ -33,6 +33,7 @@ async function submit() {
   for (const key of ['description', 'date', 'amount'] as const) {
     if (updates[key] === source[key]) updates[key] = undefined
   }
+  if (props.transaction.split) updates.amount = details.amount
   try {
     await book.request('transactions/' + id + '/details', { revision, detailVersion, details: updates }, 'PUT')
     emit('saved')
@@ -53,9 +54,10 @@ async function submit() {
     <label>Display name<input v-model.trim="draft.description" required maxlength="240"></label>
     <div class="fields">
       <label>Posted date<input v-model="draft.date" required type="date" :max="todayUTC()"></label>
-      <label>Amount ({{ entry.currency }})<input v-model.trim="draft.amount" required inputmode="decimal" pattern="-?[0-9]{1,16}([.][0-9]{1,2})?"></label>
+      <label>Amount ({{ entry.currency }})<input v-model.trim="draft.amount" :disabled="!!transaction.split" required inputmode="decimal" pattern="-?[0-9]{1,16}([.][0-9]{1,2})?"></label>
     </div>
-    <div v-if="draft.description !== source.description || draft.date !== source.date || draft.amount !== source.amount" class="notice">
+    <small v-if="transaction.split">Remove the split to change the amount.</small>
+    <div v-if="draft.description !== source.description || draft.date !== source.date || (!transaction.split && draft.amount !== source.amount)" class="notice">
       <small>Source · {{ source.description }} · {{ source.date }} · {{ cash(source.amount, entry.currency) }}</small>
       <Button type="button" class="link" label="Use source values" @click="restore" />
       <small>Changed fields override future statement updates. They can affect reports.</small>

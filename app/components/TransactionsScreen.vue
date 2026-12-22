@@ -13,7 +13,7 @@ function closeEntry() {
 }
 const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
-const categories = computed(() => [...new Set(records.value.map(r => r.entry.category))].sort())
+const categories = computed(() => [...new Set(records.value.flatMap(transactionCategories))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
 const defaults = { merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
 const filters = reactive({ ...defaults, merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
@@ -38,31 +38,38 @@ const matches = computed(() => {
   return records.value.filter((row) => {
     const entry = row.entry
     if (filters.merchant && entry.description !== filters.merchant) return false
-    if (filters.category !== null && filters.category !== entry.category) return false
+    if (filters.category !== null && !transactionCategories(row).includes(filters.category)) return false
     if (filters.kind && filters.kind !== entry.kind) return false
     if (filters.account && row.accountId !== filters.account) return false
-    if (filters.status === 'tax' ? !row.details.taxDeductible : filters.status && row.treatment !== filters.status) return false
+    if (filters.status === 'tax' && !row.details.taxDeductible) return false
+    if (filters.status === 'split' && !row.split) return false
+    if (filters.status === 'split-review' && !row.split?.needsReview) return false
+    if (filters.status && !['split', 'split-review', 'tax'].includes(filters.status)) {
+      if (row.split ? !matchingParts([row], filters.category, filters.status).length : row.treatment !== filters.status) return false
+    }
     if (filters.tag && !transactionTags(row).includes(filters.tag)) return false
     if (minimum.value !== null && magnitude(cents(entry.amount)) < minimum.value) return false
     if (maximum.value !== null && magnitude(cents(entry.amount)) > maximum.value) return false
     return matchesQuery(row, search)
   })
 })
+const portions = computed(() => matchingParts(matches.value, filters.category, filters.status))
 const sorted = computed(() => sortEntries(matches.value, order.value, ascending.value))
 const rows = computed(() => sorted.value.slice((page.value - 1) * size.value, page.value * size.value))
 const selection = computed(() => sorted.value.filter(row => selected.value.has(row.id)))
 const selectedOnPage = computed(() => rows.value.filter(item => selected.value.has(item.id)).length)
 const metrics = computed(() => {
-  const totals = flowSummary(matches.value)
+  const totals = flowSummary(portions.value)
   return [
     { label: 'Spent', value: cash(fromCents(totals.spending), props.report.period.currency) },
     { label: 'Income', value: cash(fromCents(totals.income), props.report.period.currency) },
     { label: 'Net flow', value: (totals.net > 0n ? '+' : '') + cash(fromCents(totals.net), props.report.period.currency) },
-    { label: 'Pending', value: String(totals.pending) },
+    { label: 'Pending', value: String(matches.value.filter(r => r.treatment === 'pending').length) },
   ]
 })
-const spending = computed(() => spendingBy(matches.value, r => r.entry.category))
-const statuses = computed(() => new Set(records.value.map(r => r.treatment)))
+const spending = computed(() => spendingBy(portions.value, r => r.entry.category))
+const splits = computed(() => records.value.filter(r => r.split))
+const statuses = computed(() => new Set(allocatedRows(records.value).map(r => r.treatment)))
 const monthly = computed(() => Date.parse(props.report.period.through) - Date.parse(props.report.period.from) >= 62 * 86400000)
 
 watch(filters, () => { page.value = 1; selected.value.clear() })
@@ -84,7 +91,7 @@ function toggleAll() {
 
 function download() {
   const exportRows = selected.value.size ? selection.value : sorted.value
-  downloadEntries(exportRows, accountName, props.report.period.through)
+  downloadEntries(matchingParts(exportRows, filters.category, filters.status), accountName, props.report.period.through)
 }
 
 function status(row: FlowRecord) {
@@ -117,6 +124,7 @@ function status(row: FlowRecord) {
         <label>Category
           <select v-model="filters.category">
             <option :value="null">All categories</option>
+            <option v-if="filters.category !== null && !categories.includes(filters.category)" :value="filters.category">{{ filters.category || 'Uncategorized' }}</option>
             <option v-for="c in categories" :key="c" :value="c">{{ c || 'Uncategorized' }}</option>
           </select>
         </label>
@@ -136,6 +144,8 @@ function status(row: FlowRecord) {
           <select v-model="filters.status" aria-label="Show only">
             <option value="">All transactions</option>
             <option value="tax">Tax deductible</option>
+            <option v-if="splits.length || filters.status === 'split'" value="split">Split transactions</option>
+            <option v-if="filters.status === 'split-review' || splits.some(row => row.split?.needsReview)" value="split-review">Split needs review</option>
             <option v-for="s in statuses" :key="s" :value="s">{{ treatments[s] }}</option>
           </select>
         </label>
@@ -152,6 +162,7 @@ function status(row: FlowRecord) {
       <p v-if="filters.merchant">Merchant · {{ filters.merchant }}</p>
       <p v-if="invalid" role="alert" class="error">Use positive limits with up to two decimal places. The minimum must be at most the maximum.</p>
       <small v-else>Totals include classified {{ report.period.currency }} activity matching these filters. Amount limits compare absolute values in the original currency.</small>
+      <small v-if="matches.some(r => r.split)">Rows show the full amount. Totals and CSV exports use the matching parts of each split.</small>
       <template v-if="matches.length">
         <div class="actions mobile-order">
           <label>Sort by
@@ -183,10 +194,10 @@ function status(row: FlowRecord) {
               <td>
                 <button class="link item-name" @click="active = row.id">{{ row.entry.description }}</button>
                 <small>{{ accountName(row.accountId) }}</small>
-                <small class="compact-info">{{ row.entry.date }} · {{ row.entry.category || 'Uncategorized' }}</small>
+                <small class="compact-info">{{ row.entry.date }} · {{ categoryLabel(row) }}</small>
                 <TransactionFlags :transaction="row" />
               </td>
-              <td class="category">{{ row.entry.category || 'Uncategorized' }}<small>{{ actions[row.entry.kind] }}</small></td>
+              <td class="category">{{ categoryLabel(row) }}<small>{{ actions[row.entry.kind] }}</small></td>
               <td class="amount">
                 <strong :class="{ positive: row.treatment === 'income' }">{{ cash(row.entry.amount, row.entry.currency) }}</strong>
                 <small v-if="row.entry.currency !== 'USD'">{{ row.entry.currency }}</small>
@@ -201,7 +212,7 @@ function status(row: FlowRecord) {
     </section>
     <div v-if="spending.length" class="columns panels">
       <AmountBars title="Spending by category" interactive :items="spending" :currency="report.period.currency" @select="filters.category = $event" />
-      <SpendingTrend :records="matches" :monthly="monthly" :currency="report.period.currency" />
+      <SpendingTrend :records="portions" :monthly="monthly" :currency="report.period.currency" />
     </div>
     <BatchEditor
 v-if="editing" :entries="selection" @close="editing = false"

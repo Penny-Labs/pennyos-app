@@ -35,7 +35,7 @@ function sort(key: LedgerOrder) {
         <tr v-for="item in latest" :key="item.id">
           <td>
             <button class="link description" @click="active = item.id">{{ item.entry.description }}</button>
-            <small>{{ book.byId.value.get(item.accountId)?.name }} · {{ item.entry.category || 'Uncategorized' }}</small>
+            <small>{{ book.byId.value.get(item.accountId)?.name }} · {{ categoryLabel(item) }}</small>
             <small class="compact-date">{{ item.entry.date }}</small>
           </td>
           <td class="date">{{ item.entry.date }}</td>

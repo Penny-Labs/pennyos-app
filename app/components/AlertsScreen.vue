@@ -75,7 +75,7 @@ const alerts = computed(() => {
       for (const r of reports.value.current.records) {
         if (r.treatment !== 'spending' || r.entry.kind !== 'expense' || cents(r.contribution!) < limit) continue
         list.push({
-          text: r.entry.description + ' · ' + cash(r.entry.amount) + ' on ' + r.entry.date, action: 'View expense',
+          text: r.entry.description + ' · ' + cash(r.split ? r.contribution : r.entry.amount) + ' on ' + r.entry.date, action: 'View expense',
           to: book.link('transactions', { accounts: r.accountId, from: r.entry.date, through: r.entry.date, entry: r.id }),
         })
       }

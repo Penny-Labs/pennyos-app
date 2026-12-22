@@ -39,11 +39,13 @@ defineExpose({
           <small v-if="previewClass(row).reference">Reference {{ previewClass(row).reference }}</small>
           <small v-if="row.manualTags">Personal tags kept</small>
           <small v-else-if="row.rule?.tags?.length">Tags at preview · {{ row.rule.tags.join(', ') }}</small>
-          <small v-if="row.preserved">Correction kept</small>
+          <small v-if="row.split?.needsReview" class="error">{{ preview ? 'Amount or type changed. Review the split after applying.' : 'This import changed a split. Check the current transaction.' }}</small>
+          <small v-else-if="row.split">Split kept · {{ row.split.parts.map(p => p.category).join(' · ') }}</small>
+          <small v-else-if="row.preserved">Correction kept</small>
           <small v-else-if="preview && row.correction">Your edit</small>
           <small v-else-if="preview && row.rule">Rule · {{ ruleNames(row.rule) }}</small>
           <Button
-            v-if="preview && !row.preserved && row.action !== 'duplicate'"
+            v-if="preview && !row.split && !row.preserved && row.action !== 'duplicate'"
             class="link" :disabled="busy"
             :label="!previewClass(row).category || previewClass(row).kind === 'unclassified' ? 'Categorize' : 'Edit category'"
             @click="$emit('edit', index)"

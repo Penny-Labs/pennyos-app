@@ -8,7 +8,7 @@ const book = useBook()
 const dialog = ref<HTMLDialogElement>()
 const transaction = ref<Transaction>()
 const correction = ref<Classification>()
-const editing = ref(false)
+const view = ref<'classify' | 'details' | 'split'>('classify')
 const changed = ref(false)
 const basisConflict = computed(() => !!transaction.value?.entry.basis && correction.value?.kind !== 'sale')
 const loading = ref(false)
@@ -39,7 +39,7 @@ async function load() {
     const { kind, category, reference } = transaction.value.entry
     correction.value = { kind, category, reference }
     changed.value = false
-    editing.value = false
+    view.value = 'classify'
     ruleMessage.value = ''
   }
   catch (e) {
@@ -79,7 +79,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="transaction-title" @close="$emit('close')" @cancel="saving && $event.preventDefault()">
+  <dialog ref="dialog" :class="{ allocating: view === 'split' }" aria-labelledby="transaction-title" @close="$emit('close')" @cancel="saving && $event.preventDefault()">
     <div class="stack">
       <h2 id="transaction-title">Transaction details</h2>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
@@ -90,15 +90,36 @@ onMounted(() => {
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" />
-        <div class="actions switch-view" aria-label="Transaction options">
-          <button type="button" class="secondary" :disabled="busy" :aria-pressed="!editing" @click="editing = false">Classification</button>
-          <button type="button" class="secondary" :disabled="busy" :aria-pressed="editing" @click="editing = true">Edit details</button>
+        <p v-if="transaction.split?.needsReview" class="notice">The amount or type changed. Update or remove this split to include the transaction in reports.</p>
+        <div class="actions switch-view" role="group" aria-label="Transaction options">
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'classify'" @click="view = 'classify'">{{ transaction.split ? 'Breakdown' : 'Classification' }}</button>
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'details'" @click="view = 'details'">Edit details</button>
+          <button v-if="transaction.split || canSplit(transaction)" type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'split'" @click="view = 'split'">{{ transaction.split ? 'Edit split' : 'Split transaction' }}</button>
         </div>
+        <SplitEditor
+          v-if="view === 'split'" :transaction="transaction"
+          @busy="saving = $event" @saved="emit('saved', $event); dialog?.close()"
+          @reload="load" @cancel="view = 'classify'"
+        />
         <TransactionNotes
-          v-if="editing" :transaction="transaction"
+          v-else-if="view === 'details'" :transaction="transaction"
           @busy="saving = $event" @saved="emit('saved', 'Details saved.'); dialog?.close()"
           @reload="load"
         />
+        <div v-else-if="transaction.split" class="stack">
+          <TransactionFlags :transaction="transaction" />
+          <p v-if="transaction.details.notes" class="notice">{{ transaction.details.notes }}</p>
+          <div v-for="(part, index) in transaction.split.parts" :key="index" class="entry">
+            <div class="row">
+              <strong>{{ part.category }}</strong>
+              <span>{{ cash(part.amount, transaction.entry.currency) }}</span>
+            </div>
+            <small v-if="part.ignored">Ignored in reports</small>
+            <small v-if="part.notes">{{ part.notes }}</small>
+          </div>
+          <small>To change the transaction type or amount, remove the split first.</small>
+          <WorkspaceLink v-if="transaction.recurringMatch && !busy" :to="book.link('recurring', { fromEntry: transaction.id, tab: 'all' })">Track as recurring</WorkspaceLink>
+        </div>
         <form v-else class="form" @submit.prevent="save()">
           <TransactionFlags :transaction="transaction" />
           <p v-if="transaction.details.notes" class="notice">{{ transaction.details.notes }}</p>
@@ -111,6 +132,7 @@ onMounted(() => {
             <Button type="button" class="secondary" label="Use sale and keep category" @click="correction.kind = 'sale'" />
           </div>
           <ClassificationFields v-else v-model="correction" :account-id="transaction.accountId" :sale-only="!!transaction.entry.basis" />
+          <small v-if="correction.kind === 'unclassified'">To split this amount across categories, first save it as an expense, refund or income.</small>
           <p class="muted">Your correction stays in place when the source updates.</p>
           <p v-if="ruleMessage" role="status" class="notice">{{ ruleMessage }}</p>
           <Button v-if="!basisConflict" label="Save correction" type="submit" :disabled="busy || changed" />
@@ -127,8 +149,8 @@ onMounted(() => {
           :entry="{ ...transaction.entry, ...correction }" :manual="!transaction.importId"
           @close="creatingRule = false" @saved="ruleSaved"
         />
-        <h3>Original values</h3>
-        <div v-for="item in transaction.history" :key="item.revision" class="entry">
+        <h3 v-if="view !== 'split'">Original values</h3>
+        <div v-for="item in view === 'split' ? [] : transaction.history" :key="item.revision" class="entry">
           <p>Revision {{ item.revision }} · {{ item.importId ? 'CSV' : 'Manual entry' }}</p>
           <small>{{ new Date(item.observedAt).toLocaleString() }} · {{ item.original.externalId || 'Generated ID' }}</small>
           <p>{{ originalValues(item.original) }}</p>
@@ -141,3 +163,7 @@ onMounted(() => {
     </div>
   </dialog>
 </template>
+
+<style scoped>
+.penny dialog.allocating { width: min(710px, 100% - 32px); }
+</style>

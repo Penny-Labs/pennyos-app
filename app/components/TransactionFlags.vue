@@ -3,7 +3,9 @@ import type { Transaction } from '~/utils/activity'
 const props = defineProps<{ transaction: Transaction }>()
 const flags = computed(() => {
   const d = props.transaction.details
-  return [d.ignored && 'Ignored', d.pending && 'Pending', d.taxDeductible && 'Tax deductible',
+  const split = props.transaction.split
+  const allocation = split?.needsReview ? 'Split needs review' : split && 'Split · ' + countLabel(split.parts.length, 'part')
+  return [allocation, d.ignored && 'Ignored', d.pending && 'Pending', d.taxDeductible && 'Tax deductible',
     d.channel, ...transactionTags(props.transaction)].filter(Boolean).join(' · ')
 })
 </script>

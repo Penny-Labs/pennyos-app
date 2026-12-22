@@ -19,7 +19,7 @@ const availableGroups = computed(() => {
   const keys = new Set(['all', group.value])
   for (const item of props.records) {
     keys.add(item.treatment)
-    if (!item.entry.category) keys.add('uncategorized')
+    if (!item.split && !item.entry.category) keys.add('uncategorized')
     if (item.match === 'unmatched' || item.match === 'ambiguous') keys.add('unmatched')
     if (['card_payment', 'loan_payment'].includes(item.entry.kind)) keys.add('payments')
     if (item.treatment === 'income' || item.treatment === 'spending') keys.add('net')
@@ -45,13 +45,13 @@ const matches = computed(() => {
   return props.records.filter((item) => {
     if (bucket.value && !item.entry.date.startsWith(bucket.value)) return false
     if (paymentIds.value && !paymentIds.value.includes(item.id)) return false
-    if (category.value !== undefined && item.entry.category !== category.value) return false
-    if (term && ![item.entry.description, item.entry.category, item.entry.reference, account(item.accountId).name]
+    if (category.value !== undefined && !transactionCategories(item).includes(category.value)) return false
+    if (term && ![item.entry.description, categoryLabel(item), item.entry.reference, account(item.accountId).name]
       .some(value => value.toLowerCase().includes(term))) return false
     switch (group.value) {
       case 'all': return true
-      case 'recorded': return !['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(item.treatment)
-      case 'uncategorized': return !item.entry.category
+      case 'recorded': return !item.split?.needsReview && !['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(item.treatment)
+      case 'uncategorized': return !item.split && !item.entry.category
       case 'net': return item.treatment === 'income' || item.treatment === 'spending'
       case 'payments': return ['card_payment', 'loan_payment'].includes(item.entry.kind)
       case 'unmatched': return item.match === 'unmatched' || item.match === 'ambiguous'
@@ -108,7 +108,7 @@ defineExpose({ show })
           <td>
             <Button class="link" :label="row.entry.description" @click="selected = row" />
             <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
-            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + ruleNames(row.rule) : '' }}</small>
+            <small>{{ actions[row.entry.kind] }} · {{ categoryLabel(row) }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + ruleNames(row.rule) : '' }}</small>
             <TransactionFlags :transaction="row" />
           </td>
           <td class="number">

@@ -75,7 +75,7 @@ onMounted(() => load())
           <tr v-for="item in entries.slice(0, limit)" :key="item.id">
             <td>
               <Button class="link" :label="item.entry.description" @click="selected = item.id" />
-              <small>{{ item.entry.date }} · {{ actions[item.entry.kind] }} · {{ item.entry.category || 'No category' }}</small>
+              <small>{{ item.entry.date }} · {{ actions[item.entry.kind] }} · {{ categoryLabel(item) }}</small>
               <TransactionFlags :transaction="item" />
             </td>
             <td class="number">

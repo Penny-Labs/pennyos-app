@@ -63,7 +63,7 @@ async function load(refresh = false) {
     book.accounts.value = accounts
     const banks = accounts.filter(a => a.kind === 'bank' && a.included && a.currency === 'USD')
     const known = banks.filter(a => a.balance !== null)
-    const regular = activity.records.filter(r => r.treatment === 'income' || r.treatment === 'spending')
+    const regular = allocatedRows(activity.records).filter(r => r.treatment === 'income' || r.treatment === 'spending')
     const seen = new Set(regular.map(r => r.entry.date.slice(0, 7))).size
     const divisor = BigInt(seen || 1)
     const fixed = regular.filter(r => isBill(r, schedule.items)).reduce((sum, row) => sum + cents(row.contribution!), 0n)
