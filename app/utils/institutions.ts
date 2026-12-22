@@ -1,5 +1,3 @@
-import { bankThumbnails } from '../assets/banks/thumbnails.ts'
-
 function key(name: string) {
   return name.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 }
@@ -49,12 +47,76 @@ const brands = [
   brand('USAA', 'usaa', 'USAA Federal Savings Bank'),
   brand('Venmo', 'venmo'),
   brand('Wise', 'wise', 'TransferWise'),
-  ...bankThumbnails.map(entry => brand(...entry)),
+  brand('Ally Bank', 'ally', 'Ally'),
+  brand('Amerant Bank', 'amerantbank'),
+  brand('Ameris Bank', 'amerisbank'),
+  brand('Axos Bank', 'axosbank', 'Axos'),
+  brand('Banco Popular', 'popular'),
+  brand('Bangor Savings Bank', 'bangor'),
+  brand('Bank of Hope', 'bankofhope'),
+  brand('Bar Harbor Bank & Trust', 'barharbor'),
+  brand('CFG Bank', 'cfg'),
+  brand('CIBC Bank USA', 'cibc', 'CIBC'),
+  brand('Camden National Bank', 'camdennational'),
+  brand('Cathay Bank', 'cathaybank'),
+  brand('Chime', 'chime'),
+  brand('Civic Federal Credit Union', 'civicfcu', 'Civic FCU'),
+  brand('ConnectOne Bank', 'connectonebank'),
+  brand('Customers Bank', 'customersbank'),
+  brand('Delta Community Credit Union', 'deltacommunitycu'),
+  brand('Dime Commercial Bank', 'dime'),
+  brand('East West Bank', 'eastwestbank'),
+  brand('Eastern Bank', 'easternbank'),
+  brand('Emigrant Bank', 'emigrant'),
+  brand('First Horizon Bank', 'firsthorizon', 'First Horizon'),
+  brand('Forbright Bank', 'forbrightbank'),
+  brand('Fulton Bank', 'fultonbank'),
+  brand('Goldman Sachs Bank', 'goldmansachs', 'Goldman Sachs', 'Goldman Sachs Bank USA'),
+  brand('Huntington Bank', 'huntington', 'The Huntington National Bank', 'Huntington National Bank'),
+  brand('KeyBank', 'keybank', 'KeyBank National Association'),
+  brand('Leader Bank', 'leaderbank'),
+  brand('Marcus by Goldman Sachs', 'marcus', 'Marcus'),
+  brand('Mid Penn Bank', 'midpennbank'),
+  brand('NBT Bank', 'nbtbank'),
+  brand('Northern Trust', 'northerntrust', 'The Northern Trust Company'),
+  brand('Northfield Bank', 'enorthfield'),
+  brand('Oriental Bank', 'orientalbank'),
+  brand('Orrstown Bank', 'orrstown'),
+  brand('PNC Bank', 'pnc', 'PNC', 'PNC Bank NA', 'PNC Bank National Association'),
+  brand('Park National Bank', 'parknationalbank'),
+  brand('Popular Bank', 'popularbank'),
+  brand('Provident Bank', 'provident'),
+  brand('Regions Bank', 'regions', 'Regions'),
+  brand('Rockland Trust', 'rocklandtrust'),
+  brand('Santander', 'santander', 'Santander Bank', 'Santander Bank NA'),
+  brand('Shore United Bank', 'shoreunitedbank'),
+  brand('SouthState Bank', 'southstatebank'),
+  brand('Southern First Bank', 'southernfirst'),
+  brand('State Street Bank', 'statestreet'),
+  brand('TD Bank', 'td', 'TD', 'TD Bank NA', 'TD Bank USA', 'Toronto Dominion Bank', 'TD Bank National Association'),
+  brand('Tompkins Community Bank', 'tompkinsbank'),
+  brand('TowneBank', 'townebank'),
+  brand('Truist', 'truist', 'Truist Bank'),
+  brand('UBS Bank USA', 'ubs', 'UBS'),
+  brand('UMB Bank', 'umb'),
+  brand('Valley Bank', 'valley', 'Valley National Bank'),
+  brand('WSFS Bank', 'wsfsbank', 'Wilmington Savings Fund Society'),
+  brand('Webster Bank', 'websterbank'),
+  brand('WesBanco Bank', 'wesbanco'),
 ]
 const byName = new Map(brands.flatMap(brand => brand.keys.map(k => [k, brand] as const)))
 
-export function institutionIcon(name: string) {
-  return byName.get(key(name))?.icon
+export function institutionKeys(names: string[]) {
+  return new Set(names.map(key))
+}
+
+export function institutionIcon(name: string, directory?: ReadonlySet<string>) {
+  const normalized = key(name)
+  const known = byName.get(normalized)
+  if (known) return known.icon
+  // Only complete public names can produce a directory ID. Never encode
+  // arbitrary manual input, a hostname or a search term in an icon URL.
+  if (directory?.has(normalized) && /^[a-z0-9]+$/.test(normalized)) return 'us-' + normalized
 }
 
 export function institutionInitials(name: string) {

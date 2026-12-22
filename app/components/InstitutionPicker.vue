@@ -8,9 +8,17 @@ const input = ref<HTMLInputElement>()
 const menu = ref<HTMLUListElement>()
 const open = ref(false)
 const active = ref(-1)
-const directory = shallowRef<string[]>([])
+const { directory, load } = useInstitutionDirectory()
+const showIcons = ref(false)
+// Avoid sending requests for every suggested site while the user types.
+watch([open, value], ([visible, text], _, onCleanup) => {
+  showIcons.value = false
+  if (!visible || text.trim().length < 2) return
+  const timer = setTimeout(() => { showIcons.value = true }, 250)
+  onCleanup(() => clearTimeout(timer))
+})
 const saved = computed(() => book.accounts.value.flatMap(a => a.institution ? [a.institution] : []))
-const index = computed(() => institutionIndex(saved.value, directory.value))
+const index = computed(() => institutionIndex(saved.value, directory.value?.names ?? []))
 const options = computed(() => {
   const matches = searchInstitutions(index.value, value.value)
   const typed = value.value.trim()
@@ -19,17 +27,10 @@ const options = computed(() => {
   return choices
 })
 
-async function show() {
+function show() {
   if (open.value) return
   open.value = true
-  if (directory.value.length) return
-  try {
-    const { default: names } = await import('~/assets/banks/us.txt?raw')
-    directory.value = names.trim().split('\n')
-  }
-  catch {
-    // Keep saved banks, common institutions and manual entry available offline.
-  }
+  load()
 }
 
 function reset() {
@@ -106,7 +107,7 @@ function navigate(event: KeyboardEvent) {
           role="option" :aria-selected="active === i" :class="{ manual: option.manual }"
           @mousedown.prevent @click="choose(option.name)"
         >
-          <BankIcon :name="option.name" />
+          <BankIcon :name="option.name" :defer-lookup="option.manual || !showIcons" />
           <span v-if="option.manual">Use “{{ option.name }}”</span>
           <span v-else>{{ option.name }}</span>
         </li>

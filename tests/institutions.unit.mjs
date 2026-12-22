@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { institutionIcon, institutionIndex, institutionInitials, searchInstitutions } from '../app/utils/institutions.ts'
+import { institutionIcon, institutionIndex, institutionInitials, institutionKeys, searchInstitutions } from '../app/utils/institutions.ts'
 
 const assets = new URL('../app/assets/banks/', import.meta.url)
 const directory = readFileSync(new URL('us.txt', assets), 'utf8').trim().split('\n')
@@ -36,18 +36,15 @@ test('directory search ranks matches, groups aliases and respects saved spelling
   assert.deepEqual(searchInstitutions(institutionIndex([], []), 'amex'), ['American Express'])
 })
 
-test('every bundled logo has one searchable institution and self-contained artwork', () => {
-  const files = readdirSync(assets).filter(file => /\.(svg|webp)$/.test(file))
-  const icons = institutionIndex([], []).map(entry => institutionIcon(entry.name)).sort()
-  assert.deepEqual(icons, files.map(file => file.split('.')[0]).sort())
-  for (const file of files) {
-    if (file.endsWith('.webp')) {
-      const header = readFileSync(new URL(file, assets)).toString('ascii', 8, 12)
-      assert.equal(header, 'WEBP')
-      continue
-    }
-    const svg = readFileSync(new URL(file, assets), 'utf8')
-    assert.match(svg, /<svg [^>]*viewBox=/)
-    assert.doesNotMatch(svg, /<script|<foreignObject|\bhref=|\bon\w+=|url\(\s*['"]?https?:/i)
-  }
+test('only public directory names have stable website IDs and bank artwork is absent', () => {
+  assert.deepEqual(readdirSync(assets), ['us.txt'])
+  const ids = institutionIndex([], []).map(entry => institutionIcon(entry.name))
+  assert.equal(ids.length, new Set(ids).size)
+  for (const id of ids) assert.match(id, /^[a-z0-9-]+$/)
+  const keys = institutionKeys(directory)
+  assert.equal(institutionIcon('Chase Bank', keys), 'chase')
+  assert.equal(institutionIcon('1st Bank of Sea Isle City', keys), 'us-1stbankofseaislecity')
+  assert.equal(institutionIcon('Chase County Credit Union', keys), undefined)
+  assert.equal(institutionIcon('https://bank.example', keys), undefined)
+  assert.equal(institutionIcon('My own lender', keys), undefined)
 })

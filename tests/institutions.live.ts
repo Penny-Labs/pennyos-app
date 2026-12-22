@@ -3,6 +3,14 @@ import { expect, test } from '@playwright/test'
 import { enroll } from './enrollment'
 import { checkWidths, finance } from './finance'
 
+// Keep CI independent of third-party websites. Exercise a successful
+// browser decode with a first-party test image, and a real failed load.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/finance/institutions/*/icon', route =>
+    route.fulfill({ path: 'public/favicon-32x32.png', contentType: 'image/png', headers: { 'cache-control': 'no-store' } }),
+  )
+})
+
 test('distinguish two Checking accounts by bank and edit the bank independently', async ({ page }) => {
   await enroll(page)
   const { path } = await finance(page)
@@ -24,7 +32,7 @@ test('distinguish two Checking accounts by bank and edit the bank independently'
       await checkWidths(page, 'bank-picker')
       await bank.fill('well')
       const wells = page.getByRole('option', { name: 'Wells Fargo', exact: true })
-      await expect(wells.locator('img')).toHaveAttribute('src', /^data:image\/svg\+xml/)
+      await expect(wells.locator('img')).toHaveAttribute('src', /^\/api\/v1\/workspaces\/[^/]+\/finance\/institutions\/wells-fargo\/icon$/)
       await expect(wells.locator('img')).toHaveJSProperty('complete', true)
       expect(await wells.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
       await wells.click()
@@ -87,11 +95,12 @@ test('search the local directory, keep manual names and recognize existing bank 
   const bank = page.getByRole('combobox', { name: /Bank or institution/ })
   await bank.fill('PNC')
   const pnc = page.getByRole('option', { name: 'PNC Bank', exact: true }).locator('img')
-  await expect(pnc).toHaveAttribute('src', /^data:image\/webp/)
-  await expect(pnc).toHaveJSProperty('naturalWidth', 96)
+  await expect(pnc).toHaveAttribute('src', /\/institutions\/pnc\/icon$/)
+  await expect(pnc).toHaveJSProperty('naturalWidth', 32)
   await bank.fill('sea isle')
   const local = page.getByRole('option', { name: '1st Bank of Sea Isle City', exact: true })
   await expect(local).toBeVisible()
+  await expect(local.locator('img')).toHaveAttribute('src', /\/institutions\/us-1stbankofseaislecity\/icon$/)
   await local.click()
   await expect(bank).toHaveValue('1st Bank of Sea Isle City')
   await expect(page.locator('.picker-control [data-initials="1B"]')).toBeVisible()
@@ -119,6 +128,34 @@ test('search the local directory, keep manual names and recognize existing bank 
   await expect(page.getByRole('option', { name: 'Use “torch”' })).toBeVisible()
   await expect(page.getByRole('option', { name: custom, exact: true })).toHaveCount(0)
   expect(otherOrigins).toEqual([])
+})
+
+test('missing icons show initials and a new selection can load a different icon', async ({ page }) => {
+  await enroll(page)
+  const { path } = await finance(page)
+  await page.route('**/finance/institutions/chase/icon', route => route.fulfill({ status: 404 }))
+  const calls: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/finance/institutions/')) calls.push(request.url())
+  })
+  await page.goto(path('accounts', '&record=new'))
+  const bank = page.getByLabel('Bank or institution')
+  await bank.fill('My private savings')
+  await bank.press('Escape')
+  const mark = page.locator('.picker-control .leading')
+  await expect(mark).toHaveAttribute('data-initials', 'MP')
+  expect(calls).toEqual([])
+  const missing = page.waitForResponse('**/finance/institutions/chase/icon')
+  await bank.fill('Chase')
+  await bank.press('Escape')
+  expect((await missing).status()).toBe(404)
+  await expect(mark).toHaveAttribute('data-initials', 'C')
+  await expect(mark.locator('img')).toHaveCount(0)
+  await bank.fill('Wells Fargo')
+  await bank.press('Escape')
+  await expect(mark.locator('img')).toBeVisible()
+  await expect(mark.locator('img')).toHaveAttribute('referrerpolicy', 'no-referrer')
+  expect(calls.every(url => url.endsWith('/chase/icon') || url.endsWith('/wells-fargo/icon'))).toBe(true)
 })
 
 test.describe('phone layout', () => {

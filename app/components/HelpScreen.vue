@@ -3,7 +3,7 @@ defineProps<{ workspaceId: string }>()
 const route = useRoute()
 const topics = [
   ['How do I start?', 'Add a bank account or card. Record a dated balance for net worth, then import transactions to see spending. Use Sample records to experiment separately.', 'accounts', 'Manage accounts'],
-  ['What if my bank is missing?', 'On Add account or Edit account, type its full name in Bank or institution. You can save the name as typed or pick a suggestion. PennyOS shows initials when it has no logo. Search stays local and never connects to the bank.', 'accounts', 'Open accounts'],
+  ['What if my bank is missing?', 'On Add account or Edit account, type its full name in Bank or institution. You can save the name as typed or pick a suggestion. Search stays local. PennyOS fetches icons from public bank sites without sending account details or saving images. If an icon is unavailable, you’ll see initials.', 'accounts', 'Open accounts'],
   ['How do I fix a statement?', 'Open a saved preview to review its errors or discard it. Applied statements stay in history. Open an individual transaction to edit its details or classification.', 'imports', 'Review statements'],
   ['Can I reuse my CSV setup?', 'After checking the sample, open Saved column mappings and give the mapping a name. For each new file, review the layout and sample and select the account in the file again.', 'imports', 'Open imports'],
   ['How do I finish checking a statement?', 'Open an applied file and choose Review imported transactions. Select Unreviewed to find entries that need attention. You can save a correction and mark it reviewed together.', 'imports', 'Choose an import'],

@@ -1,6 +1,6 @@
 import { Writable } from 'node:stream'
 
-// Forward only PennyOS JSON traffic. Never forward arbitrary browser cookies,
+// Forward only PennyOS JSON and raster bank icons. Never forward arbitrary browser cookies,
 // host headers, redirects, or an upstream error page to the other side.
 export default defineEventHandler(async (event) => {
   setResponseHeaders(event, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
@@ -23,7 +23,8 @@ export default defineEventHandler(async (event) => {
   if (method !== 'GET' && getRequestHeader(event, 'x-pennyos') !== '1')
     return fail(403, 'invalid_request_origin')
 
-  const headers = new Headers({ accept: 'application/json' })
+  const icon = method === 'GET' && /^\/api\/v1\/workspaces\/[a-f0-9-]+\/finance\/institutions\/[a-z0-9-]+\/icon$/.test(url.pathname)
+  const headers = new Headers({ accept: icon ? 'image/*' : 'application/json' })
   const session = getCookie(event, 'pennyos_session')
   if (session && /^[a-zA-Z0-9_-]+$/.test(session)) headers.set('cookie', 'pennyos_session=' + session)
   const requestOrigin = getRequestHeader(event, 'origin')
@@ -49,7 +50,7 @@ export default defineEventHandler(async (event) => {
   const activity = method === 'GET' && url.pathname.endsWith('/finance/activity')
   const connection = new AbortController()
   const disconnected = () => connection.abort()
-  if (statement || activity) event.node.res.once('close', disconnected)
+  if (statement || activity || icon) event.node.res.once('close', disconnected)
   const signal = statement ? connection.signal : AbortSignal.any([connection.signal, AbortSignal.timeout(30000)])
   try {
     const response = await fetch(target, { method, headers, body, redirect: 'error', signal })
@@ -57,7 +58,13 @@ export default defineEventHandler(async (event) => {
       if (cookie.startsWith('pennyos_session=')) appendResponseHeader(event, 'set-cookie', cookie)
     }
     if (response.status === 204) return sendNoContent(event)
-    if (response.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+    const type = response.headers.get('content-type')?.split(';')[0]
+    if (icon && response.status === 200 && response.body && type && ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/x-icon'].includes(type)) {
+      setResponseHeaders(event, { 'content-type': type, 'cross-origin-resource-policy': 'same-origin' })
+      await response.body.pipeTo(Writable.toWeb(event.node.res))
+      return
+    }
+    if (type !== 'application/json') {
       await response.body?.cancel()
       return fail(502, 'unavailable')
     }
@@ -81,6 +88,6 @@ export default defineEventHandler(async (event) => {
     return fail(503, 'unavailable')
   }
   finally {
-    if (statement || activity) event.node.res.off('close', disconnected)
+    if (statement || activity || icon) event.node.res.off('close', disconnected)
   }
 })

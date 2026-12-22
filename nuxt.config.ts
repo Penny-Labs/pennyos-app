@@ -18,13 +18,12 @@ export default defineNuxtConfig({
   },
   hooks: {
     'build:manifest'(manifest) {
-      // The workspace shares one URL with sign-in. Load chart and bank
-      // assets only when the corresponding control appears.
+      // Keep chart renderers and the bank directory off the sign-in page.
       const workspace = manifest['pages/index.vue']
       if (workspace?.dynamicImports) {
         workspace.dynamicImports = workspace.dynamicImports.filter(path =>
           path !== 'components/MoneyChart.client.vue' && path !== 'components/HoldingChart.client.vue'
-          && path !== 'components/BankArtwork.client.vue' && !path.includes('banks/us.txt'))
+          && !path.includes('banks/us.txt'))
       }
     },
   },
