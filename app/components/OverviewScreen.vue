@@ -70,7 +70,9 @@ const coverage = computed(() => {
         <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
         <WorkspaceLink :to="book.link('net-worth')">Review accounts</WorkspaceLink>
       </section>
-      <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })" />
+      <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })">
+        <BudgetSnapshot v-if="report.period.accountIds.length === book.accounts.value.length" :period="report.period" :spent="report.flow.spending" />
+      </FlowSummary>
     </div>
     <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
     <template v-else>

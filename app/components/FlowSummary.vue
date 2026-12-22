@@ -46,6 +46,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
       </div>
     </div>
     <small v-if="totals.records">Based on recorded activity. Transfers and investment sales stay separate.</small>
+    <slot />
   </section>
 </template>
 

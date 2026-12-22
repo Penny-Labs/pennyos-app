@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RecurringSeries, Schedule, SaveSchedule } from '~/utils/schedule'
 import type { LocalAlert } from '~/utils/alerts'
+import type { BudgetHistory } from '~/utils/budgetHistory'
 import type { ActivityReport } from '~/utils/reports'
 import type { CreditHistory } from '~/utils/credit'
 import type { FinancialPlan } from '~/utils/planning'
@@ -25,14 +26,14 @@ async function load() {
     ])
     credit.value = scores ? creditAlerts(scores, today) : []
     const budgets = []
-    const periods = new Map<string, ActivityReport>()
+    const periods = new Map<string, BudgetHistory>()
     for (const b of plan.budgets) {
       const p = b.periods.find(item => item.from <= today && item.through >= today && !item.closed)
       if (!p || !cents(p.target)) continue
       const key = b.currency + p.from
-      const activity = periods.get(key) ?? await book.request<ActivityReport>('activity', undefined, undefined, { from: p.from, currency: b.currency })
+      const activity = periods.get(key) ?? await book.request<BudgetHistory>('budget-history', undefined, undefined, { from: p.from, currency: b.currency })
       periods.set(key, activity)
-      budgets.push({ name: b.name, used: ratio(cents(activity.totals.spending), cents(p.target)), id: b.id, period: p.from })
+      budgets.push({ name: b.name, used: ratio(cents(activity.spending), cents(p.target)), id: b.id, period: p.from })
     }
     reports.value = { current, budgets }
   }
