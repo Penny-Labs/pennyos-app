@@ -82,7 +82,7 @@ export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Cur
 
 // Spreadsheets interpret formulas even inside quoted CSV cells. Only the
 // API-validated signed decimal is written as a numeric field.
-function csvText(value = '') {
+export function csvText(value = '') {
   const safe = /^[\s\uFEFF]*[=+\-@]/u.test(value) ? "'" + value : value
   return '"' + safe.replaceAll('"', '""') + '"'
 }
@@ -101,9 +101,13 @@ export function downloadEntries(records: FlowRecord[], accountName: (id: string)
   for (let start = 0; start < records.length; start += 512) {
     parts.push(records.slice(start, start + 512).map(row => exportRow(row, accountName(row.accountId))).join(''))
   }
+  downloadCSV(parts, 'transactions', date)
+}
+
+export function downloadCSV(parts: string[], report: string, date: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(parts, { type: 'text/csv;charset=utf-8' }))
-  link.download = 'pennyos-transactions-' + date + '.csv'
+  link.download = 'pennyos-' + report + '-' + date + '.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
