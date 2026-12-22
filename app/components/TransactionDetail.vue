@@ -10,6 +10,11 @@ const transaction = ref<Transaction>()
 const correction = ref<Classification>()
 const view = ref<'classify' | 'details' | 'split'>('classify')
 const changed = ref(false)
+const editingClassification = computed(() => {
+  const entry = transaction.value?.entry
+  const draft = correction.value
+  return !!entry && !!draft && (draft.kind !== entry.kind || draft.category !== entry.category || draft.reference !== entry.reference)
+})
 const basisConflict = computed(() => !!transaction.value?.entry.basis && correction.value?.kind !== 'sale')
 const loading = ref(false)
 const saving = ref(false)
@@ -67,7 +72,7 @@ async function toggleReview() {
   finally { saving.value = false }
 }
 
-async function save(reset = false) {
+async function save(reset = false, reviewed?: boolean) {
   if (busy.value || !transaction.value || changed.value) return
   saving.value = true
   error.value = ''
@@ -76,8 +81,10 @@ async function save(reset = false) {
     const previous = { revision, corrected, kind, category, reference }
     await book.request(path + '/classification', {
       previous, ...(reset ? { reset: true } : { correction: correction.value }),
+      ...(reviewed === undefined ? {} : { reviewed, reviewKey: transaction.value.reviewKey }),
     }, 'PUT')
-    emit('saved')
+    if (reviewed === undefined) emit('saved')
+    else emit('saved', reviewed ? 'Correction saved and transaction reviewed.' : 'Correction saved and transaction returned to review.')
     dialog.value?.close()
   }
   catch (e) {
@@ -107,7 +114,7 @@ onMounted(() => {
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" />
-        <div v-if="view === 'classify' && !changed" class="row">
+        <div v-if="view === 'classify' && !changed && !editingClassification" class="row">
           <Button class="link" :disabled="busy" :label="transaction.details.reviewed ? 'Mark unreviewed' : 'Mark reviewed'" @click="toggleReview" />
           <small>A changed statement entry returns to review.</small>
         </div>
@@ -156,7 +163,12 @@ onMounted(() => {
           <small v-if="correction.kind === 'unclassified'">To split this amount across categories, first save it as an expense, refund or income.</small>
           <p class="muted">Your correction stays in place when the source updates.</p>
           <p v-if="ruleMessage" role="status" class="notice">{{ ruleMessage }}</p>
-          <Button v-if="!basisConflict" label="Save correction" type="submit" :disabled="busy || changed" />
+          <Button
+            v-if="editingClassification && !basisConflict && !changed"
+            type="button" :label="transaction.details.reviewed ? 'Save and mark unreviewed' : 'Save and mark reviewed'"
+            :disabled="busy" @click="save(false, !transaction.details.reviewed)"
+          />
+          <Button v-if="!basisConflict" label="Save correction" type="submit" :class="{ secondary: editingClassification }" :disabled="busy || changed" />
           <Button
             v-if="!basisConflict && !changed && (!importId || transaction.importId === importId)"
             type="button" label="Create rule" class="secondary" :disabled="busy" @click="creatingRule = true"
