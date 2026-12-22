@@ -19,7 +19,10 @@ const defaults = { review: '', merchant: '', kind: '', search: '', category: nul
 const filters = reactive({ ...defaults, review: query.review === 'open' || query.review === 'done' ? query.review : '', merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
 const unchecked = computed(() => records.value.filter(row => !row.details.reviewed).length)
-const filtered = computed(() => Object.keys(defaults).some(k => filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
+const filtered = computed(() => Object.keys(defaults).some(k => k !== 'review' && filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
+const showFilters = ref(false)
+const advanced = ['category', 'account', 'kind', 'status', 'tag', 'minimum', 'maximum'] as const
+const filterCount = computed(() => advanced.filter(k => filters[k] !== defaults[k]).length)
 const minimum = computed(() => amountInput(filters.minimum))
 const maximum = computed(() => amountInput(filters.maximum))
 const invalid = computed(() => (filters.minimum && minimum.value === null) || (filters.maximum && maximum.value === null)
@@ -113,8 +116,8 @@ function status(row: FlowRecord) {
     </div>
   </section>
   <template v-else>
-    <MetricRow v-if="matches.length" :items="metrics" />
-    <section class="panel stack ledger" aria-label="Transaction list">
+    <MetricRow v-if="matches.length" :items="metrics" :class="{ compact: metrics.every(m => m.value.length <= 7) }" />
+    <section class="panel stack ledger" :class="{ expanded: showFilters }" aria-label="Transaction list">
       <div class="row">
         <h2>{{ countLabel(matches.length, 'transaction') }}</h2>
         <div class="actions">
@@ -128,9 +131,10 @@ function status(row: FlowRecord) {
         <button class="secondary" :aria-pressed="filters.review === 'done'" @click="filters.review = 'done'">Reviewed ({{ records.length - unchecked }})</button>
       </div>
       <div class="toolbar">
-        <label class="search">Search transactions<input v-model="filters.search" type="search" placeholder="Name, category, notes or tags"></label>
+        <label class="search">Search transactions<input v-model="filters.search" type="search" placeholder="Name, category, tags…"></label>
+        <button type="button" class="secondary more-filters" :aria-expanded="showFilters" @click="showFilters = !showFilters">Filters &amp; sort{{ filterCount ? ` (${filterCount})` : '' }}</button>
         <label>Category
-          <select v-model="filters.category">
+          <select v-model="filters.category" aria-label="Category">
             <option :value="null">All categories</option>
             <option v-if="filters.category !== null && !categories.includes(filters.category)" :value="filters.category">{{ filters.category || 'Uncategorized' }}</option>
             <option v-for="c in categories" :key="c" :value="c">{{ c || 'Uncategorized' }}</option>
@@ -169,7 +173,7 @@ function status(row: FlowRecord) {
       </div>
       <p v-if="filters.merchant">Merchant · {{ filters.merchant }}</p>
       <p v-if="invalid" role="alert" class="error">Use positive limits with up to two decimal places. The minimum must be at most the maximum.</p>
-      <small v-else>Totals include classified {{ report.period.currency }} activity matching these filters. Amount limits compare absolute values in the original currency.</small>
+      <small v-else class="filter-guidance">Totals include classified {{ report.period.currency }} activity matching these filters. Amount limits compare absolute values in the original currency.</small>
       <small v-if="matches.some(r => r.split)">Rows show the full amount. Totals and CSV exports use the matching parts of each split.</small>
       <template v-if="matches.length">
         <div class="actions mobile-order">
@@ -227,7 +231,7 @@ function status(row: FlowRecord) {
       <SpendingTrend :records="portions" :monthly="monthly" :currency="report.period.currency" />
     </div>
     <BatchEditor
-v-if="editing" :entries="selection" @close="editing = false"
+      v-if="editing" :entries="selection" @close="editing = false"
       @saved="editing = false; $emit('saved', $event)" @reload="editing = false; $emit('reload')" />
     <TransactionDetail v-if="active" :id="active" :import-id="report.period.importId" @close="closeEntry" @saved="$emit('saved', $event)" />
   </template>
@@ -246,13 +250,23 @@ v-if="editing" :entries="selection" @close="editing = false"
 .penny .ledger .link { padding-inline: 0; }
 .penny .ledger th .link { color: inherit; }
 .penny .ledger .item-name { text-align: left; color: var(--text); font-size: inherit; min-height: 30px; }
-.penny .ledger .compact-info, .penny .ledger .mobile-order { display: none; }
+.penny .ledger :is(.compact-info, .mobile-order, .more-filters) { display: none; }
+@media (min-width: 375px) and (max-width: 700px) {
+  .penny .metric-row.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+}
 @media (max-width: 760px) {
   .ledger .date, .ledger .category { display: none; }
   .ledger .amount { width: 33%; }
   .penny .ledger .compact-info { display: block; }
-  .penny .ledger .mobile-order { display: flex; }
+  .penny .ledger { gap: 10px; }
+  .penny .ledger .switch-view { gap: 3px; }
+  .penny .ledger .switch-view button { padding-inline: 6px; font-size: 13px; }
+  .penny .ledger .more-filters { display: inline-flex; align-items: center; }
+  .penny .ledger.expanded .mobile-order { display: flex; }
+  .penny .ledger:not(.expanded) .toolbar label:not(.search),
+  .penny .ledger:not(.expanded) .filter-guidance { display: none; }
   .penny .ledger .toolbar label { flex-basis: 42%; }
-  .penny .ledger .toolbar .search { flex-basis: 100%; }
+  .penny .ledger .toolbar .search { flex: 2 1 154px; }
+  .penny .ledger .toolbar .more-filters { padding-inline: 9px; font-size: 13px; }
 }
 </style>

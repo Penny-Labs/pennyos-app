@@ -74,7 +74,7 @@ onMounted(load)
   <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
   <div v-if="data && !error" v-show="!refreshing" class="stack">
-    <section v-if="data.period.importId" class="panel stack" aria-label="Import review">
+    <section v-if="data.period.importId" class="panel stack import-review" aria-label="Import review">
       <div class="row">
         <h2>{{ book.byId.value.get(data.period.accountIds[0]!)?.name }} · Import review</h2>
         <div class="actions">
@@ -83,7 +83,7 @@ onMounted(load)
           <Button class="link" label="Refresh" @click="load" />
         </div>
       </div>
-      <small>Only current entries added or updated by this import appear here. Duplicates and entries updated by a later file stay out of this list.</small>
+      <small>Only entries last added or changed by this file appear here. Duplicates are excluded.</small>
     </section>
     <ReportFilters v-else-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load">
       <button v-if="eligible.length && ['overview', 'activity', 'transactions'].includes(page)" aria-haspopup="dialog" @click="adding = true">Add transaction</button>
@@ -97,3 +97,11 @@ onMounted(load)
     <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="refreshAfterEdit" />
   </div>
 </template>
+
+<style scoped>
+@media (max-width: 760px) {
+  .penny .import-review, .penny .import-review .row { gap: 6px; }
+  .penny .import-review .actions { gap: 2px 10px; font-size: 13px; }
+  .penny .import-review button.link { padding-inline: 0; font-size: inherit; }
+}
+</style>
