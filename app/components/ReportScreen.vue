@@ -10,6 +10,22 @@ const refreshing = ref(false)
 const version = ref(0)
 const error = ref('')
 const saved = ref('')
+const adding = ref(false)
+const created = ref<{ id: string, date: string, currency: string }>()
+const eligible = computed(() => {
+  const selected = new Set(data.value?.period.accountIds)
+  return book.accounts.value.filter(a => selected.has(a.id) && a.capabilities.activity && a.sources.some(s => s.fields.includes('activity')))
+})
+function record(id: string, date: string, currency: string) {
+  adding.value = false
+  refreshAfterEdit('Transaction saved.')
+  created.value = { id, date, currency }
+}
+function refreshAfterEdit(message?: string) {
+  created.value = undefined
+  saved.value = message || 'Classification saved.'
+  void load()
+}
 const filters: Record<string, string> = {}
 for (const key of ['from', 'through', 'accounts']) {
   if (query[key]) filters[key] = String(query[key])
@@ -42,7 +58,10 @@ onMounted(load)
 </script>
 
 <template>
-  <p v-if="saved" class="notice" role="status">{{ saved }}</p>
+  <div v-if="saved" class="row notice" role="status">
+    {{ saved }}
+    <WorkspaceLink v-if="created" :to="book.link('transactions', { from: created.date, through: created.date, entry: created.id, currency: created.currency })">View saved transaction</WorkspaceLink>
+  </div>
   <div v-if="error" class="panel stack">
     <p class="error" role="alert">{{ error }}</p>
     <div class="actions">
@@ -53,12 +72,15 @@ onMounted(load)
   <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
   <div v-if="data && !error" v-show="!refreshing" class="stack">
-    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load" />
+    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load">
+      <button v-if="eligible.length && ['overview', 'activity', 'transactions'].includes(page)" aria-haspopup="dialog" @click="adding = true">Add transaction</button>
+    </ReportFilters>
+    <NewTransaction v-if="adding" :accounts="eligible" :period="data.period" @saved="record" @cancel="adding = false" />
     <template v-if="'totals' in data">
-      <InsightsScreen v-if="page === 'insights'" :key="version" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
-      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @reload="saved = ''; load()" @saved="saved = $event || 'Classification saved.'; load()" />
-      <ActivityScreen v-else :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+      <InsightsScreen v-if="page === 'insights'" :key="version" :report="data" @saved="refreshAfterEdit" />
+      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @reload="saved = ''; load()" @saved="refreshAfterEdit" />
+      <ActivityScreen v-else :report="data" @saved="refreshAfterEdit" />
     </template>
-    <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="saved = $event || 'Classification saved.'; load()" />
+    <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="refreshAfterEdit" />
   </div>
 </template>

@@ -99,7 +99,7 @@ function status(row: FlowRecord) {
     <div class="actions">
       <WorkspaceLink v-if="report.period.from !== '0001-01-01'" :to="book.link('transactions', { from: '0001-01-01', through: undefined, accounts: undefined })">View all dates and accounts</WorkspaceLink>
       <WorkspaceLink :to="book.link('imports')">Import a statement</WorkspaceLink>
-      <WorkspaceLink :to="book.link('accounts')">Record a transaction in an account</WorkspaceLink>
+      <WorkspaceLink v-if="!book.accounts.value.some(a => a.capabilities.activity)" :to="book.link('accounts', { record: 'new' })">Add an account for transactions</WorkspaceLink>
     </div>
   </section>
   <template v-else>

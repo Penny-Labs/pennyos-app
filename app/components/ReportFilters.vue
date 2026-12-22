@@ -54,6 +54,7 @@ function lastMonth() {
     <div class="actions">
       <Button class="link" label="Refresh" @click="$emit('refresh')" />
       <Button class="secondary" aria-haspopup="dialog" label="Dates and accounts" @click="open" />
+      <slot />
     </div>
     <dialog ref="dialog" aria-labelledby="scope-title">
       <form class="form" @submit.prevent="apply">
