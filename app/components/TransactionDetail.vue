@@ -158,6 +158,7 @@ onMounted(() => {
       <template v-if="transaction && correction">
         <p>
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
+          <small>{{ book.accountName(transaction.accountId) }}</small>
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" :can-navigate="!unsaved && !busy" />

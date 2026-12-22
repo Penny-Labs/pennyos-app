@@ -130,7 +130,7 @@ defineExpose({ show })
       <template #default="{ transaction, canNavigate }">
         <small v-if="outdated(selected, transaction)">This transaction changed. Reload the report to see updated totals.</small>
         <div v-else class="notice">
-          <p>{{ book.accountName(selected.accountId) }} · {{ treatments[selected.treatment] }}</p>
+          <p>{{ treatments[selected.treatment] }}</p>
           <small v-if="selected.match">Outside income and spending. Only equal and opposite entries on different accounts can match.</small>
           <template v-if="counterpart">
             <p>Matched to {{ book.accountName(counterpart.accountId) }} · {{ cash(counterpart.entry.amount) }} USD</p>
