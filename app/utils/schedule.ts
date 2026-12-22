@@ -96,6 +96,22 @@ export function matchesSeries(item: RecurringItem, series: RecurringSeries) {
     && (item.kind === 'income') === (series.kind === 'income')
 }
 
+// A statement may confirm a newer payment than the manually saved schedule.
+export function effectiveSchedule(items: RecurringItem[], series: RecurringSeries[]) {
+  return items.map((item) => {
+    const paid = series.find(s => matchesSeries(item, s))?.history[0]?.date
+    return paid && paid > item.paidThrough ? { ...item, paidThrough: paid } : item
+  })
+}
+
+export function balanceWarnings(accounts: Account[], limits: Schedule['thresholds']) {
+  return accounts.filter((a) => {
+    if (!a.included || a.currency !== 'USD' || a.balance === null) return false
+    return (a.kind === 'bank' && limits.minimumCash && cents(a.balance) < cents(limits.minimumCash))
+      || (a.kind === 'card' && limits.maximumCard && cents(a.balance) > cents(limits.maximumCard))
+  })
+}
+
 export function goalProgress(goal: SavingsGoal, accounts: Map<string, Account>, today: string) {
   const account = accounts.get(goal.accountId)
   const balance = goal.accountId ? account?.balance : goal.saved

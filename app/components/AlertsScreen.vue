@@ -44,21 +44,16 @@ async function load() {
 const alerts = computed(() => {
   const list: Notice[] = credit.value.map(text => ({ text, action: 'Review scores', to: book.link('credit') }))
   const limits = props.data.thresholds
-  for (const a of book.accounts.value) {
-    if (!a.included || a.currency !== 'USD' || a.balance === null) continue
-    if ((a.kind === 'bank' && limits.minimumCash && cents(a.balance) < cents(limits.minimumCash))
-      || (a.kind === 'card' && limits.maximumCard && cents(a.balance) > cents(limits.maximumCard))) {
-      list.push({
-        text: a.name + ' · ' + cash(a.balance) + (a.kind === 'bank' ? ' below your cash minimum' : ' over your card limit') + ' as of ' + a.effective,
-        action: 'Review balance', to: book.link('accounts', { record: a.id }),
-      })
-    }
+  for (const a of balanceWarnings(book.accounts.value, limits)) {
+    list.push({
+      text: a.name + ' · ' + cash(a.balance) + (a.kind === 'bank' ? ' below your cash minimum' : ' over your card limit') + ' as of ' + a.effective,
+      action: 'Review balance', to: book.link('accounts', { record: a.id }),
+    })
   }
-  for (const item of props.data.items) {
+  for (const item of effectiveSchedule(props.data.items, props.series)) {
     if (item.status !== 'active') continue
     const last = props.series.find(s => matchesSeries(item, s))?.history[0]
-    const paidThrough = last && last.date > item.paidThrough ? last.date : item.paidThrough
-    const due = nextDue({ ...item, paidThrough }, today)
+    const due = nextDue(item, today)
     const to = book.link('recurring', { item: item.id })
     if (last && last.amount !== item.amount) list.push({
       text: item.name + ' · ' + cash(last.amount, item.currency) + ' on ' + last.date + ' vs. ' + cash(item.amount, item.currency) + ' scheduled',

@@ -11,8 +11,8 @@ function closeEditor() {
   remove.value = false
   if (route.query.item) void router.replace(book.link('recurring', { tab: 'all' }))
 }
-const tab = ref<'upcoming' | 'all' | 'calendar' | 'suggestions'>(route.query.tab === 'all' ? 'all' : 'upcoming')
-const filters = reactive({ q: '', kind: '', sort: 'due' })
+const tab = ref<'upcoming' | 'all' | 'calendar' | 'suggestions'>(route.query.tab === 'all' || route.query.tab === 'suggestions' || route.query.tab === 'calendar' ? route.query.tab : 'upcoming')
+const filters = reactive({ q: '', kind: '', account: '', frequency: '', sort: 'due' })
 const draft = ref<RecurringItem>()
 const remove = ref(false)
 const requested = route.query.item
@@ -24,16 +24,14 @@ const accepted = computed(() => props.data.items)
 const suggestions = computed(() => props.series.filter(s => !accepted.value.some(item => matchesSeries(item, s))))
 const creating = computed(() => !accepted.value.some(item => item.id === draft.value?.id))
 const matches = (item: RecurringItem | RecurringSeries) => (!filters.kind || item.kind === filters.kind)
+  && (!filters.account || item.accountId === filters.account)
+  && (!filters.frequency || item.frequency === filters.frequency)
   && item.name.toLowerCase().includes(filters.q.trim().toLowerCase())
 const source = (item: RecurringItem) => props.series.find(s => matchesSeries(item, s))
 const actual = (item: RecurringItem) => source(item)?.history[0]
 const lookup = (id: string) => book.byId.value.get(id)?.name || (id ? 'Account unavailable' : 'No account')
 
-// A statement can confirm a more recent payment than the saved plan.
-const effective = computed(() => accepted.value.map((item) => {
-  const paid = actual(item)?.date
-  return paid && paid > item.paidThrough ? { ...item, paidThrough: paid } : item
-}))
+const effective = computed(() => effectiveSchedule(accepted.value, props.series))
 const monthly = (kind: string) => effective.value.reduce((sum, item) => sum + (item.currency === 'USD' && item.kind === kind ? monthlyCost(item) : 0n), 0n)
 const metrics = computed(() => [
   { label: 'Bills / month', value: cash(fromCents(monthly('bill'))) },
@@ -49,6 +47,8 @@ const entries = computed(() => {
   return rows.sort((a, b) => {
     if (filters.sort === 'amount') return a.item.currency.localeCompare(b.item.currency) || Number(cents(b.item.amount) - cents(a.item.amount))
     if (filters.sort === 'name') return a.item.name.localeCompare(b.item.name)
+    if (filters.sort === 'frequency') return Object.keys(frequencies).indexOf(a.item.frequency) - Object.keys(frequencies).indexOf(b.item.frequency)
+    if (filters.sort === 'account') return lookup(a.item.accountId).localeCompare(lookup(b.item.accountId))
     if (filters.sort === 'type') return a.item.kind.localeCompare(b.item.kind)
     return (a.date || 'z').localeCompare(b.date || 'z')
   })
@@ -106,7 +106,19 @@ function costChange(s: RecurringSeries) {
     <div v-if="accepted.length || suggestions.length" class="toolbar">
       <label>Search bills and subscriptions<input v-model="filters.q" type="search"></label>
       <label>Type<select v-model="filters.kind"><option value="">All types</option><option v-for="(name,key) in recurringKinds" :key="key" :value="key">{{ name }}</option></select></label>
-      <label v-if="tab === 'all' || tab === 'upcoming'">Sort by<select v-model="filters.sort"><option value="due">Due date</option><option value="amount">Amount</option><option value="type">Type</option><option value="name">Name</option></select></label>
+      <label v-if="book.accounts.value.length > 1">Account
+        <select v-model="filters.account">
+          <option value="">All accounts</option>
+          <option v-for="account in book.accounts.value" :key="account.id" :value="account.id">{{ account.name }}</option>
+        </select>
+      </label>
+      <label>Frequency
+        <select v-model="filters.frequency">
+          <option value="">All frequencies</option>
+          <option v-for="(label, key) in frequencies" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label v-if="tab === 'all' || tab === 'upcoming'">Sort by<select v-model="filters.sort"><option value="due">Due date</option><option value="amount">Amount</option><option value="type">Type</option><option value="name">Name</option><option value="frequency">Frequency</option><option value="account">Account</option></select></label>
     </div>
     <div v-if="tab === 'suggestions'" class="stack">
       <p v-if="!suggestions.length">No unreviewed patterns. Repeated statement entries can suggest bills, subscriptions and income.</p>
@@ -138,7 +150,7 @@ function costChange(s: RecurringSeries) {
           <small v-if="actual(item) && item.amount !== actual(item)?.amount">Latest · {{ money(actual(item)!.amount, item.currency) }}</small>
         </div>
       </div>
-      <p v-if="!entries.length && (filters.kind || filters.q)">No items match your filters.</p>
+      <p v-if="!entries.length && (filters.kind || filters.q || filters.account || filters.frequency)">No items match your filters.</p>
       <p v-else-if="!entries.length">{{ tab === 'upcoming' ? 'Nothing scheduled in the next 30 days.' : 'No scheduled items yet.' }}</p>
       <div v-if="suggestions.length" class="row notice">
         <span>{{ countLabel(suggestions.length, 'possible recurring item') }} from your statements</span>
