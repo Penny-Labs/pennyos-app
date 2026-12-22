@@ -112,6 +112,12 @@ Open an account and expand **Edit account**. Choose **Archive account** and conf
 - **Overview**, **Net worth** and **Portfolio** show history once the selection has two complete observation dates. Expand **View history as a table** to check the exact balances. A missing balance leaves a gap. For very large values, the vertical axis shows changes from a labeled starting amount.
 - In **Portfolio**, choose a holding symbol to see its statement prices in the selected period. Record the total value and quantity on at least two dates for a chart. Prices are the total value divided by units, rounded to cents. The chart uses the current holdings source, takes the latest statement on each date and leaves gaps for unknown prices. There is no live market feed. Open the same symbol in the account to review its full statement history.
 
+### Print a statement
+
+In **Net worth** or **Portfolio**, choose **Dates and accounts** to set the reporting period and scope, then open **Statement**. Check the workspace, views and data mode before sharing a copy. Choose **Print or save PDF** to open your browser’s print dialog.
+
+**Export balances CSV** includes the latest observation for each account through the end date. Look for stale balances and a known subtotal when the full USD value is unavailable. **Export history CSV** appears when there are observations in the period. It uses exact dates, so a missing value can leave a gap even if a balance is available above. Unknown amounts are blank in the file. Change uses the first and last complete dates and includes deposits and withdrawals. Keep these files private.
+
 ### Review a portfolio
 
 In **Portfolio**, **By account** shows reported balances separately from underlying positions. Choose **Holdings** to combine equal symbols across included USD investment accounts. Expand a symbol to inspect the accounts, statement dates, quantities and cost basis. **Export holdings CSV** keeps one row per account and symbol. Empty value or basis fields mean unknown.
@@ -161,7 +167,7 @@ Imported entries stay with their statements. To leave an imported entry out of s
 
 Open a classified expense, refund, dividend, interest payment or income entry and choose **Split transaction**. Enter the amounts as positive numbers, choose **Equal**, or use **Percentages** that add to 100%. You can add a note and ignore a portion. For a $30 purchase with $20 of Books and $10 of Supplies, ignoring Supplies leaves $20 in spending. The bank still shows one $30 charge.
 
-The transaction list shows the full signed amount. Category totals and the CSV export use matching parts. When the statement changes an allocated amount or type, look under **Show only → Split needs review**. Edit or remove the split before the transaction can count again.
+The transaction list shows the full signed amount. Category totals and exports use matching parts. When the statement changes an allocated amount or type, look under **Show only → Split needs review**. Edit or remove the split before the transaction can count again.
 
 ## Review spending and set a budget
 
@@ -189,7 +195,7 @@ In the Personal view, open **Credit score** and choose **Add score** to record a
 
 ## Understand spending changes
 
-Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The merchant and category links carry that choice into the transaction totals and CSV export. The flow diagram shows where classified income went, including any shortfall. Open its table for exact amounts.
+Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The merchant and category links carry that choice into the transaction totals and exports. The flow diagram shows where classified income went, including any shortfall. Use **Zoom in**, **Zoom out** and **Reset zoom** to inspect the diagram. Open its table for exact amounts.
 
 Choose a budget period to compare its plan with actual activity. During a period, the projection extends the daily spending rate so far to the end date. It is an estimate and does not predict the timing of large bills.
 
