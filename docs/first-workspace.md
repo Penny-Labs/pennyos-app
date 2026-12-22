@@ -78,7 +78,11 @@ If someone changes the transaction while you are editing, your draft stays visib
 3. Choose **Test rule**. Check the account, number of changes and examples. Testing from a preview covers all its pages. Testing from an applied statement covers transactions whose current revision came from that statement. Testing from **Transaction rules** uses the account's full current history, even outside the selected report dates.
 4. Choose **Save rule** to leave existing transactions and previews unchanged. Choose **Save and apply** after a test to also update those matching records. For a preview, you still need **Apply import** to post its transactions. Manual corrections stay protected. A saved rule persists even if you later discard that preview.
 
-Use **Review a saved rule** on a statement to try an existing rule. Saving edits there changes that account's rule going forward. **Transaction rules** also lets you edit, test, pause, resume or delete rules. Future transactions use the first matching active rule for the account, starting with the lowest priority number. Pausing or deleting a rule keeps existing classifications. A manual application after testing uses just the selected rule.
+Use **Review a saved rule** on a statement to try an existing rule. Saving edits there changes that account's rule going forward. **Transaction rules** also lets you edit, test, pause, resume or delete rules. Pausing or deleting a rule keeps existing classifications. A manual application after testing uses just the selected rule.
+
+Choose **Combine conditions** to match several fields. For example, require an amount of at least 20 and add a group that matches either of two merchant names. Amounts use positive values in the account currency. Use **Direction** to choose purchases or deposits. Mark **Case sensitive** only where capitalization matters.
+
+Save as **Draft** to keep working without applying the rule. Active rules run from the lowest priority number up. A match normally stops the search. Turn on **Continue to later rules after a match** to let later matches add tags and fill actions that were left blank. Your own tags override suggestions, even if you clear them. Choose **Use rule tags** when editing a transaction to follow suggestions again.
 
 ## Read the charts
 

@@ -3,6 +3,39 @@ import type { Classification, Entry, ImportRow } from './activity'
 export const matchNames = {
   contains: 'Contains', starts_with: 'Starts with', ends_with: 'Ends with', equals: 'Equals',
 }
+export const ruleFields = {
+  description: 'Description', category: 'Source category', reference: 'Reference', kind: 'Source classification',
+  amount: 'Absolute amount', date: 'Posting date', currency: 'Currency', externalId: 'External ID',
+}
+export const comparisonsByField = {
+  text: { ...matchNames, not_contains: 'Does not contain', not_equals: 'Does not equal' },
+  ordered: { equals: 'Equals', not_equals: 'Does not equal', lt: 'Less than', lte: 'At most', gt: 'More than', gte: 'At least' },
+}
+export type RuleField = keyof typeof ruleFields
+export interface RuleTerm {
+  field: RuleField
+  operator: keyof typeof comparisonsByField.text | keyof typeof comparisonsByField.ordered
+  value: string
+  caseSensitive?: boolean
+}
+export interface RuleGroup { mode: 'all' | 'any', terms: (RuleGroup | RuleTerm)[] }
+
+export function newCondition(field: RuleField = 'description'): RuleTerm {
+  return { field, operator: field === 'description' ? 'contains' : 'equals', value: '' }
+}
+
+export function groupLabel(group: RuleGroup): string {
+  const labels = { ...comparisonsByField.ordered, ...comparisonsByField.text }
+  return group.terms.map(term => 'mode' in term
+    ? '(' + groupLabel(term) + ')'
+    : ruleFields[term.field] + ' ' + labels[term.operator].toLowerCase() + ' “' + term.value + '”' + (term.caseSensitive ? ' (case sensitive)' : ''))
+    .join(group.mode === 'all' ? ' and ' : ' or ')
+}
+
+export function ruleNames(rule: RuleResult) {
+  return [rule.name, ...(rule.additional ?? []).map(r => r.name)].join(' + ')
+}
+
 export const ruleSources = { import: 'Imports', manual: 'Manual entries', all: 'Imports and manual entries' }
 export const directions = { any: 'Any amount', in: 'Money in', out: 'Money out' }
 export interface RuleDefinition {
@@ -10,7 +43,12 @@ export interface RuleDefinition {
   enabled: boolean
   priority: number
   pattern: string
-  match: keyof typeof matchNames
+  match: keyof typeof matchNames | 'group'
+  conditions?: RuleGroup
+  caseSensitive?: boolean
+  tags?: string[]
+  continue?: boolean
+  draft?: boolean
   direction: keyof typeof directions
   source: keyof typeof ruleSources
   minimum: string | null
@@ -20,11 +58,13 @@ export interface RuleDefinition {
 }
 export interface Rule {
   id: string
+  updatedAt?: string
   version: number
   accountId: string
   definition: RuleDefinition
 }
-export interface RuleResult extends Pick<RuleDefinition, 'name' | 'category' | 'kind'> {
+export interface RuleResult extends Pick<RuleDefinition, 'name' | 'category' | 'kind' | 'tags'> {
+  additional?: { id: string, name: string }[]
   id: string
 }
 export interface RuleReview {
@@ -32,7 +72,7 @@ export interface RuleReview {
   changes: number
   protected: number
   token: string
-  examples: { description: string, amount: string, date: string, before: Classification, after: Classification }[]
+  examples: { description: string, amount: string, date: string, before: Classification, after: Classification, beforeTags?: string[], afterTags?: string[], manualTags?: boolean }[]
 }
 
 export function previewClass(row: ImportRow): Classification {

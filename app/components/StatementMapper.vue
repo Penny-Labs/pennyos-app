@@ -197,7 +197,7 @@ onMounted(() => title.value?.focus())
                   <strong>{{ cash(row.entry.amount, row.entry.currency) }}</strong>
                 </div>
                 <small>Line {{ row.line }} · {{ row.entry.date }} · {{ actions[row.rule?.kind || row.entry.kind] }}<template v-if="row.rule?.category || row.entry.category"> · {{ row.rule?.category || row.entry.category }}</template></small>
-                <small v-if="row.rule">Suggested by {{ row.rule.name }} · Confirm in the saved preview</small>
+                <small v-if="row.rule">Suggested by {{ ruleNames(row.rule) }}<template v-if="row.rule.tags?.length"> · {{ row.rule.tags.join(', ') }}</template> · Confirm in the saved preview</small>
                 <small>Source · {{ originalValues(row.original) }}</small>
               </template>
             </div>

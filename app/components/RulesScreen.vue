@@ -7,7 +7,11 @@ const accounts = book.accounts.value.filter(a => a.capabilities.activity)
 const rules = shallowRef<Rule[]>([])
 const account = (rule: Rule) => book.byId.value.get(rule.accountId)!
 const accountId = ref('')
-const visible = computed(() => rules.value.filter(r => !accountId.value || r.accountId === accountId.value))
+const scoped = computed(() => rules.value.filter(r => !accountId.value || r.accountId === accountId.value))
+const statuses = ['All', 'Active', 'Paused', 'Draft']
+const filter = ref('All')
+const state = (r: Rule) => r.definition.draft ? 'Draft' : r.definition.enabled ? 'Active' : 'Paused'
+const visible = computed(() => scoped.value.filter(r => filter.value === 'All' || state(r) === filter.value))
 const editing = ref<Rule>()
 const open = ref(false)
 const removing = ref<Rule>()
@@ -40,6 +44,7 @@ async function saved(message: string) {
   open.value = false
   removing.value = undefined
   status.value = message
+  filter.value = 'All'
   await load()
 }
 
@@ -55,7 +60,7 @@ async function change(rule: Rule, remove = false) {
       await saved('Rule deleted. Existing classifications were kept.')
     }
     else {
-      const definition = { ...rule.definition, enabled: !rule.definition.enabled }
+      const definition = { ...rule.definition, draft: false, enabled: !rule.definition.enabled }
       await book.request(path, { accountId: rule.accountId, definition, version: rule.version }, 'PUT')
       await saved(rule.definition.name + (definition.enabled ? ' is active.' : ' is paused.'))
     }
@@ -90,7 +95,12 @@ onMounted(load)
     <template v-else-if="!error || rules.length">
       <p v-if="!rules.length">Create a rule for a recurring transaction. For example, match your grocery store’s name on purchases and set the category to Groceries.</p>
       <template v-else>
-        <small>Rules run in the order shown. The first active match wins. Manual corrections take precedence.</small>
+        <small>Rules run in the order shown. The first active match stops processing unless you allow later rules to add tags or fill blank actions.</small>
+        <div class="actions switch-view rule-filters" aria-label="Filter rules">
+          <button v-for="item in statuses" :key="item" type="button" class="secondary" :aria-pressed="filter === item" @click="filter = item">
+            {{ item }} · {{ item === 'All' ? scoped.length : scoped.filter(r => state(r) === item).length }}
+          </button>
+        </div>
         <div v-if="accounts.length > 1" class="toolbar">
           <label>Filter by account
             <select v-model="accountId">
@@ -99,25 +109,28 @@ onMounted(load)
             </select>
           </label>
         </div>
-        <p v-if="!visible.length">No rules for this account.</p>
+        <p v-if="!visible.length">No rules match these filters.</p>
         <div v-for="item in visible" :key="item.id" class="rule-line entry">
           <div>
             <strong>{{ item.definition.name }}</strong>
             <small>{{ account(item).name }} · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</small>
-            <small :class="{ positive: item.definition.enabled }">{{ item.definition.enabled ? 'Active' : 'Paused' }}</small>
+            <small :class="{ positive: item.definition.enabled }">{{ state(item) }} · {{ item.definition.continue ? 'Continue' : 'Stop on match' }}</small>
+            <small v-if="item.updatedAt">Updated {{ new Date(item.updatedAt).toLocaleDateString() }}</small>
           </div>
           <div>
-            {{ matchNames[item.definition.match] }} “{{ item.definition.pattern }}”
+            <template v-if="item.definition.conditions">{{ groupLabel(item.definition.conditions) }}</template>
+            <template v-else-if="item.definition.match !== 'group'">{{ matchNames[item.definition.match] }} “{{ item.definition.pattern }}”{{ item.definition.caseSensitive ? ' (case sensitive)' : '' }}</template>
             <small>
-              {{ directions[item.definition.direction] }}
+              {{ item.definition.direction === 'any' ? 'Both directions' : directions[item.definition.direction] }}
               <template v-if="item.definition.minimum"> · Min {{ cash(item.definition.minimum, account(item).currency) }}</template>
               <template v-if="item.definition.maximum"> · Max {{ cash(item.definition.maximum, account(item).currency) }}</template>
             </small>
-            <small>Set {{ [item.definition.kind && actions[item.definition.kind], item.definition.category].filter(Boolean).join(' · ') }}</small>
+            <small v-if="item.definition.kind || item.definition.category">Set {{ [item.definition.kind && actions[item.definition.kind], item.definition.category].filter(Boolean).join(' · ') }}</small>
+            <small v-if="item.definition.tags?.length">Tags · {{ item.definition.tags.join(', ') }}</small>
           </div>
           <div class="actions">
             <Button class="secondary" label="Edit or test" :disabled="busy" @click="edit(item)" />
-            <Button class="link" :label="item.definition.enabled ? 'Pause' : 'Resume'" :disabled="busy" @click="change(item)" />
+            <Button class="link" :label="item.definition.draft ? 'Activate' : item.definition.enabled ? 'Pause' : 'Resume'" :disabled="busy" @click="change(item)" />
             <Button class="link danger" label="Delete" :disabled="busy" @click="error = ''; removing = item" />
           </div>
         </div>
@@ -134,7 +147,10 @@ onMounted(load)
 </template>
 
 <style scoped>
-.rule-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 16px; }
+.rule-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(160px, auto); align-items: center; gap: 16px; }
+@media (max-width: 550px) {
+  .penny .rule-filters { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+}
 @media (max-width: 900px) {
   .rule-line { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }

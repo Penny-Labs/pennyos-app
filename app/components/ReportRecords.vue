@@ -108,7 +108,7 @@ defineExpose({ show })
           <td>
             <Button class="link" :label="row.entry.description" @click="selected = row" />
             <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
-            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + row.rule.name : '' }}</small>
+            <small>{{ actions[row.entry.kind] }} · {{ row.entry.category || 'Uncategorized' }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + ruleNames(row.rule) : '' }}</small>
             <TransactionFlags :transaction="row" />
           </td>
           <td class="number">

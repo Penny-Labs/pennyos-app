@@ -36,7 +36,7 @@ onMounted(load)
     <span class="sr-only">Review a saved rule</span>
     <select :disabled="disabled" @change="choose($event.target as HTMLSelectElement)">
       <option value="" disabled selected>Review a saved rule</option>
-      <option v-for="rule in rules" :key="rule.id" :value="rule.id">{{ rule.definition.name }}{{ rule.definition.enabled ? '' : ' (paused)' }}</option>
+      <option v-for="rule in rules" :key="rule.id" :value="rule.id">{{ rule.definition.name }}{{ rule.definition.draft ? ' (draft)' : rule.definition.enabled ? '' : ' (paused)' }}</option>
     </select>
   </label>
   <template v-if="error">

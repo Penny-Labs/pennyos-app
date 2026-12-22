@@ -124,7 +124,7 @@ onMounted(() => load())
             </td>
             <td class="number">
               {{ cash(item.entry.amount, item.entry.currency) }}
-              <small>{{ item.importId ? 'CSV' : 'Manual entry' }}{{ item.corrected ? ' · Corrected' : item.rule ? ' · ' + item.rule.name : '' }}</small>
+              <small>{{ item.importId ? 'CSV' : 'Manual entry' }}{{ item.corrected ? ' · Corrected' : item.rule ? ' · ' + ruleNames(item.rule) : '' }}</small>
             </td>
           </tr>
         </tbody>

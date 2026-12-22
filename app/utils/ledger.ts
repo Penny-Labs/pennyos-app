@@ -1,3 +1,4 @@
+import type { Transaction } from './activity'
 import type { FlowRecord } from './reports'
 
 // Keep cents exact even when an account or a subtotal is above 2^53 cents.
@@ -62,8 +63,8 @@ export function matchesQuery(row: FlowRecord, search: string) {
     row.sourceValues?.description, ...transactionTags(row)].some(text => text?.toLowerCase().includes(search))
 }
 
-export function transactionTags(row: FlowRecord) {
-  return row.details.tags ?? []
+export function transactionTags(row: Transaction) {
+  return row.details.tags ?? row.rule?.tags ?? []
 }
 
 export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Currency,Kind,Treatment,Channel,Notes,Pending,Ignored,Tax deductible,Reference\r\n'

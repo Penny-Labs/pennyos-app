@@ -8,14 +8,12 @@ const book = useBook()
 const { entry, details, sourceValues, revision, detailVersion, id } = props.transaction
 const source = sourceValues ?? entry
 const draft = ref<TransactionDetails>({ ...details, description: entry.description, date: entry.date, amount: entry.amount })
-const tags = ref(details.tags?.join(', ') ?? '')
-const saved = ref<string[]>([])
-onMounted(async () => { saved.value = (await book.planningChoices())?.tags ?? [] })
-function toggleTag(name: string) {
-  const chosen = new Set(tags.value.split(',').map(t => t.trim()).filter(Boolean))
-  if (chosen.has(name)) chosen.delete(name)
-  else chosen.add(name)
-  tags.value = [...chosen].join(', ')
+const suggested = props.transaction.rule?.tags?.join(', ') ?? ''
+const tags = ref(transactionTags(props.transaction).join(', '))
+const followRules = ref(details.tags === undefined)
+function useSuggested() {
+  followRules.value = true
+  tags.value = suggested
 }
 const busy = ref(false)
 const conflict = ref(false)
@@ -30,7 +28,8 @@ async function submit() {
   busy.value = true
   emit('busy', true)
   error.value = ''
-  const updates = { ...draft.value, tags: tags.value.split(',').map(t => t.trim()).filter(Boolean) }
+  const chosen = tags.value.split(',').map(t => t.trim()).filter(Boolean)
+  const updates = { ...draft.value, tags: followRules.value ? undefined : chosen }
   for (const key of ['description', 'date', 'amount'] as const) {
     if (updates[key] === source[key]) updates[key] = undefined
   }
@@ -62,10 +61,8 @@ async function submit() {
       <small>Changed fields override future statement updates. They can affect reports.</small>
     </div>
     <label>Payment channel<input v-model.trim="draft.channel" maxlength="80" placeholder="Card, cash, online…"></label>
-    <label>Tags<input v-model="tags" placeholder="Separate with commas"></label>
-    <div v-if="saved.length" class="actions switch-view">
-      <button v-for="name in saved" :key="name" type="button" class="secondary" :aria-pressed="tags.split(',').map(t => t.trim()).includes(name)" @click="toggleTag(name)">{{ name }}</button>
-    </div>
+    <TagInput v-model="tags" @update:model-value="followRules = false" />
+    <small v-if="!followRules">Your tags override rules. <button type="button" class="link" @click="useSuggested">Use rule tags{{ suggested ? ' · ' + suggested : '' }}</button></small>
     <label>Notes<textarea v-model="draft.notes" rows="3" maxlength="2000" /></label>
     <div>
       <label class="check"><input v-model="draft.taxDeductible" type="checkbox"> Tax deductible</label>

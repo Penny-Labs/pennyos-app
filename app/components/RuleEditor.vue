@@ -9,7 +9,19 @@ const book = useBook()
 const accounts = book.accounts.value.filter(a => a.capabilities.activity)
 const accountId = ref(props.rule?.accountId || props.accountId || accounts[0]!.id)
 const account = computed(() => book.byId.value.get(accountId.value)!)
-const form = ref(props.rule ? { ...props.rule.definition } : newDefinition(props.entry, props.manual))
+const form = ref(props.rule ? structuredClone(toRaw(props.rule.definition)) : newDefinition(props.entry, props.manual))
+const tags = ref(form.value.tags?.join(', ') || '')
+const state = ref(form.value.draft ? 'draft' : form.value.enabled ? 'active' : 'paused')
+function group() {
+  const rule = form.value
+  if (rule.match === 'group') return
+  rule.conditions = { mode: 'all', terms: [
+    { field: 'description', operator: rule.match, value: rule.pattern, caseSensitive: rule.caseSensitive },
+  ] }
+  rule.match = 'group'
+  rule.pattern = ''
+  rule.caseSensitive = false
+}
 const dialog = ref<HTMLDialogElement>()
 const review = shallowRef<RuleReview>()
 const results = ref<HTMLElement>()
@@ -18,13 +30,17 @@ const error = ref('')
 const scope = computed(() => props.preview ? 'this preview' : props.importId ? 'this import' : 'the full history of ' + account.value.name)
 const draft = computed(() => ({
   accountId: accountId.value, version: props.rule?.version, importId: props.importId,
-  definition: { ...form.value, minimum: form.value.minimum || null, maximum: form.value.maximum || null },
+  definition: {
+    ...form.value, minimum: form.value.minimum || null, maximum: form.value.maximum || null,
+    tags: tags.value.split(',').map(name => name.trim()).filter(Boolean),
+    enabled: state.value === 'active', draft: state.value === 'draft',
+  },
 }))
 
 watch(draft, () => {
   review.value = undefined
   error.value = ''
-}, { flush: 'sync' })
+}, { deep: true, flush: 'sync' })
 
 async function submit(action: 'test' | 'save' | 'apply') {
   if (busy.value) return
@@ -77,15 +93,22 @@ onMounted(() => dialog.value?.showModal())
         <p v-else class="muted">{{ account.name }} · {{ account.currency }}</p>
         <small v-if="rule && importId">Editing this rule updates it for the account. Test it below to review this statement first.</small>
         <label>Rule name<input v-model.trim="form.name" required maxlength="100" placeholder="Weekly groceries"></label>
-        <div class="matcher">
-          <label>Description
-            <select v-model="form.match">
-              <option v-for="(name, key) in matchNames" :key="key" :value="key">{{ name }}</option>
-            </select>
-          </label>
-          <label>Text to match<input v-model.trim="form.pattern" required maxlength="240" placeholder="Merchant or recurring phrase"></label>
-        </div>
-        <small>Matches ignore case. Remove changing dates and reference numbers to catch future transactions.</small>
+        <RuleConditions v-if="form.conditions" v-model="form.conditions" :level="1" />
+        <template v-else>
+          <div class="matcher">
+            <label>Description
+              <select v-model="form.match">
+                <option v-for="(name, key) in matchNames" :key="key" :value="key">{{ name }}</option>
+              </select>
+            </label>
+            <label>Text to match<input v-model.trim="form.pattern" required maxlength="240" placeholder="Merchant or recurring phrase"></label>
+          </div>
+          <div class="row">
+            <label class="check"><input v-model="form.caseSensitive" type="checkbox">Case sensitive</label>
+            <button type="button" class="link" @click="group">Combine conditions</button>
+          </div>
+        </template>
+        <small>Conditions use the original transaction. Leave dates and reference numbers out of merchant names to match future purchases.</small>
         <div class="fields">
           <label>Direction
             <select v-model="form.direction">
@@ -105,38 +128,50 @@ onMounted(() => dialog.value?.showModal())
             <label>Maximum ({{ account.currency }})<input v-model.trim="form.maximum" inputmode="decimal" placeholder="Any"></label>
             <label>Priority<input v-model.number="form.priority" type="number" min="1" max="9999" required></label>
           </div>
-          <small>Use positive amounts for either direction. The first matching rule wins, starting with the lowest priority number.</small>
+          <small>Use positive amounts for either direction. Lower priority numbers run first.</small>
         </details>
         <div class="fields">
           <label>Classification
             <select v-model="form.kind">
-              <option value="">Keep source classification</option>
+              <option value="">Keep classification</option>
               <option v-for="(name, key) in actions" :key="key" :value="key">{{ name }}</option>
             </select>
           </label>
           <CategoryInput v-model="form.category" :account-id="accountId" />
         </div>
-        <small>Leave category blank to keep the source category. Your manual corrections always take precedence.</small>
-        <label class="check"><input v-model="form.enabled" type="checkbox">Run automatically on future transactions</label>
+        <TagInput v-model="tags" />
+        <small>Leave fields blank to keep their values. Personal corrections and tag edits take precedence.</small>
+        <label>Rule status
+          <select v-model="state">
+            <option value="active">Active · Run on future transactions</option>
+            <option value="paused">Paused · Apply only when requested</option>
+            <option value="draft">Draft · Test only</option>
+          </select>
+        </label>
+        <label class="check"><input v-model="form.continue" type="checkbox">Continue to later rules after a match</label>
+        <small v-if="form.continue">For new transactions, later rules can add tags and fill blank actions. The test below checks this rule alone.</small>
       </fieldset>
       <div v-if="review" ref="results" class="notice results" role="status" tabindex="-1">
         <strong>{{ review.changes }} would change · {{ review.matched }} matched</strong>
         <small>Tested against {{ scope }}.</small>
-        <p v-if="review.protected">{{ review.protected }} protected. Corrections, duplicate rows and conflicting sale details are skipped.</p>
+        <p v-if="review.protected">{{ review.protected }} protected. Corrections, personal tags, duplicates and sale details are protected.</p>
         <small v-if="review.examples.length < review.changes">Showing {{ review.examples.length }} examples.</small>
         <div v-for="(example, i) in review.examples" :key="i" class="entry">
           <div class="row"><span>{{ example.description }}</span><span>{{ cash(example.amount, account.currency) }}</span></div>
           <small>{{ example.date }} · {{ classificationLabel(example.before) }} → {{ classificationLabel(example.after) }}</small>
+          <small v-if="example.manualTags">Personal tags kept</small>
+          <small v-else-if="example.beforeTags || example.afterTags">Tags · {{ example.beforeTags?.join(', ') || 'None' }} → {{ example.afterTags?.join(', ') || 'None' }}</small>
         </div>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <small v-if="!review">Test against {{ scope }} without changing anything. Saving alone leaves existing records as they are.</small>
+      <small v-if="state === 'draft'">A draft can be tested. Change its status before applying it.</small>
+      <small v-else-if="!review">Test against {{ scope }} without changing anything. Saving alone leaves existing records as they are.</small>
       <small v-else-if="review.changes">Choose Save and apply to update {{ scope }}. Save rule alone leaves these transactions unchanged.</small>
       <small v-else>No changes to apply. You can still save the rule for future matches.</small>
       <div class="actions">
         <Button type="submit" value="test" label="Test rule" class="secondary" :disabled="busy" />
         <Button type="submit" value="save" label="Save rule" :class="{ secondary: !!review?.changes }" :disabled="busy" />
-        <Button v-if="review?.changes" type="submit" value="apply" :label="'Save and apply to ' + review.changes" :disabled="busy" />
+        <Button v-if="review?.changes && state !== 'draft'" type="submit" value="apply" :label="'Save and apply to ' + review.changes" :disabled="busy" />
       </div>
       <p v-if="busy" role="status">Checking transactions…</p>
     </form>
@@ -144,7 +179,7 @@ onMounted(() => dialog.value?.showModal())
 </template>
 
 <style scoped>
-.penny .rule-editor { width: min(570px, 100% - 24px); max-height: 92dvh; }
+.penny .rule-editor { width: min(640px, 100% - 24px); max-height: 92dvh; }
 .penny .rule-editor fieldset { padding: 0; border: 0; margin: 0; gap: 10px; }
 .results { scroll-margin-block: 16px; }
 .matcher { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }

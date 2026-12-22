@@ -4,7 +4,7 @@ const props = defineProps<{ transaction: Transaction }>()
 const flags = computed(() => {
   const d = props.transaction.details
   return [d.ignored && 'Ignored', d.pending && 'Pending', d.taxDeductible && 'Tax deductible',
-    d.channel, ...(d.tags ?? [])].filter(Boolean).join(' · ')
+    d.channel, ...transactionTags(props.transaction)].filter(Boolean).join(' · ')
 })
 </script>
 

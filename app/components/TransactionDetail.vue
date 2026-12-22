@@ -87,7 +87,7 @@ onMounted(() => {
       <template v-if="transaction && correction">
         <p>
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
-          <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + transaction.rule.name : 'Source classification' }}</small>
+          <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" />
         <div class="actions switch-view" aria-label="Transaction options">

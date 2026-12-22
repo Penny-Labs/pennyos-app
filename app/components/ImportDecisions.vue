@@ -31,15 +31,17 @@ defineExpose({
             <small v-else>PennyOS generated a matching ID for this row.</small>
             <small v-if="row.previousRevision">Prior revision {{ row.previousRevision }}</small>
             <small v-if="row.entry.basis">Basis {{ cash(row.entry.basis, row.entry.currency) }}</small>
-            <small v-if="row.rule">Rule at preview · {{ row.rule.name }}</small>
+            <small v-if="row.rule">Rule at preview · {{ ruleNames(row.rule) }}</small>
           </details>
         </td>
         <td class="classification">
           <span>{{ classificationLabel(previewClass(row)) }}</span>
           <small v-if="previewClass(row).reference">Reference {{ previewClass(row).reference }}</small>
+          <small v-if="row.manualTags">Personal tags kept</small>
+          <small v-else-if="row.rule?.tags?.length">Tags at preview · {{ row.rule.tags.join(', ') }}</small>
           <small v-if="row.preserved">Correction kept</small>
           <small v-else-if="preview && row.correction">Your edit</small>
-          <small v-else-if="preview && row.rule">Rule · {{ row.rule.name }}</small>
+          <small v-else-if="preview && row.rule">Rule · {{ ruleNames(row.rule) }}</small>
           <Button
             v-if="preview && !row.preserved && row.action !== 'duplicate'"
             class="link" :disabled="busy"
