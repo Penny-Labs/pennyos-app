@@ -69,7 +69,7 @@ onMounted(load)
     <WorkspaceLink :to="{ path: '/', query: { workspace: workspace.workspaceId, mode } }">Return to Personal</WorkspaceLink>
   </div>
   <template v-else-if="page === 'accounts' && record">
-    <WorkspaceLink :to="link('accounts')">All accounts</WorkspaceLink>
+    <WorkspaceLink v-if="record !== 'new'" :to="link('accounts')">All accounts</WorkspaceLink>
     <AccountEditor v-if="record === 'new'" />
     <AccountRecord v-else-if="current" :account="current" />
     <p v-else role="alert">Account unavailable in this view.</p>

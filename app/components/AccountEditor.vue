@@ -127,8 +127,8 @@ async function save() {
     <label class="check"><input v-model="input.included" type="checkbox"> Include in financial summaries</label>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <div class="actions">
-      <Button :label="original ? 'Save account' : 'Create account'" type="submit" :disabled="busy || !input.name" />
-      <WorkspaceLink v-if="!original" :to="book.link('accounts')">Cancel</WorkspaceLink>
+      <Button :label="busy ? 'Saving…' : original ? 'Save account' : 'Create account'" type="submit" :disabled="busy || !input.name" />
+      <WorkspaceLink v-if="!original && !busy" :to="book.link('accounts')">Cancel</WorkspaceLink>
     </div>
   </form>
 </template>

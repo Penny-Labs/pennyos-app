@@ -19,10 +19,13 @@ test('enable, combine and hide views while keeping a joint account and two busin
   await page.getByLabel('Account name').fill('Shared checking')
   await page.getByLabel('Financial owner').selectOption('joint')
   await page.getByLabel('Opening balance').fill('123.45')
+  await expect(page.getByRole('link', { name: 'All accounts' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Shared checking' })).toBeVisible()
   await page.getByRole('link', { name: 'All accounts' }).click()
   const dialog = page.getByRole('dialog')
   const joint = page.getByRole('link', { name: 'Shared checking' })
+  await expect(joint).toBeVisible()
   const apply = async () => {
     // The route change unmounts the selector during the keypress.
     const button = dialog.getByRole('button', { name: 'Apply views' })
