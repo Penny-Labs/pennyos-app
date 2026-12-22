@@ -31,6 +31,20 @@ const name = ref('')
 const currency = ref('USD')
 const draft = ref<BudgetPeriod>()
 const includePeriod = ref(true)
+const estimated = ref(false)
+const hasDraft = computed(() => dialog.value === 'period' || dialog.value === 'edit' || (dialog.value === 'create' && includePeriod.value))
+const draftTotals = computed(() => hasDraft.value && draft.value ? allocationTotals(props.plan.categories, draft.value) : undefined)
+const plannedSavings = computed(() => {
+  const income = amountInput(draft.value?.earnings ?? '')
+  const spending = amountInput(draft.value?.target ?? '')
+  return income === null || spending === null ? '' : cash(fromCents(income - spending), currency.value)
+})
+function clearEstimates() {
+  if (!estimated.value || !draft.value) return
+  Object.assign(draft.value, { target: '', earnings: '0.00', allocations: [] })
+  estimated.value = false
+}
+watch(currency, clearEstimates)
 const totals = computed(() => period.value && allocationTotals(props.plan.categories, period.value))
 const fmt = (v: bigint) => cash(fromCents(v), budget.value?.currency)
 const metrics = computed(() => {
@@ -63,6 +77,7 @@ watch([period, requestId], async ([p], _, onCleanup) => {
 
 function open(action: NonNullable<typeof dialog.value>) {
   emit('begin')
+  estimated.value = false
   dialog.value = action
   includePeriod.value = true
   name.value = action === 'create' ? '' : budget.value!.name
@@ -110,10 +125,11 @@ async function apply() {
       const change = editing.value ?? draft.value!
       b.periods[index] = change
       nextPeriod = change.from
-      for (const a of change.allocations) {
-        if (!plan.categories.some(c => c.name === a.category)) plan.categories.push({ name: a.category, parent: '' })
-      }
     }
+  }
+  const change = editing.value ?? (hasDraft.value ? draft.value : undefined)
+  for (const a of change?.allocations ?? []) {
+    if (!plan.categories.some(c => c.name === a.category)) plan.categories.push({ name: a.category, parent: '' })
   }
   if (!await props.save(plan)) return
   chosen.value = b.id
@@ -190,7 +206,7 @@ async function apply() {
     </template>
   </template>
   <EditDialog
-    v-if="dialog && draft" :title="titles[dialog]" :busy="busy" :error="error" :disabled="stale"
+    v-if="dialog && draft" :title="titles[dialog]" :busy="busy" :error="error" :disabled="stale || !!draftTotals?.warning"
     :danger="dialog === 'delete' || dialog === 'remove'"
     :submit="dialog === 'rename' ? 'Save budget' : dialog === 'edit' || dialog === 'period' ? 'Save period' : titles[dialog]"
     @cancel="dialog = undefined" @confirm="apply"
@@ -205,14 +221,35 @@ async function apply() {
       </select></label>
       <label v-if="dialog === 'create'" class="check"><input v-model="includePeriod" type="checkbox"> Add the first period</label>
     </template>
-    <template v-if="dialog === 'period' || dialog === 'edit' || (dialog === 'create' && includePeriod)">
+    <template v-if="hasDraft">
       <div class="fields">
         <label>Start date<input v-model="draft.from" type="date" required :max="draft.through"></label>
         <label>End date<input v-model="draft.through" type="date" required :min="draft.from"></label>
       </div>
+      <BudgetStarter
+        v-if="dialog !== 'edit' && book.accounts.value.some(a => a.included && a.capabilities.activity && a.currency === currency)"
+        :start="draft.from" :categories="plan.categories" :currency="currency"
+        @use="Object.assign(draft, $event); estimated = true"
+      />
       <label>Expected earnings<input v-model.trim="draft.earnings" required inputmode="decimal" pattern="[0-9]{1,16}([.][0-9]{1,2})?"></label>
       <label>Spending target<input v-model.trim="draft.target" required inputmode="decimal" pattern="[0-9]{1,16}([.][0-9]{1,2})?"></label>
-      <small v-if="dialog === 'period' && draft.allocations.length">Starts with the last period’s allocations. Edit them after saving.</small>
+      <div v-if="plannedSavings" class="row"><span>Planned savings</span><strong>{{ plannedSavings }}</strong></div>
+      <div v-if="estimated" class="row" role="status">
+        <small>Estimates applied to the draft.</small>
+        <button class="link" type="button" @click="clearEstimates">Clear estimates</button>
+      </div>
+      <template v-if="draft.allocations.length && draftTotals">
+        <details>
+          <summary>{{ countLabel(draft.allocations.length, 'allocation') }} · {{ cash(fromCents(draftTotals.allocated), currency) }}</summary>
+          <div v-for="a in draft.allocations" :key="a.category" class="row">
+            <span>{{ a.category }}</span><strong>{{ cash(a.amount, currency) }}</strong>
+          </div>
+        </details>
+        <small v-if="dialog === 'period' && !estimated">Starts with the last period’s allocations. Edit them after saving.</small>
+        <small v-if="dialog === 'create' && estimated">New categories will be saved with this budget.</small>
+        <button v-if="dialog !== 'edit'" class="link" type="button" @click="draft.allocations = []">Clear allocations</button>
+        <p v-if="draft.target && draftTotals.warning" class="error" role="alert">{{ draftTotals.warning }}</p>
+      </template>
     </template>
   </EditDialog>
 </template>
