@@ -129,6 +129,7 @@ function status(row: FlowRecord) {
 </script>
 
 <template>
+  <RemovedManualEntries v-if="!report.period.importId && report.period.accountIds.length" :period="report.period" @restored="$emit('saved', 'Manual entry restored.')" />
   <section v-if="!records.length" class="panel stack">
     <h2>{{ report.period.importId ? 'No current transactions from this import' : 'No transactions for these dates' }}</h2>
     <div class="actions">

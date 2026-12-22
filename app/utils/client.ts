@@ -75,6 +75,8 @@ const errors: Record<string, string> = {
   split_total_mismatch: 'The parts must add up to the full transaction amount.',
   split_in_use: 'Remove the split before changing the original amount or classification.',
   invalid_classification: 'Choose a supported classification and check the category and reference.',
+  imported_transaction: 'Statement transactions stay in the import history. You can ignore an entry in Edit details.',
+  transaction_removed: 'This manual entry was removed. Restore it from the account before trying again.',
   transaction_changed: 'This transaction changed since you opened it. Load the latest transaction to replace your draft and review it again.',
   invalid_name: 'Enter a name of up to 120 characters without control characters.',
   invalid_amount: 'Use a decimal amount with up to 16 whole digits and two decimal places.',

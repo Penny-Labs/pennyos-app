@@ -15,7 +15,7 @@ onMounted(() => dialog.value?.showModal())
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <div class="actions">
         <Button autofocus label="Cancel" class="secondary" :disabled="busy" @click="dialog?.close()" />
-        <Button class="danger" :label="busy ? 'Deleting…' : action" :disabled="busy" @click="$emit('confirm')" />
+        <Button class="danger" :label="busy ? 'Saving…' : action" :disabled="busy" @click="$emit('confirm')" />
       </div>
     </div>
   </dialog>

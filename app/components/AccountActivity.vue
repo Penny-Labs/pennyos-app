@@ -28,10 +28,13 @@ async function load(position = offset.value) {
   try {
     // One extra row tells us whether there is another page without
     // downloading the entire ledger or counting it on every request.
-    entries.value = await book.request<Transaction[]>(endpoint, undefined, undefined, {
-      sourceId: source.value.id, offset: String(position), limit: String(limit + 1),
+    const fetchPage = (start: number) => book.request<Transaction[]>(endpoint, undefined, undefined, {
+      sourceId: source.value.id, offset: String(start), limit: String(limit + 1),
     })
-    offset.value = position
+    const page = await fetchPage(position)
+    // Removing the only entry on the final page should leave a usable list.
+    offset.value = page.length ? position : 0
+    entries.value = page.length || !position ? page : await fetchPage(0)
   }
   catch (e) {
     error.value = messageFor(e)
@@ -93,6 +96,7 @@ onMounted(() => load())
       <span v-if="entries.length" role="status">{{ offset + 1 }}–{{ offset + Math.min(entries.length, limit) }}</span>
       <Button class="secondary" label="Next" :disabled="loading || !hasMore" @click="load(offset + limit)" />
     </nav>
+    <RemovedManualEntries v-if="!loading && !error" :account-id="account.id" @restored="emit('changed'); status = 'Manual entry restored.'; load(0)" />
     <TransactionDetail v-if="selected" :id="selected" @close="selected = ''" @saved="emit('changed'); status = $event || 'Classification saved.'; load()" />
   </section>
 </template>

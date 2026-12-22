@@ -22,6 +22,7 @@ const busy = computed(() => loading.value || saving.value)
 const read = new AbortController()
 onScopeDispose(() => read.abort())
 const creatingRule = ref(false)
+const removing = ref(false)
 const error = ref('')
 const path = 'transactions/' + props.id
 
@@ -52,6 +53,25 @@ async function load() {
   }
   finally {
     loading.value = false
+  }
+}
+
+async function removeManual() {
+  if (!transaction.value || busy.value) return
+  saving.value = true
+  error.value = ''
+  try {
+    await book.request(path + '/removal', { removed: true, reviewKey: transaction.value.reviewKey }, 'PUT')
+    emit('saved', 'Manual entry removed. Restore it in Transactions or from the account.')
+    dialog.value?.close()
+  }
+  catch (e) {
+    changed.value = e instanceof ApiError && e.code === 'transaction_changed'
+    error.value = messageFor(e)
+  }
+  finally {
+    removing.value = false
+    saving.value = false
   }
 }
 
@@ -182,6 +202,16 @@ onMounted(() => {
           :entry="{ ...transaction.entry, ...correction }" :manual="!transaction.importId"
           @close="creatingRule = false" @saved="ruleSaved"
         />
+        <div v-if="view === 'classify' && !transaction.importId && !changed && !editingClassification">
+          <button type="button" class="link danger" aria-haspopup="dialog" :disabled="busy" @click="removing = true">Remove manual entry</button>
+          <ConfirmRemoval
+            v-if="removing" title="Remove this manual entry?" action="Remove entry" :busy="saving" error=""
+            @cancel="removing = false" @confirm="removeManual">
+            <p>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }} {{ transaction.entry.currency }}</p>
+            <p>{{ book.byId.value.get(transaction.accountId)?.name }} · {{ transaction.entry.date }}</p>
+            <p>This removes the entry from activity and budgets. Reported balances and recurring schedules stay the same. You can restore it from Removed manual entries.</p>
+          </ConfirmRemoval>
+        </div>
         <h3 v-if="view !== 'split'">Original values</h3>
         <div v-for="item in view === 'split' ? [] : transaction.history" :key="item.revision" class="entry">
           <p>Revision {{ item.revision }} · {{ item.importId ? 'CSV' : 'Manual entry' }}</p>
