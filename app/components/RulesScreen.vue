@@ -126,6 +126,8 @@ onMounted(load)
               <template v-if="item.definition.maximum"> · Max {{ cash(item.definition.maximum, account(item).currency) }}</template>
             </small>
             <small v-if="item.definition.kind || item.definition.category">Set {{ [item.definition.kind && actions[item.definition.kind], item.definition.category].filter(Boolean).join(' · ') }}</small>
+            <small v-if="item.definition.rename">Rename to {{ item.definition.rename }}</small>
+            <small v-if="item.definition.ignore">Ignore in reports</small>
             <small v-if="item.definition.tags?.length">Tags · {{ item.definition.tags.join(', ') }}</small>
           </div>
           <div class="actions">
@@ -142,7 +144,7 @@ onMounted(load)
     v-if="removing" :title="'Delete ' + removing.definition.name + '?'" action="Delete rule" :error="error"
     :busy="busy" @cancel="removing = undefined; error = ''" @confirm="change(removing, true)"
   >
-    <p>This stops future matches for {{ account(removing).name }}. Saved previews and existing transactions keep their classifications.</p>
+    <p>This stops future matches for {{ account(removing).name }}. Saved previews and existing transactions keep their rule results.</p>
   </ConfirmRemoval>
 </template>
 

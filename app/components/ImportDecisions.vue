@@ -37,6 +37,10 @@ defineExpose({
         <td class="classification">
           <span>{{ classificationLabel(previewClass(row)) }}</span>
           <small v-if="previewClass(row).reference">Reference {{ previewClass(row).reference }}</small>
+          <small v-if="row.manualName">Personal display name kept</small>
+          <small v-else-if="row.rule?.rename">Name at preview · {{ row.rule.rename }}</small>
+          <small v-if="row.manualIgnore">Personal reporting choice kept</small>
+          <small v-else-if="row.rule?.ignore">Ignored in reports at preview</small>
           <small v-if="row.manualTags">Personal tags kept</small>
           <small v-else-if="row.rule?.tags?.length">Tags at preview · {{ row.rule.tags.join(', ') }}</small>
           <small v-if="row.split?.needsReview" class="error">{{ preview ? 'Amount or type changed. Review the split after applying.' : 'This import changed a split. Check the current transaction.' }}</small>

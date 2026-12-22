@@ -92,6 +92,10 @@ For several entries, select rows or select the current page, then choose **Selec
 3. Choose **Test rule**. Check the account, number of changes and examples. Testing from a preview covers all its pages. Testing from an applied statement covers transactions whose current revision came from that statement. Testing from **Transaction rules** uses the account's full current history, even outside the selected report dates.
 4. Choose **Save rule** to leave existing transactions and previews unchanged. Choose **Save and apply** after a test to also update those matching records. For a preview, you still need **Apply import** to post its transactions. Manual corrections stay protected. A saved rule persists even if you later discard that preview.
 
+Use **Rename matches to** for a shorter merchant name. For example, a rule matching “STUDIO REF” could display “Art school” for each purchase. The original description stays available for matching and review. **Ignore matches in reports** excludes those entries from budgets and cash flow. Posted entries still count in balance checks by default.
+
+Open **Edit details** to make an exception for one transaction. A personal display name and your choice to include or ignore a transaction survive statement updates. Choose **Use rule name** or **Follow reporting rules** to follow the rule again.
+
 Use **Review a saved rule** on a statement to try an existing rule. Saving edits there changes that account's rule going forward. **Transaction rules** also lets you edit, test, pause, resume or delete rules. Pausing or deleting a rule keeps existing classifications. A manual application after testing uses just the selected rule.
 
 Choose **Combine conditions** to match several fields. For example, require an amount of at least 20 and add a group that matches either of two merchant names. Amounts use positive values in the account currency. Use **Direction** to choose purchases or deposits. Mark **Case sensitive** only where capitalization matters.

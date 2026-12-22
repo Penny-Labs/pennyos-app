@@ -139,8 +139,11 @@ onMounted(() => dialog.value?.showModal())
           </label>
           <CategoryInput v-model="form.category" :account-id="accountId" />
         </div>
+        <label>Rename matches to<input v-model.trim="form.rename" maxlength="240" placeholder="Keep the current name"></label>
         <TagInput v-model="tags" />
-        <small>Leave fields blank to keep their values. Personal corrections and tag edits take precedence.</small>
+        <label class="check"><input v-model="form.ignore" type="checkbox"> Ignore matches in reports</label>
+        <small v-if="form.ignore">Matching entries stay in Transactions and are excluded from cash flow and budgets. They still count as posted for balance checks.</small>
+        <small>Blank actions keep existing values. Personal edits take priority. Rules always match the original statement.</small>
         <label>Rule status
           <select v-model="state">
             <option value="active">Active · Run on future transactions</option>
@@ -154,11 +157,15 @@ onMounted(() => dialog.value?.showModal())
       <div v-if="review" ref="results" class="notice results" role="status" tabindex="-1">
         <strong>{{ review.changes }} would change · {{ review.matched }} matched</strong>
         <small>Tested against {{ scope }}.</small>
-        <p v-if="review.protected">{{ review.protected }} protected. Corrections, personal tags, duplicates and sale details are protected.</p>
+        <p v-if="review.protected">{{ review.protected }} protected. PennyOS keeps personal edits, splits, duplicates and sale details.</p>
         <small v-if="review.examples.length < review.changes">Showing {{ review.examples.length }} examples.</small>
         <div v-for="(example, i) in review.examples" :key="i" class="entry">
           <div class="row"><span>{{ example.description }}</span><span>{{ cash(example.amount, account.currency) }}</span></div>
-          <small>{{ example.date }} · {{ classificationLabel(example.before) }} → {{ classificationLabel(example.after) }}</small>
+          <small>{{ example.date }} · {{ classificationLabel(example.before) }}<template v-if="classificationLabel(example.before) !== classificationLabel(example.after)"> → {{ classificationLabel(example.after) }}</template></small>
+          <small v-if="example.manualName">Personal display name kept</small>
+          <small v-else-if="example.rename">Name · {{ example.previousName }} → {{ example.rename }}</small>
+          <small v-if="example.manualIgnore">Personal reporting choice kept</small>
+          <small v-else-if="example.ignore">Exclude from cash flow and budgets</small>
           <small v-if="example.manualTags">Personal tags kept</small>
           <small v-else-if="example.beforeTags || example.afterTags">Tags · {{ example.beforeTags?.join(', ') || 'None' }} → {{ example.afterTags?.join(', ') || 'None' }}</small>
         </div>

@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+import { enroll } from './enrollment'
+import { checkWidths, finance } from './finance'
+import type { ImportJob } from '../app/utils/activity'
+
+test('rename statement merchants and ignore matches while keeping a personal choice across reimports', async ({ page }) => {
+  await enroll(page)
+  const { account, path, rows, send } = await finance(page)
+  const bank = await account('Everyday', 'bank', '670')
+  await rows(bank, 'ref,2026-04-01,STUDIO REF 31034,-22,USD,expense,Clubs,,')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const form = page.getByRole('dialog')
+  await page.goto(path('rules'))
+  await button('Create rule').click()
+  await form.getByLabel('Rule name').fill('Reimbursed classes')
+  await form.getByLabel('Text to match').fill('STUDIO REF')
+  await form.getByLabel('Rename matches to').fill('Art school')
+  await form.getByLabel('Ignore matches in reports').check()
+  await button('Test rule').click()
+  await expect(form).toContainText('STUDIO REF 31034 → Art school')
+  await expect(form).toContainText('Exclude from cash flow and budgets')
+  await checkWidths(page, 'rename-rule')
+  await button('Save and apply to 1').click()
+  await expect(form).toHaveCount(0)
+  await page.goto(path('transactions'))
+  const spent = page.locator('.metric-row dd').first()
+  await expect(spent).toHaveText('$0.00')
+  await button('Art school').click()
+  await expect(form).toContainText('STUDIO REF 31034')
+  await button('Create rule').click()
+  await expect(page.getByLabel('Text to match')).toHaveValue('STUDIO REF 31034')
+  await page.keyboard.press('Escape')
+  await button('Edit details').click()
+  await expect(form.getByLabel('Ignore in reports')).toBeChecked()
+  await form.getByLabel('Display name').fill('Art supplies')
+  await form.getByLabel('Ignore in reports').uncheck()
+  await button('Save details').click()
+  await expect(spent).toHaveText('$22.00')
+
+  const imports = 'finance/accounts/' + bank.id + '/imports'
+  const job = await send<ImportJob>(imports, {
+    sourceId: bank.sources[0]!.id,
+    csv: 'external_id,date,description,amount,currency,kind,category,reference,basis\n'
+      + 'ref,2026-04-01,STUDIO REF 31034,-23,USD,expense,Clubs,,\nref2,2026-04-17,STUDIO REF 88888,-18,USD,expense,Clubs,,',
+  })
+  await page.goto(path('imports', '&job=' + job.id))
+  const first = page.getByRole('row', { name: /31034/ })
+  await expect(first).toContainText('Personal display name kept')
+  await expect(first).toContainText('Personal reporting choice kept')
+  const next = page.getByRole('row', { name: /88888/ })
+  await expect(next).toContainText('Name at preview · Art school')
+  await expect(next).toContainText('Ignored in reports at preview')
+  await checkWidths(page, 'rename-preview')
+  await send('finance/imports/' + job.id + '/apply', {})
+  await page.goto(path('transactions'))
+  await expect(spent).toHaveText('$23.00')
+  await expect(button('Art school')).toBeVisible()
+  await button('Art supplies').click()
+  await button('Edit details').click()
+  await button('Use rule name').click()
+  await button('Follow reporting rules').click()
+  await expect(form.getByLabel('Ignore in reports')).toBeChecked()
+  await button('Save details').click()
+  await expect(spent).toHaveText('$0.00')
+  await expect(button('Art school')).toHaveCount(2)
+})
