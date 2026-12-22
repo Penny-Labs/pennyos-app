@@ -241,10 +241,10 @@ onMounted(load)
     <p v-if="message" class="notice" role="status">{{ message }}</p>
     <section v-if="current && target" class="panel stack" aria-label="Import details">
       <div class="row job-heading">
-        <div>
+        <AccountIdentity :account="target">
           <h2>{{ stale ? statuses.stale : statuses[current.status] }} · {{ accountLabel(target) }}</h2>
           <small>{{ sourceName(target, current.sourceId) }} · {{ target.currency }} · {{ new Date(current.createdAt).toLocaleString() }}</small>
-        </div>
+        </AccountIdentity>
         <div v-if="!uncertain" class="actions">
           <WorkspaceLink :to="book.link('imports', { target: target.id })">Preview another file</WorkspaceLink>
           <Button v-if="current.status !== 'applied'" class="link danger" label="Delete import" :disabled="blocked" @click="error = ''; removing = current" />
@@ -337,12 +337,12 @@ onMounted(load)
           </div>
           <p v-if="!jobs.length && !historyOffset">No saved imports for this selection.</p>
           <div v-for="job in jobs.slice(0, historySize)" :key="job.id" class="row entry">
-            <div>
+            <AccountIdentity :account="book.byId.value.get(job.accountId)">
               <WorkspaceLink :to="book.link('imports', { job: job.id })">
                 {{ book.accountName(job.accountId) }} · {{ statuses[job.status] }}
               </WorkspaceLink>
               <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.status === 'invalid' ? countLabel(job.counts.failed, 'error') : countLabel(job.counts.total, 'row') }}</small>
-            </div>
+            </AccountIdentity>
             <Button v-if="job.status !== 'applied'" class="link danger" label="Delete import" :disabled="blocked" @click="error = ''; removing = job" />
           </div>
           <nav v-if="historyOffset || hasOlder" class="row entry" aria-label="Import history">

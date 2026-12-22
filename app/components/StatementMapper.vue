@@ -144,10 +144,10 @@ onMounted(() => title.value?.focus())
 <template>
   <div class="stack">
     <div class="row">
-      <div>
+      <AccountIdentity :account="account">
         <h2 ref="title" tabindex="-1">Review columns</h2>
         <small>{{ file.name }} · {{ encodingLabel }} · {{ accountLabel(account) }} · {{ account.currency }} · {{ source.label }}</small>
-      </div>
+      </AccountIdentity>
       <Button type="button" class="link" label="Change file or account" :disabled="busy" @click="$emit('changeFile')" />
     </div>
     <StatementMappings

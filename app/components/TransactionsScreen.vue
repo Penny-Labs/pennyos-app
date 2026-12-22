@@ -231,7 +231,7 @@ function status(row: FlowRecord) {
               <td class="date">{{ row.entry.date }}</td>
               <td>
                 <button class="link item-name" @click="active = row.id">{{ row.entry.description }}</button>
-                <small>{{ accountName(row.accountId) }}</small>
+                <AccountCaption :account-id="row.accountId" />
                 <small class="compact-info">{{ row.entry.date }} · {{ categoryLabel(row) }}</small>
                 <TransactionFlags :transaction="row" />
               </td>

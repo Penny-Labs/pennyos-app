@@ -40,7 +40,7 @@ function sort(key: LedgerOrder) {
         <tr v-for="item in latest" :key="item.id">
           <td>
             <button class="link description" @click="active = item.id">{{ item.entry.description }}</button>
-            <small>{{ book.accountName(item.accountId) }} · {{ categoryLabel(item) }}</small>
+            <AccountCaption :account-id="item.accountId"> · {{ categoryLabel(item) }}</AccountCaption>
             <small class="compact-date">{{ item.entry.date }}</small>
           </td>
           <td class="date">{{ item.entry.date }}</td>

@@ -113,7 +113,7 @@ onMounted(load)
         <div v-for="item in visible" :key="item.id" class="rule-line entry">
           <div>
             <strong>{{ item.definition.name }}</strong>
-            <small>{{ book.accountName(item.accountId) }} · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</small>
+            <AccountCaption :account-id="item.accountId"> · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</AccountCaption>
             <small :class="{ positive: item.definition.enabled }">{{ state(item) }} · {{ item.definition.continue ? 'Continue' : 'Stop on match' }}</small>
             <small v-if="item.updatedAt">Updated {{ new Date(item.updatedAt).toLocaleDateString() }}</small>
           </div>

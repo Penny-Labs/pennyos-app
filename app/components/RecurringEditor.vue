@@ -28,10 +28,9 @@ watch(() => draft.value.kind, (kind) => {
       </select></label>
     </div>
     <label>Account
-      <select v-model="draft.accountId" @change="draft.currency = account?.currency ?? draft.currency; draft.match = ''">
+      <AccountSelect v-model="draft.accountId" :accounts="book.accounts.value.filter(a => a.capabilities.activity)" @change="draft.currency = account?.currency ?? draft.currency; draft.match = ''">
         <option value="">No account</option>
-        <option v-for="a in book.accounts.value.filter(a => a.capabilities.activity)" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option>
-      </select>
+      </AccountSelect>
     </label>
     <div class="fields">
       <label>Amount<input v-model.trim="draft.amount" inputmode="decimal" required pattern="[0-9]{1,16}([.][0-9]{1,2})?"></label>

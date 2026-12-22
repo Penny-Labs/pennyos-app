@@ -95,12 +95,14 @@ async function changeFile() {
       <h2>Import transactions</h2>
       <p class="muted">Upload a statement to review the columns, categories and duplicates before applying it.</p>
       <label v-if="accounts.length > 1 || !selected">Destination account
-        <select v-model="accountId" required :disabled="busy">
-          <option v-for="account in accounts" :key="account.id" :value="account.id">{{ accountLabel(account) }} · {{ account.currency }}</option>
-        </select>
+        <AccountSelect v-model="accountId" :accounts="accounts" required :disabled="busy" />
       </label>
       <template v-if="selected && source">
-        <p><strong v-if="accounts.length === 1">{{ accountLabel(selected) }} · {{ selected.currency }} · </strong>Source · {{ source.label }}</p>
+        <AccountIdentity v-if="accounts.length === 1" :account="selected">
+          <strong>{{ accountLabel(selected) }} · {{ selected.currency }}</strong>
+          <small>Source · {{ source.label }}</small>
+        </AccountIdentity>
+        <p v-else>Source · {{ source.label }}</p>
         <WorkspaceLink v-if="selected.sources.some(item => item.verified && item.id !== source?.id)" :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
       </template>
       <label>CSV file

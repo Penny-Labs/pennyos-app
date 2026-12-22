@@ -153,6 +153,7 @@ test('route a statement to the selected checking account and filter transactions
   const destination = page.getByLabel('Destination account')
   await destination.selectOption({ label: 'Checking · Wells Fargo · USD' })
   await expect(destination).toHaveValue(wells.id)
+  await expect(page.locator('.account-select [data-icon="wells-fargo"] img')).toBeVisible()
   await checkWidths(page, 'bank-import')
   await page.getByLabel('CSV file').setInputFiles({
     name: 'checking.csv', mimeType: 'text/csv', buffer: Buffer.from(
@@ -160,6 +161,7 @@ test('route a statement to the selected checking account and filter transactions
   })
   await page.getByRole('button', { name: 'Preview import' }).click()
   await expect(page.getByRole('heading', { name: 'Preview · Checking · Wells Fargo' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Import details' }).locator('[data-icon="wells-fargo"] img')).toBeVisible()
   await page.getByRole('button', { name: 'Apply import' }).click()
   await expect(page.getByRole('heading', { name: 'Applied · Checking · Wells Fargo' })).toBeVisible()
 
@@ -169,10 +171,14 @@ test('route a statement to the selected checking account and filter transactions
   const corner = ledger.getByRole('row', { name: /Corner store/ })
   await expect(bookshop).toContainText('Checking · Wells Fargo')
   await expect(corner).toContainText('Checking · Chase')
+  await expect(bookshop.locator('[data-icon="wells-fargo"] img')).toBeVisible()
+  await expect(corner.locator('[data-icon="chase"] img')).toBeVisible()
+  await checkWidths(page, 'bank-ledger')
   await bookshop.getByRole('button', { name: 'Bookshop' }).click()
   const detail = page.getByRole('dialog', { name: 'Transaction details' })
   await expect(detail.getByText('Checking · Wells Fargo', { exact: true })).toBeVisible()
   await expect(detail).not.toContainText('Chase')
+  await expect(detail.locator('[data-icon="wells-fargo"] img')).toBeVisible()
   await detail.getByRole('button', { name: 'Close', exact: true }).click()
   await ledger.getByLabel('Search transactions').fill('FARGO')
   await expect(bookshop).toBeVisible()
@@ -194,4 +200,5 @@ test('route a statement to the selected checking account and filter transactions
   const scope = page.getByRole('dialog').getByRole('combobox', { name: 'Account', exact: true })
   await scope.selectOption({ label: 'Checking · Wells Fargo · USD' })
   await expect(scope).toHaveValue(wells.id)
+  await expect(page.getByRole('dialog').locator('[data-icon="wells-fargo"] img')).toBeVisible()
 })

@@ -88,9 +88,9 @@ onMounted(() => dialog.value?.showModal())
       </div>
       <fieldset class="form" :disabled="busy">
         <label v-if="!rule && !props.accountId && accounts.length > 1">Account
-          <select v-model="accountId"><option v-for="a in accounts" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option></select>
+          <AccountSelect v-model="accountId" :accounts="accounts" />
         </label>
-        <p v-else class="muted">{{ accountLabel(account) }} · {{ account.currency }}</p>
+        <AccountIdentity v-else class="muted" :account="account">{{ accountLabel(account) }} · {{ account.currency }}</AccountIdentity>
         <small v-if="rule && importId">Editing this rule updates it for the account. Test it below to review this statement first.</small>
         <label>Rule name<input v-model.trim="form.name" required maxlength="100" placeholder="Weekly groceries"></label>
         <RuleConditions v-if="form.conditions" v-model="form.conditions" :level="1" />

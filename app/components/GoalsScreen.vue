@@ -65,10 +65,9 @@ async function apply(goal: SavingsGoal, deleting = false) {
   <EditDialog v-if="draft" :title="creating ? 'New savings goal' : 'Edit goal'" :busy="busy" :error="error" submit="Save goal" :disabled="stale" @confirm="apply(draft)" @cancel="draft = undefined">
     <label>Goal name<input v-model.trim="draft.name" required maxlength="100"></label>
     <label>Track progress
-      <select v-model="draft.accountId" @change="draft.currency = linked?.currency ?? draft.currency">
+      <AccountSelect v-model="draft.accountId" :accounts="choices" @change="draft.currency = linked?.currency ?? draft.currency">
         <option value="">Enter amount saved</option>
-        <option v-for="a in choices" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option>
-      </select>
+      </AccountSelect>
     </label>
     <small v-if="linked">The full dated balance is compared with this goal. It is not reserved for this purpose.</small>
     <div class="fields">

@@ -156,11 +156,11 @@ onMounted(() => {
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <Button v-if="changed" class="secondary" label="Load latest transaction" :disabled="busy" @click="load" />
       <template v-if="transaction && correction">
-        <p>
+        <AccountIdentity :account="book.byId.value.get(transaction.accountId)">
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
           <small>{{ book.accountName(transaction.accountId) }}</small>
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
-        </p>
+        </AccountIdentity>
         <slot :transaction="transaction" :can-navigate="!unsaved && !busy" />
         <div v-if="view === 'classify' && !changed && !editingClassification" class="row">
           <Button class="link" :disabled="busy" :label="transaction.details.reviewed ? 'Mark unreviewed' : 'Mark reviewed'" @click="toggleReview" />

@@ -44,12 +44,11 @@ async function save() {
 <template>
   <EditDialog title="Add transaction" :busy="busy" :error="error" :disabled="!source" submit="Save transaction" @cancel="emit('cancel')" @confirm="save">
     <label v-if="accounts.length > 1">Account
-      <select v-model="id" aria-label="Account" required>
+      <AccountSelect v-model="id" :accounts="accounts" aria-label="Account" required>
         <option value="" disabled>Choose an account</option>
-        <option v-for="a in accounts" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option>
-      </select>
+      </AccountSelect>
     </label>
-    <p v-else-if="account">{{ accountLabel(account) }} · {{ account.currency }}</p>
+    <AccountIdentity v-else-if="account" :account="account">{{ accountLabel(account) }} · {{ account.currency }}</AccountIdentity>
     <template v-if="account && source">
       <small>{{ source.label }} · This entry affects activity. Reported balances are recorded separately.</small>
       <label>Description<input v-model.trim="description" maxlength="240" required></label>
