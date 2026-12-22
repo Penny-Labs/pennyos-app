@@ -32,8 +32,8 @@ function closeMenu() {
   menuButton.value?.focus()
 }
 
-// Switching portfolio reports keeps the selected accounts and dates loaded.
-const pageKey = computed(() => page.value === 'portfolio'
+// Switching sections keeps the selected accounts and dates loaded.
+const pageKey = computed(() => ['portfolio', 'net-worth'].includes(page.value)
   ? JSON.stringify({ ...route.query, section: undefined })
   : route.fullPath)
 watch(pageKey, async () => {

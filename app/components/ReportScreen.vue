@@ -82,7 +82,7 @@ onMounted(load)
   </div>
   <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
-  <div v-if="data && !error" v-show="!refreshing" class="stack">
+  <div v-if="data && !error" v-show="!refreshing" class="stack current-report">
     <section v-if="data.period.importId" class="panel stack import-review" aria-label="Import review">
       <div class="row">
         <h2>{{ book.byId.value.get(data.period.accountIds[0]!)?.name }} · Import review</h2>

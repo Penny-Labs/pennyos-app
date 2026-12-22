@@ -7,16 +7,6 @@ function ownership(line: CompositionLine) {
   const business = book.businesses.value.find(b => b.id === line.business?.id)
   return business?.ownershipPercent ? business.ownershipPercent + '% ownership' : 'Ownership unknown'
 }
-function treatment(line: CompositionLine) {
-  switch (line.treatment) {
-    case 'asset': return line.account.method === 'reported' ? 'Reported value' : 'Sum of positions'
-    case 'debt': return 'Deducted once'
-    case 'embedded': return 'Already in ' + book.byId.value.get(line.account.embeddedIn!)?.name
-    case 'underlying_business': return 'Replaced by selected business accounts'
-    case 'excluded': return 'Excluded by account setting'
-    case 'unsupported_fx': return 'No FX conversion'
-  }
-}
 </script>
 
 <template>
@@ -40,7 +30,7 @@ function treatment(line: CompositionLine) {
           </td>
           <td class="number">
             <strong>{{ ['asset', 'debt'].includes(line.treatment) ? signedCash(line.contribution) : 'Omitted' }}</strong>
-            <small>{{ treatment(line) }}</small>
+            <small>{{ balanceTreatment(line, book.byId.value.get(line.account.embeddedIn ?? '')?.name) }}</small>
           </td>
         </tr>
       </tbody>

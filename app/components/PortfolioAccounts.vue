@@ -3,7 +3,7 @@ import type { CompositionLine, ReportPeriod } from '~/utils/reports'
 import type { Account, SourceField } from '~/utils/finance'
 const props = defineProps<{ investments: CompositionLine[], period: ReportPeriod }>()
 const book = useBook()
-const sections = { accounts: 'By account', holdings: 'Holdings', targets: 'Target mix', income: 'Investment income' }
+const sections = { accounts: 'By account', holdings: 'Holdings', targets: 'Target mix', income: 'Investment income', statement: 'Statement' }
 const route = useRoute()
 const tab = computed(() => {
   const section = route.query.section

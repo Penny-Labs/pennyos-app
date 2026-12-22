@@ -211,3 +211,32 @@
   .penny .workspace-tools { justify-content: flex-start; gap: 8px; }
   .penny .workspace-tools .selector { width: 100%; }
 }
+
+/* Keep a printed statement separate from navigation, account selectors and filters. */
+@media print {
+  .penny:has(.balance-statement) {
+    --ground: #fff;
+    --panel: #fff;
+    --raised: #fff;
+    --line: #c9cbd2;
+    --text: #17191f;
+    --muted: #42444d;
+    color-scheme: light;
+    font-size: 10pt;
+    min-height: 0;
+  }
+  .penny:has(.balance-statement) :is(.shell, .canvas, .current-report, .balance-statement) {
+    display: block;
+    width: auto;
+    padding: 0;
+    min-height: 0;
+  }
+  .penny:has(.balance-statement) > .skip-link,
+  .penny:has(.balance-statement) :is(.shell, .canvas, .current-report) > :not(.balance-statement):not(:has(.balance-statement)),
+  .penny .balance-statement .actions { display: none; }
+  .balance-statement > * + * { margin-top: 12pt; }
+  .penny .balance-statement :is(th, td) { padding-block: 5pt; }
+  .penny .balance-statement small { font-size: 9pt; }
+  .balance-statement :is(tr, dl, .statement-header) { break-inside: avoid; }
+  .balance-statement caption { break-after: avoid; }
+}

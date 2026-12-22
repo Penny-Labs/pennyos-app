@@ -26,7 +26,7 @@ function open() {
 function apply() {
   dialog.value?.close()
   book.go(props.page, {
-    section: props.page === 'portfolio' ? route.query.section : undefined,
+    section: ['portfolio', 'net-worth'].includes(props.page) ? route.query.section : undefined,
     from: start.value, through: end.value, currency: props.period.currency === 'USD' ? undefined : props.period.currency,
     accounts: chosen.value.length === book.accounts.value.length ? undefined : chosen.value.join(','),
   })

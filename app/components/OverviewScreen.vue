@@ -16,6 +16,8 @@ const parts = [
 ].filter(part => part.amount.expected)
 const snapshot = computed(() => composition.filter(line => line.treatment === 'asset' || line.treatment === 'debt'))
 const investments = computed(() => composition.filter(line => line.account.capabilities.holdings))
+const route = useRoute()
+const statement = computed(() => !overview && route.query.section === 'statement' && (!isPortfolio || investments.value.length > 0))
 const omitted = computed(() => composition.filter(line => ['excluded', 'underlying_business', 'embedded'].includes(line.treatment)))
 const coverage = computed(() => {
   const messages = [value.known + ' of ' + value.expected + ' values known in USD.']
@@ -32,7 +34,7 @@ const coverage = computed(() => {
     <div><WorkspaceLink class="action-link" :to="book.link('accounts', { record: 'new' })">Add your first account</WorkspaceLink></div>
   </section>
   <template v-else>
-    <section v-if="!isPortfolio || investments.length" class="panel stack position" aria-labelledby="position-title">
+    <section v-if="!statement && (!isPortfolio || investments.length)" class="panel stack position" aria-labelledby="position-title">
       <div class="figures" :class="{ paired: isPortfolio || parts.length === 1 }">
         <div>
           <h2 id="position-title">{{ isPortfolio ? 'Portfolio value' : 'Net worth' }}</h2>
@@ -77,8 +79,12 @@ const coverage = computed(() => {
     </div>
     <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
     <template v-else>
-      <NetWorthBreakdown :composition="composition" />
-      <BalanceGroups :composition="composition" />
+      <div class="actions switch-view" role="group" aria-label="Net worth reports">
+        <button class="secondary" :aria-pressed="!statement" @click="book.go('net-worth')">Breakdown</button>
+        <button class="secondary" :aria-pressed="statement" @click="book.go('net-worth', { section: 'statement' })">Statement</button>
+      </div>
+      <NetWorthBreakdown v-if="!statement" :composition="composition" />
+      <BalanceGroups v-if="!statement" :composition="composition" />
     </template>
     <div v-if="overview?.recent.length" :class="{ 'columns panels': spending.length }">
       <RecentTransactions :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
@@ -86,7 +92,8 @@ const coverage = computed(() => {
         <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
       </AmountBars>
     </div>
-    <SnapshotHistory v-if="value.expected" :report="report" :portfolio="isPortfolio" />
+    <BalanceStatement v-if="statement" :report="report" :portfolio="isPortfolio" />
+    <SnapshotHistory v-else-if="value.expected" :report="report" :portfolio="isPortfolio" />
   </template>
 </template>
 
