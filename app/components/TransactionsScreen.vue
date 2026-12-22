@@ -15,9 +15,10 @@ const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.flatMap(transactionCategories))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
-const defaults = { merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
-const filters = reactive({ ...defaults, merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
+const defaults = { review: '', merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
+const filters = reactive({ ...defaults, review: query.review === 'open' || query.review === 'done' ? query.review : '', merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
+const unchecked = computed(() => records.value.filter(row => !row.details.reviewed).length)
 const filtered = computed(() => Object.keys(defaults).some(k => filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
 const minimum = computed(() => amountInput(filters.minimum))
 const maximum = computed(() => amountInput(filters.maximum))
@@ -37,6 +38,8 @@ const matches = computed(() => {
   const search = filters.search.trim().toLowerCase()
   return records.value.filter((row) => {
     const entry = row.entry
+    if (filters.review === 'open' && row.details.reviewed) return false
+    if (filters.review === 'done' && !row.details.reviewed) return false
     if (filters.merchant && entry.description !== filters.merchant) return false
     if (filters.category !== null && !transactionCategories(row).includes(filters.category)) return false
     if (filters.kind && filters.kind !== entry.kind) return false
@@ -102,7 +105,7 @@ function status(row: FlowRecord) {
 
 <template>
   <section v-if="!records.length" class="panel stack">
-    <h2>No transactions for these dates</h2>
+    <h2>{{ report.period.importId ? 'No current transactions from this import' : 'No transactions for these dates' }}</h2>
     <div class="actions">
       <WorkspaceLink v-if="report.period.from !== '0001-01-01'" :to="book.link('transactions', { from: '0001-01-01', through: undefined, accounts: undefined })">View all dates and accounts</WorkspaceLink>
       <WorkspaceLink :to="book.link('imports')">Import a statement</WorkspaceLink>
@@ -118,6 +121,11 @@ function status(row: FlowRecord) {
           <WorkspaceLink :to="book.link('imports')">Import</WorkspaceLink>
           <button v-if="matches.length" class="secondary" @click="download">{{ selected.size ? 'Export selected (' + selected.size + ')' : 'Export CSV' }}</button>
         </div>
+      </div>
+      <div class="actions switch-view" role="group" aria-label="Review status">
+        <button class="secondary" :aria-pressed="!filters.review" @click="filters.review = ''">All</button>
+        <button class="secondary" :aria-pressed="filters.review === 'open'" @click="filters.review = 'open'">Unreviewed ({{ unchecked }})</button>
+        <button class="secondary" :aria-pressed="filters.review === 'done'" @click="filters.review = 'done'">Reviewed ({{ records.length - unchecked }})</button>
       </div>
       <div class="toolbar">
         <label class="search">Search transactions<input v-model="filters.search" type="search" placeholder="Name, category, notes or tags"></label>
@@ -208,6 +216,10 @@ function status(row: FlowRecord) {
         </table>
         <PageControls v-model:page="page" v-model:size="size" name="Transaction" :total="matches.length" />
       </template>
+      <div v-else-if="!invalid && filters.review === 'open' && !unchecked" class="row">
+        <p role="status">All transactions in this list have been reviewed.</p>
+        <button class="link" @click="Object.assign(filters, defaults)">View all transactions</button>
+      </div>
       <p v-else-if="!invalid" role="status">No transactions match. Clear a filter or expand the date range.</p>
     </section>
     <div v-if="spending.length" class="columns panels">
@@ -217,7 +229,7 @@ function status(row: FlowRecord) {
     <BatchEditor
 v-if="editing" :entries="selection" @close="editing = false"
       @saved="editing = false; $emit('saved', $event)" @reload="editing = false; $emit('reload')" />
-    <TransactionDetail v-if="active" :id="active" @close="closeEntry" @saved="$emit('saved', $event)" />
+    <TransactionDetail v-if="active" :id="active" :import-id="report.period.importId" @close="closeEntry" @saved="$emit('saved', $event)" />
   </template>
 </template>
 

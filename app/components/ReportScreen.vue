@@ -33,6 +33,8 @@ for (const key of ['from', 'through', 'accounts']) {
 
 if (['transactions', 'insights'].includes(props.page) && typeof query.currency === 'string') filters.currency = query.currency
 
+if (props.page === 'transactions' && typeof query.importId === 'string') filters.importId = query.importId
+
 async function load() {
   error.value = ''
   refreshing.value = !!data.value
@@ -72,7 +74,18 @@ onMounted(load)
   <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
   <div v-if="data && !error" v-show="!refreshing" class="stack">
-    <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load">
+    <section v-if="data.period.importId" class="panel stack" aria-label="Import review">
+      <div class="row">
+        <h2>{{ book.byId.value.get(data.period.accountIds[0]!)?.name }} · Import review</h2>
+        <div class="actions">
+          <WorkspaceLink :to="book.link('imports', { job: data.period.importId })">Open import</WorkspaceLink>
+          <WorkspaceLink :to="book.link('transactions', { from: '0001-01-01', accounts: data.period.accountIds[0], currency: data.period.currency })">All account transactions</WorkspaceLink>
+          <Button class="link" label="Refresh" @click="load" />
+        </div>
+      </div>
+      <small>Only current entries added or updated by this import appear here. Duplicates and entries updated by a later file stay out of this list.</small>
+    </section>
+    <ReportFilters v-else-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load">
       <button v-if="eligible.length && ['overview', 'activity', 'transactions'].includes(page)" aria-haspopup="dialog" @click="adding = true">Add transaction</button>
     </ReportFilters>
     <NewTransaction v-if="adding" :accounts="eligible" :period="data.period" @saved="record" @cancel="adding = false" />

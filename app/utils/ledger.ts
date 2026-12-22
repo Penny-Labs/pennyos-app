@@ -78,7 +78,7 @@ export function transactionTags(row: Transaction) {
   return row.details.tags ?? row.rule?.tags ?? []
 }
 
-export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Currency,Kind,Treatment,Channel,Notes,Pending,Ignored,Tax deductible,Reference,Split part,Split review\r\n'
+export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Currency,Kind,Treatment,Channel,Notes,Pending,Ignored,Tax deductible,Reference,Split part,Split review,Reviewed\r\n'
 
 // Spreadsheets interpret formulas even inside quoted CSV cells. Only the
 // API-validated signed decimal is written as a numeric field.
@@ -92,7 +92,7 @@ export function exportRow(row: FlowRecord, account: string) {
   return [
     entry.date, csvText(entry.description), csvText(account), csvText(entry.category), csvText(transactionTags(row).join(', ')),
     entry.amount, entry.currency, entry.kind, row.treatment, csvText(details.channel), csvText(details.notes),
-    !!details.pending, !!details.ignored, !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview,
+    !!details.pending, !!details.ignored, !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview, !!details.reviewed,
   ].join(',') + '\r\n'
 }
 

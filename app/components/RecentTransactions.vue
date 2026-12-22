@@ -2,9 +2,13 @@
 import type { FlowRecord, ReportPeriod } from '~/utils/reports'
 import type { LedgerOrder } from '~/utils/ledger'
 
-const props = defineProps<{ records: FlowRecord[], period: ReportPeriod }>()
+const props = defineProps<{ records: FlowRecord[], period: ReportPeriod, unreviewed?: number }>()
 const emit = defineEmits<{ saved: [message?: string] }>()
 const book = useBook()
+const scope = computed(() => {
+  const p = props.period
+  return { from: p.from, through: p.through, currency: p.currency, accounts: p.accountIds.length === book.accounts.value.length ? undefined : p.accountIds.join(',') }
+})
 const active = ref('')
 const field = ref<LedgerOrder>('date')
 const ascending = ref(false)
@@ -20,8 +24,9 @@ function sort(key: LedgerOrder) {
   <section class="panel stack recent" aria-label="Recent transactions">
     <div class="row">
       <h2>Recent transactions</h2>
-      <WorkspaceLink :to="book.link('transactions', { from: period.from, through: period.through, currency: period.currency, accounts: period.accountIds.length === book.accounts.value.length ? undefined : period.accountIds.join(',') })">View all</WorkspaceLink>
+      <WorkspaceLink :to="book.link('transactions', scope)">View all</WorkspaceLink>
     </div>
+    <WorkspaceLink v-if="unreviewed" :to="book.link('transactions', { ...scope, review: 'open' })">{{ countLabel(unreviewed, 'transaction') }} awaiting review</WorkspaceLink>
     <table>
       <caption class="sr-only">Latest entries for these dates</caption>
       <thead>

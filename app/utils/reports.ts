@@ -2,6 +2,7 @@ import type { Account, Business } from './finance'
 import type { Transaction } from './activity'
 
 export interface ReportPeriod {
+  importId?: string
   from: string
   through: string
   accountIds: string[]
@@ -24,6 +25,7 @@ export interface FlowTotals {
   pending: number
   ignored: number
   uncertain: number
+  unreviewed?: number
   unmatched: number
   noActivity: number
   stale: number

@@ -67,6 +67,7 @@ async function submit() {
     <small v-if="!followRules">Your tags override rules. <button type="button" class="link" @click="useSuggested">Use rule tags{{ suggested ? ' · ' + suggested : '' }}</button></small>
     <label>Notes<textarea v-model="draft.notes" rows="3" maxlength="2000" /></label>
     <div>
+      <label class="check"><input v-model="draft.reviewed" type="checkbox"> Reviewed</label>
       <label class="check"><input v-model="draft.taxDeductible" type="checkbox"> Tax deductible</label>
       <label class="check"><input v-model="draft.pending" type="checkbox"> Pending</label>
       <label class="check"><input v-model="draft.ignored" type="checkbox"> Ignore in reports</label>

@@ -16,7 +16,7 @@ const amount = ref('')
 const basis = ref('')
 const classification = ref<Classification>({ kind: 'unclassified', category: '', reference: '' })
 const tags = ref('')
-const details = reactive({ notes: '', channel: '', ignored: false, pending: false, taxDeductible: false })
+const details = reactive({ notes: '', channel: '', ignored: false, pending: false, taxDeductible: false, reviewed: false })
 const busy = ref(false)
 const error = ref('')
 const outside = computed(() => props.period && (date.value < props.period.from || date.value > props.period.through))
@@ -70,6 +70,7 @@ async function save() {
           <label>Notes<textarea v-model="details.notes" rows="2" maxlength="2000" /></label>
           <label>Payment channel<input v-model.trim="details.channel" maxlength="80" placeholder="Card, cash, online…"></label>
           <div>
+            <label class="check"><input v-model="details.reviewed" type="checkbox"> Reviewed</label>
             <label class="check"><input v-model="details.taxDeductible" type="checkbox"> Tax deductible</label>
             <label class="check"><input v-model="details.pending" type="checkbox"> Pending</label>
             <label class="check"><input v-model="details.ignored" type="checkbox"> Ignore in reports</label>

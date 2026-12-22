@@ -42,6 +42,7 @@ export interface TransactionDetails {
   pending?: boolean
   ignored?: boolean
   taxDeductible?: boolean
+  reviewed?: boolean
 }
 export type SplitPart = { category: string, amount: string, notes?: string, ignored?: boolean }
 export type SplitPlan = { amount: string, kind: Classification['kind'], parts: SplitPart[], needsReview?: boolean }

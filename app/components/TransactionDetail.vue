@@ -50,6 +50,23 @@ async function load() {
   }
 }
 
+async function toggleReview() {
+  if (!transaction.value || busy.value || changed.value) return
+  const { id, reviewKey, details } = transaction.value
+  saving.value = true
+  error.value = ''
+  try {
+    await book.request('transactions/batch', { entries: [{ id, reviewKey }], changes: { reviewed: !details.reviewed } })
+    emit('saved', details.reviewed ? 'Returned to unreviewed transactions.' : 'Transaction reviewed.')
+    dialog.value?.close()
+  }
+  catch (e) {
+    changed.value = e instanceof ApiError && e.code === 'transaction_changed'
+    error.value = messageFor(e)
+  }
+  finally { saving.value = false }
+}
+
 async function save(reset = false) {
   if (busy.value || !transaction.value || changed.value) return
   saving.value = true
@@ -90,6 +107,10 @@ onMounted(() => {
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
         <slot :transaction="transaction" />
+        <div v-if="view === 'classify' && !changed" class="row">
+          <Button class="link" :disabled="busy" :label="transaction.details.reviewed ? 'Mark unreviewed' : 'Mark reviewed'" @click="toggleReview" />
+          <small>A changed statement entry returns to review.</small>
+        </div>
         <p v-if="transaction.split?.needsReview" class="notice">The amount or type changed. Update or remove this split to include the transaction in reports.</p>
         <div class="actions switch-view" role="group" aria-label="Transaction options">
           <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'classify'" @click="view = 'classify'">{{ transaction.split ? 'Breakdown' : 'Classification' }}</button>

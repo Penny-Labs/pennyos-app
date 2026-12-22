@@ -78,7 +78,7 @@ const coverage = computed(() => {
       <BalanceGroups :composition="composition" />
     </template>
     <div v-if="page === 'overview' && report.recent.length" :class="{ 'columns panels': spending.length }">
-      <RecentTransactions :records="report.recent" :period="report.period" @saved="$emit('saved', $event)" />
+      <RecentTransactions :records="report.recent" :unreviewed="report.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
       <AmountBars v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
         <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
       </AmountBars>

@@ -273,7 +273,13 @@ onMounted(load)
           <small v-if="current.status === 'preview'">{{ previewHint }}</small>
           <div class="actions">
             <Button v-if="current.status === 'preview'" label="Apply import" :disabled="blocked" @click="apply" />
-            <WorkspaceLink v-else-if="activeSource" :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+            <template v-else-if="activeSource">
+              <WorkspaceLink
+                v-if="current.counts.insert || current.counts.update" class="action-link"
+                :to="book.link('transactions', { importId: jobId, currency: target.currency, accounts: undefined, from: undefined, through: undefined })"
+              >Review imported transactions</WorkspaceLink>
+              <WorkspaceLink :to="book.link('accounts', { record: target.id })">View account activity</WorkspaceLink>
+            </template>
             <p v-else class="notice">
               This statement used a previous source. Current activity and reports use a different source.
               <WorkspaceLink :to="book.link('accounts', { record: target.id })">Review account sources</WorkspaceLink>
