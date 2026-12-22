@@ -78,9 +78,11 @@ onMounted(() => { if (book.accounts.value.length) void load() })
     <section v-if="history.length" class="panel stack">
       <div class="row"><h2>Recent imports</h2><WorkspaceLink :to="book.link('imports')">Manage imports</WorkspaceLink></div>
       <div v-for="job in history" :key="job.id" class="row entry">
-        <WorkspaceLink :to="book.link('imports', { job: job.id })">
-          {{ book.accountName(job.accountId) }} · {{ job.status === 'invalid' ? 'Needs correction' : job.status }}
-        </WorkspaceLink>
+        <AccountIdentity :account="book.byId.value.get(job.accountId)">
+          <WorkspaceLink :to="book.link('imports', { job: job.id })">
+            {{ book.accountName(job.accountId) }} · {{ job.status === 'invalid' ? 'Needs correction' : job.status }}
+          </WorkspaceLink>
+        </AccountIdentity>
         <small>{{ new Date(job.createdAt).toLocaleDateString() }} · {{ countLabel(job.counts.total, 'row') }}</small>
       </div>
     </section>

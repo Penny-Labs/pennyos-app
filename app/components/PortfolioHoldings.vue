@@ -53,10 +53,10 @@ function money(amount: bigint | null) {
             <tr v-if="open === h.symbol" class="sources">
               <td colspan="4">
                 <div v-for="{ account, position } in h.lots" :key="account.id" class="row">
-                  <div>
+                  <AccountIdentity :account="account">
                     <WorkspaceLink :to="book.link('accounts', { record: account.id })">{{ accountLabel(account) }}</WorkspaceLink>
                     <small>{{ account.positionsDate }} · {{ countLabel(position.quantity, 'unit') }}</small>
-                  </div>
+                  </AccountIdentity>
                   <div class="number">
                     {{ cash(position.value) }}
                     <small v-if="h.symbol !== 'CASH'">Basis · {{ position.basis === null ? 'Unknown' : cash(position.basis) }}</small>

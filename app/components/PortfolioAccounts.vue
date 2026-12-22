@@ -36,12 +36,12 @@ function authority(item: Account, field: SourceField) {
   <PortfolioTargets v-if="investments.length && tab === 'targets'" :recorded="recorded" :all-accounts="allAccounts" />
   <section v-for="line in tab === 'accounts' ? investments : []" :key="line.account.id" class="panel stack" :aria-labelledby="'holding-' + line.account.id">
     <div class="row">
-      <div>
+      <AccountIdentity :account="line.account">
         <h2 :id="'holding-' + line.account.id">
           <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
         </h2>
         <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
-      </div>
+      </AccountIdentity>
       <div class="number">
         <strong>{{ cash(line.account.balance, line.account.currency) }} {{ line.account.currency }}</strong>
         <small>{{ line.account.effective || 'No valuation' }}{{ line.account.stale ? ' · Stale' : '' }}</small>

@@ -42,7 +42,10 @@ onMounted(() => { if (!props.account) void load() })
     <div v-if="error" class="row"><p role="alert" class="error">{{ error }}</p><button class="link" @click="load">Reload archive</button></div>
     <small v-if="archived.length">Restoring an account includes its history in reports again.</small>
     <div v-for="item in archived" :key="item.id" class="row entry">
-      <div>{{ accountLabel(item) }}<small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.currency }}</small></div>
+      <AccountIdentity :account="item">
+        {{ accountLabel(item) }}
+        <small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.currency }}</small>
+      </AccountIdentity>
       <button class="secondary" :aria-label="'Restore ' + accountLabel(item)" :disabled="busy" @click="change(item)">Restore</button>
     </div>
   </section>

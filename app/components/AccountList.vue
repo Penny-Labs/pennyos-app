@@ -56,8 +56,10 @@ watch([search, kind, order], () => { offset.value = 0 })
         <tbody>
           <tr v-for="item in visible" :key="item.id">
             <td>
-              <WorkspaceLink :to="link('accounts', { record: item.id })">{{ accountLabel(item) }}</WorkspaceLink>
-              <small>{{ kinds[item.kind] }} · {{ ownerName(item) }}{{ item.included ? '' : ' · Excluded' }}</small>
+              <AccountIdentity :account="item">
+                <WorkspaceLink :to="link('accounts', { record: item.id })">{{ accountLabel(item) }}</WorkspaceLink>
+                <small>{{ kinds[item.kind] }} · {{ ownerName(item) }}{{ item.included ? '' : ' · Excluded' }}</small>
+              </AccountIdentity>
             </td>
             <td class="number">
               {{ cash(item.balance, item.currency) }} {{ item.currency }}

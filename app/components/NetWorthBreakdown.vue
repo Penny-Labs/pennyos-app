@@ -22,11 +22,13 @@ function ownership(line: CompositionLine) {
       <tbody>
         <tr v-for="line in composition" :key="line.account.id">
           <td>
-            <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
-            <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
-            <small v-if="line.business">{{ ownership(line) }}</small>
-            <small>{{ cash(line.account.balance, line.account.currency) }} {{ line.account.currency }} · {{ sourceName(line.account, line.account.valueSource) }}</small>
-            <small>{{ line.account.effective || 'Undated' }}{{ line.account.stale ? ' · Stale' : '' }}</small>
+            <AccountIdentity :account="line.account">
+              <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
+              <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
+              <small v-if="line.business">{{ ownership(line) }}</small>
+              <small>{{ cash(line.account.balance, line.account.currency) }} {{ line.account.currency }} · {{ sourceName(line.account, line.account.valueSource) }}</small>
+              <small>{{ line.account.effective || 'Undated' }}{{ line.account.stale ? ' · Stale' : '' }}</small>
+            </AccountIdentity>
           </td>
           <td class="number">
             <strong>{{ ['asset', 'debt'].includes(line.treatment) ? signedCash(line.contribution) : 'Omitted' }}</strong>

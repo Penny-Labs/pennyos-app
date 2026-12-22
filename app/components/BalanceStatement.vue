@@ -66,9 +66,11 @@ function printStatement() {
       <tbody>
         <tr v-for="item in rows" :key="item.account.id">
           <th scope="row">
-            <strong>{{ accountLabel(item.account) }}</strong>
-            <small>{{ kinds[item.account.kind] }} · {{ book.ownerName(item.account) }}</small>
-            <small>{{ item.source }}<span class="as-of">{{ item.account.effective || 'Undated' }}{{ item.account.stale ? ' · Stale' : '' }}</span></small>
+            <AccountIdentity :account="item.account">
+              <strong>{{ accountLabel(item.account) }}</strong>
+              <small>{{ kinds[item.account.kind] }} · {{ book.ownerName(item.account) }}</small>
+              <small>{{ item.source }}<span class="as-of">{{ item.account.effective || 'Undated' }}{{ item.account.stale ? ' · Stale' : '' }}</span></small>
+            </AccountIdentity>
           </th>
           <td class="number">
             <strong>{{ item.counted ? signedCash(item.value) : 'Omitted' }}</strong>

@@ -78,10 +78,10 @@ onMounted(load)
   <template v-else>
     <section class="panel stack">
       <div class="row">
-        <div>
+        <AccountIdentity :account="item">
           <h2>{{ accountLabel(item) }}</h2>
           <small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.included ? 'Included' : 'Excluded from totals' }}</small>
-        </div>
+        </AccountIdentity>
         <div class="number">
           <strong>{{ cash(item.balance, item.currency) }} {{ item.currency }}</strong>
           <small>{{ item.capabilities.debt ? 'Owed' : item.method === 'components' ? 'Total holdings' : 'Reported value' }}</small>

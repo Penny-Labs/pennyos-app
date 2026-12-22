@@ -41,6 +41,11 @@ test('distinguish two Checking accounts by bank and edit the bank independently'
   const wells = page.getByRole('link', { name: 'Checking · Wells Fargo', exact: true })
   await expect(chase).toBeVisible()
   await expect(wells).toBeVisible()
+  for (const [bank, icon] of [['Wells Fargo', 'wells-fargo'], ['Chase', 'chase']] as const) {
+    const logo = page.getByRole('row', { name: new RegExp('Checking · ' + bank) }).locator('[data-icon="' + icon + '"] img')
+    await expect(logo).toBeVisible()
+    expect(await logo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
   await checkWidths(page, 'bank-accounts')
   await page.getByLabel('Find an account').fill('wells')
   await expect(chase).toHaveCount(0)
@@ -62,6 +67,80 @@ test('distinguish two Checking accounts by bank and edit the bank independently'
   await page.getByRole('button', { name: 'Save account' }).click()
   await expect(page.getByRole('row', { name: /Checking · Community Credit Union/ })).toContainText('$125.00')
   await expect(page.getByRole('row', { name: /Checking · Chase/ })).toContainText('$250.00')
+})
+
+test('search the local directory, keep manual names and recognize existing bank aliases', async ({ page }) => {
+  await enroll(page)
+  const { account, path } = await finance(page)
+  await account('Everyday', 'bank', '100', { institution: 'Wells Fargo Bank, N.A.' })
+  await page.goto(path('accounts'))
+  const existing = page.getByRole('row', { name: /Everyday · Wells Fargo Bank, N.A./ })
+  await expect(existing.locator('[data-icon="wells-fargo"] img')).toBeVisible()
+
+  const otherOrigins: string[] = []
+  const origin = new URL(page.url()).origin
+  page.on('request', request => {
+    if (request.url().startsWith('http') && new URL(request.url()).origin !== origin) otherOrigins.push(request.url())
+  })
+  await page.goto(path('accounts', '&record=new'))
+  await page.getByLabel('Account name').fill('Savings')
+  const bank = page.getByRole('combobox', { name: /Bank or institution/ })
+  await bank.fill('PNC')
+  const pnc = page.getByRole('option', { name: 'PNC Bank', exact: true }).locator('img')
+  await expect(pnc).toHaveAttribute('src', /^data:image\/webp/)
+  await expect(pnc).toHaveJSProperty('naturalWidth', 96)
+  await bank.fill('sea isle')
+  const local = page.getByRole('option', { name: '1st Bank of Sea Isle City', exact: true })
+  await expect(local).toBeVisible()
+  await local.click()
+  await expect(bank).toHaveValue('1st Bank of Sea Isle City')
+  await expect(page.locator('.picker-control [data-initials="1B"]')).toBeVisible()
+
+  await bank.fill('Chase County Credit Union')
+  await expect(page.getByRole('option', { name: 'Use “Chase County Credit Union”' })).toBeVisible()
+  await bank.press('Escape')
+  await expect(bank).toHaveValue('Chase County Credit Union')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(page.locator('.picker-control [data-icon="chase"]')).toHaveCount(0)
+
+  const custom = 'Torchflower Cooperative'
+  await bank.fill(custom)
+  await page.getByRole('option', { name: 'Use “' + custom + '”' }).click()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Savings · ' + custom })).toBeVisible()
+  await expect(page.locator('.account-identity [data-initials="TC"]').first()).toBeVisible()
+  await page.goto(path('accounts', '&record=new'))
+  await bank.fill('torch')
+  await expect(page.getByRole('option', { name: custom, exact: true })).toBeVisible()
+  await bank.press('Tab')
+  await expect(bank).toHaveValue('torch')
+  await page.goto(path('accounts', '&record=new&mode=fixture'))
+  await bank.fill('torch')
+  await expect(page.getByRole('option', { name: 'Use “torch”' })).toBeVisible()
+  await expect(page.getByRole('option', { name: custom, exact: true })).toHaveCount(0)
+  expect(otherOrigins).toEqual([])
+})
+
+test.describe('phone layout', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  test('choose a bank by touch and keep a partial match when entering a name manually', async ({ page }) => {
+    await enroll(page)
+    const { path } = await finance(page)
+    await page.goto(path('accounts', '&record=new'))
+    await page.getByLabel('Account name').fill('Checking')
+    const field = page.getByLabel('Bank or institution')
+    await field.tap()
+    await page.getByRole('option', { name: 'Chase', exact: true }).tap()
+    await expect(field).toHaveValue('Chase')
+    await page.getByRole('button', { name: 'Clear institution' }).tap()
+    await field.fill('Wells')
+    await expect(page.getByRole('option', { name: 'Wells Fargo', exact: true })).toBeVisible()
+    await page.getByRole('option', { name: 'Use “Wells”' }).tap()
+    await expect(field).toHaveValue('Wells')
+    await page.getByRole('button', { name: 'Create account' }).tap()
+    await expect(page.getByRole('heading', { name: 'Checking · Wells', exact: true })).toBeVisible()
+  })
 })
 
 test('route a statement to the selected checking account and filter transactions by bank', async ({ page }) => {

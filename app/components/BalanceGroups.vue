@@ -30,10 +30,10 @@ const groups = computed(() => {
         <small v-if="group.known !== group.items.length">{{ group.known }} contributing</small>
       </summary>
       <div v-for="line in group.items" :key="line.account.id" class="row entry">
-        <div>
+        <AccountIdentity :account="line.account">
           <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
           <small>{{ line.account.effective || 'No balance' }}{{ line.account.stale ? ' · Stale' : '' }}</small>
-        </div>
+        </AccountIdentity>
         <span class="number">
           {{ line.contribution === null ? '—' : cash(line.contribution) }}
           <small v-if="line.contribution === null">{{ ({ excluded: 'Excluded', embedded: 'Included in equity', unsupported_fx: 'No FX conversion', underlying_business: 'Underlying accounts counted', asset: 'Unknown', debt: 'Unknown' })[line.treatment] }}</small>

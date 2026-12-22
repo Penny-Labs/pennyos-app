@@ -80,6 +80,7 @@ function lastMonth() {
           </div>
           <label v-for="item in book.accounts.value" :key="item.id" class="check">
             <input v-model="chosen" type="checkbox" :value="item.id">
+            <BankIcon v-if="item.institution" :name="item.institution" />
             <span>{{ accountLabel(item) }}<small>{{ book.ownerName(item) }} · {{ item.currency }}{{ item.included ? '' : ' · Excluded from totals' }}</small></span>
           </label>
         </fieldset>
