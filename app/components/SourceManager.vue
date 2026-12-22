@@ -101,7 +101,7 @@ async function save(id?: string) {
       v-if="declining" :title="'Decline match for ' + declining.label + '?'" action="Decline match"
       :busy="busy" :error="error" @cancel="declining = undefined; error = ''" @confirm="decline"
     >
-      <p>Remove the proposed match for {{ declining.reference }} from {{ account.name }}. Verified sources and financial records stay unchanged.</p>
+      <p>Remove the proposed match for {{ declining.reference }} from {{ accountLabel(account) }}. Verified sources and financial records stay unchanged.</p>
     </ConfirmRemoval>
   </section>
 </template>

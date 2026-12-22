@@ -79,7 +79,7 @@ onMounted(load)
     <section class="panel stack">
       <div class="row">
         <div>
-          <h2>{{ item.name }}</h2>
+          <h2>{{ accountLabel(item) }}</h2>
           <small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.included ? 'Included' : 'Excluded from totals' }}</small>
         </div>
         <div class="number">
@@ -88,7 +88,7 @@ onMounted(load)
         </div>
       </div>
       <p>{{ sourceName(item, item.valueSource) }} · {{ item.effective || 'No valuation yet' }}{{ item.stale ? ' · Stale (over 30 days old)' : '' }}</p>
-      <p v-if="parent">Already deducted from {{ parent.name }} when both accounts are included.</p>
+      <p v-if="parent">Already deducted from {{ accountLabel(parent) }} when both accounts are included.</p>
       <p v-if="!item.capabilities.activity" class="muted">Valuations only. Transaction imports are unavailable for this type.</p>
       <details>
         <summary>Edit account</summary>

@@ -80,6 +80,7 @@ const errors: Record<string, string> = {
   transaction_removed: 'This manual entry was removed. Restore it from the account before trying again.',
   transaction_changed: 'This transaction changed since you opened it. Load the latest transaction to replace your draft and review it again.',
   invalid_name: 'Enter a name of up to 120 characters without control characters.',
+  invalid_institution: 'Enter a bank or institution name of up to 120 characters without control characters.',
   invalid_amount: 'Use a decimal amount with up to 16 whole digits and two decimal places.',
   negative_amount: 'Enter a positive amount or zero for debts and positions.',
   invalid_selection: 'Choose one data mode and a valid selection.',

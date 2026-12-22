@@ -13,8 +13,8 @@ const size = computed(() => compact.value ? 5 : 12)
 const matches = computed(() => {
   if (props.snapshot) return props.snapshot.map(line => line.account)
   const items = accounts.value.filter(a => (!kind.value || a.kind === kind.value)
-    && a.name.toLowerCase().includes(search.value.trim().toLowerCase()))
-  return items.sort((a, b) => order.value === 'date' ? b.effective.localeCompare(a.effective) : a.name.localeCompare(b.name))
+    && accountLabel(a).toLowerCase().includes(search.value.trim().toLowerCase()))
+  return items.sort((a, b) => order.value === 'date' ? b.effective.localeCompare(a.effective) : accountLabel(a).localeCompare(accountLabel(b)))
 })
 const visible = computed(() => matches.value.slice(offset.value, offset.value + size.value))
 watch([search, kind, order], () => { offset.value = 0 })
@@ -30,7 +30,7 @@ watch([search, kind, order], () => { offset.value = 0 })
       </div>
     </div>
     <div v-if="!compact && accounts.length" class="toolbar">
-      <label>Find an account<input v-model="search" type="search"></label>
+      <label>Find an account<input v-model="search" type="search" placeholder="Name or bank"></label>
       <label v-if="new Set(accounts.map(a => a.kind)).size > 1">Type
         <select v-model="kind">
           <option value="">All types</option>
@@ -56,7 +56,7 @@ watch([search, kind, order], () => { offset.value = 0 })
         <tbody>
           <tr v-for="item in visible" :key="item.id">
             <td>
-              <WorkspaceLink :to="link('accounts', { record: item.id })">{{ item.name }}</WorkspaceLink>
+              <WorkspaceLink :to="link('accounts', { record: item.id })">{{ accountLabel(item) }}</WorkspaceLink>
               <small>{{ kinds[item.kind] }} · {{ ownerName(item) }}{{ item.included ? '' : ' · Excluded' }}</small>
             </td>
             <td class="number">

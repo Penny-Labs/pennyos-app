@@ -26,6 +26,7 @@ export interface Position {
 interface Observation { sourceId: string, date: string, observedAt: string }
 export interface AccountInput {
   name: string
+  institution?: string
   kind: Kind
   currency: string
   owner: Owner
@@ -62,6 +63,10 @@ export function cash(value: string | null, currency = 'USD') {
   return formatter.formatToParts(integer).map(part => part.type === 'fraction' ? cents.padEnd(2, '0') : part.value).join('')
 }
 
+export function accountLabel(account: Pick<AccountInput, 'name' | 'institution'>) {
+  return account.institution ? account.name + ' · ' + account.institution : account.name
+}
+
 export function sourceName(a: Account, id: string) {
   return a.sources.find(s => s.id === id)?.label ?? 'Unknown source'
 }
@@ -86,6 +91,10 @@ export function createBook(workspace: Workspace, refreshAccess: (error: ApiError
   const byId = computed(() => new Map(accounts.value.map(a => [a.id, a])))
   const businesses = ref<Business[]>([])
   const selected = views.split(',')
+  function accountName(id: string) {
+    const account = byId.value.get(id)
+    return account ? accountLabel(account) : ''
+  }
   function ownerName(account: AccountInput) {
     if (account.owner === 'joint') return 'Joint · Personal and Household'
     if (!account.businessId) return account.owner === 'personal' ? 'Personal' : 'Household'
@@ -119,7 +128,7 @@ export function createBook(workspace: Workspace, refreshAccess: (error: ApiError
   function planningChoices() {
     return choices ??= request<FinancialPlan>('planning').catch(() => undefined)
   }
-  return { workspace, mode, views, accounts, byId, link, go, request, businesses, selected, ownerName, planningChoices }
+  return { workspace, mode, views, accounts, byId, accountName, link, go, request, businesses, selected, ownerName, planningChoices }
 }
 
 export type Book = ReturnType<typeof createBook>

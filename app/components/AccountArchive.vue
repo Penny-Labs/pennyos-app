@@ -33,7 +33,7 @@ onMounted(() => { if (!props.account) void load() })
 <template>
   <template v-if="account">
     <button type="button" class="link danger" :disabled="disabled || busy" @click="error = ''; confirm = true">Archive account</button>
-    <EditDialog v-if="confirm" :title="'Archive ' + account.name + '?'" :error="error" :busy="busy" danger submit="Archive account" @cancel="confirm = false" @confirm="change(account)">
+    <EditDialog v-if="confirm" :title="'Archive ' + accountLabel(account) + '?'" :error="error" :busy="busy" danger submit="Archive account" @cancel="confirm = false" @confirm="change(account)">
       <p>This removes the account, its activity, rules and imports from active lists and all reporting periods. Restore the account from Accounts to bring everything back.</p>
     </EditDialog>
   </template>
@@ -42,8 +42,8 @@ onMounted(() => { if (!props.account) void load() })
     <div v-if="error" class="row"><p role="alert" class="error">{{ error }}</p><button class="link" @click="load">Reload archive</button></div>
     <small v-if="archived.length">Restoring an account includes its history in reports again.</small>
     <div v-for="item in archived" :key="item.id" class="row entry">
-      <div>{{ item.name }}<small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.currency }}</small></div>
-      <button class="secondary" :aria-label="'Restore ' + item.name" :disabled="busy" @click="change(item)">Restore</button>
+      <div>{{ accountLabel(item) }}<small>{{ kinds[item.kind] }} · {{ book.ownerName(item) }} · {{ item.currency }}</small></div>
+      <button class="secondary" :aria-label="'Restore ' + accountLabel(item)" :disabled="busy" @click="change(item)">Restore</button>
     </div>
   </section>
 </template>

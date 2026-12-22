@@ -74,7 +74,7 @@ onMounted(() => load())
     <p v-else-if="!entries.length">No transactions recorded for this source.</p>
     <template v-else>
       <table ref="ledger" tabindex="-1">
-        <caption class="sr-only">Transactions for {{ account.name }}</caption>
+        <caption class="sr-only">Transactions for {{ accountLabel(account) }}</caption>
         <thead><tr><th>Transaction</th><th class="number">Amount</th></tr></thead>
         <tbody>
           <tr v-for="item in entries.slice(0, limit)" :key="item.id">
