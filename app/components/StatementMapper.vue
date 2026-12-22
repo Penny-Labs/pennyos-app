@@ -71,6 +71,13 @@ watch([signature, layoutChanged, attempt], ([key, changed], _, onCleanup) => {
   })
 }, { immediate: true })
 
+function applyMapping(value: CSVMapping) {
+  mapping.value = value
+  mode.value = amountMode(value)
+  checked.value = ''
+  attempt.value++
+}
+
 async function readColumns() {
   busy.value = true
   error.value = ''
@@ -143,6 +150,10 @@ onMounted(() => title.value?.focus())
       </div>
       <Button type="button" class="link" label="Change file or account" :disabled="busy" @click="$emit('changeFile')" />
     </div>
+    <StatementMappings
+      :path="path" :body="body" :inspection="inspection" :layout="layout" :mapping="mapping"
+      :busy="busy" :ready="ready" :layout-changed="layoutChanged" @use="applyMapping" @busy="busy = $event"
+    />
     <form class="columns panels" @submit.prevent="save">
       <fieldset class="panel form" :disabled="busy">
         <legend class="sr-only">Column mapping</legend>

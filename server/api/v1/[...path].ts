@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
   // or apply. Cancel work on disconnect while keeping the normal timeout
   // for individual upload parts and all unrelated requests.
   const statement = (method === 'PUT' && /\/finance\/rules\/[^/]+$/.test(url.pathname))
-    || (method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/inspect)?|imports\/[^/]+\/apply|rules(?:\/test)?)$/.test(url.pathname))
+    || (method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/(?:inspect|mappings))?|imports\/[^/]+\/apply|rules(?:\/test)?)$/.test(url.pathname))
   const connection = new AbortController()
   const disconnected = () => connection.abort()
   if (statement) event.node.res.once('close', disconnected)

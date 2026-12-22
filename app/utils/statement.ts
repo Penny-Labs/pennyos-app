@@ -47,6 +47,7 @@ export interface CSVColumn {
 }
 
 export interface CSVInspection {
+  columnKey?: string
   format: CSVFormat
   columns: CSVColumn[]
   standard: boolean

@@ -66,6 +66,7 @@ const errors: Record<string, string> = {
   draft_rule: 'Activate or pause the rule before applying it.',
   invalid_rule_range: 'Minimum amount cannot exceed maximum amount.',
   rule_review_changed: 'Matching transactions changed. Test the rule again before applying it.',
+  invalid_mapping_name: 'Choose a unique mapping name of up to 80 characters, or replace an existing mapping.',
   invalid_preview: 'Correct the listed rows and preview a new file before applying.',
   activity_source_required: 'Select the account’s verified activity source and preview again.',
   activity_source_changed: 'The activity source changed. Reload the account to check the new source before continuing.',
