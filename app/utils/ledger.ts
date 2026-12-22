@@ -91,27 +91,55 @@ export function csvText(value = '') {
   return '"' + safe.replaceAll('"', '""') + '"'
 }
 
-export function exportRow(row: FlowRecord, account: string) {
+// Both formats expose only the matching allocations. Keep internal IDs,
+// review keys, rule metadata and the original statement out of the download.
+function exportedTransaction(row: FlowRecord, account: string) {
   const { entry, details } = row
+  return {
+    date: entry.date, description: entry.description, account, category: entry.category, tags: transactionTags(row),
+    amount: entry.amount, currency: entry.currency, kind: entry.kind, treatment: row.treatment,
+    channel: details.channel ?? '', notes: details.notes ?? '', pending: !!details.pending,
+    ignored: transactionIgnored(row), taxDeductible: !!details.taxDeductible,
+    reference: entry.reference ?? '', splitPart: row.portion ?? null, splitNeedsReview: !!row.split?.needsReview, reviewed: !!details.reviewed,
+  }
+}
+
+export function exportRow(row: FlowRecord, account: string) {
+  const data = exportedTransaction(row, account)
   return [
-    entry.date, csvText(entry.description), csvText(account), csvText(entry.category), csvText(transactionTags(row).join(', ')),
-    entry.amount, entry.currency, entry.kind, row.treatment, csvText(details.channel), csvText(details.notes),
-    !!details.pending, transactionIgnored(row), !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview, !!details.reviewed,
+    data.date, csvText(data.description), csvText(data.account), csvText(data.category), csvText(data.tags.join(', ')),
+    data.amount, data.currency, data.kind, data.treatment, csvText(data.channel), csvText(data.notes),
+    data.pending, data.ignored, data.taxDeductible, csvText(data.reference), data.splitPart ?? '', data.splitNeedsReview, data.reviewed,
   ].join(',') + '\r\n'
 }
 
-export function downloadEntries(records: FlowRecord[], accountName: (id: string) => string, date: string) {
-  const parts = ['\uFEFF', exportHeadings]
+export function transactionFile(records: FlowRecord[], accountName: (id: string) => string, format: 'csv' | 'json') {
+  const json = format === 'json'
+  const parts = json ? ['[\n'] : ['\uFEFF', exportHeadings]
   for (let start = 0; start < records.length; start += 512) {
-    parts.push(records.slice(start, start + 512).map(row => exportRow(row, accountName(row.accountId))).join(''))
+    if (json && start) parts.push(',\n')
+    const rows = records.slice(start, start + 512)
+    parts.push(json
+      ? rows.map(row => JSON.stringify(exportedTransaction(row, accountName(row.accountId)))).join(',\n')
+      : rows.map(row => exportRow(row, accountName(row.accountId))).join(''))
   }
-  downloadCSV(parts, 'transactions', date)
+  if (json) parts.push('\n]\n')
+  return parts
+}
+
+export function downloadEntries(records: FlowRecord[], accountName: (id: string) => string, date: string, format: 'csv' | 'json') {
+  downloadFile(transactionFile(records, accountName, format), 'transactions', date, format)
 }
 
 export function downloadCSV(parts: string[], report: string, date: string) {
+  downloadFile(parts, report, date, 'csv')
+}
+
+function downloadFile(parts: string[], report: string, date: string, format: 'csv' | 'json') {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob(parts, { type: 'text/csv;charset=utf-8' }))
-  link.download = 'pennyos-' + report + '-' + date + '.csv'
+  const type = format === 'json' ? 'application/json' : 'text/csv;charset=utf-8'
+  link.href = URL.createObjectURL(new Blob(parts, { type }))
+  link.download = 'pennyos-' + report + '-' + date + '.' + format
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

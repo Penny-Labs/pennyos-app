@@ -117,9 +117,9 @@ function toggleAll() {
   }
 }
 
-function download() {
+function download(format: 'csv' | 'json') {
   const exportRows = selected.value.size ? selection.value : sorted.value
-  downloadEntries(includedParts(exportRows), accountName, props.report.period.through)
+  downloadEntries(includedParts(exportRows), accountName, props.report.period.through, format)
 }
 
 function status(row: FlowRecord) {
@@ -145,7 +145,7 @@ function status(row: FlowRecord) {
         <h2>{{ countLabel(matches.length, 'transaction') }}</h2>
         <div class="actions">
           <WorkspaceLink :to="book.link('imports')">Import</WorkspaceLink>
-          <button v-if="matches.length" class="secondary" @click="download">{{ selected.size ? 'Export selected (' + selected.size + ')' : 'Export CSV' }}</button>
+          <TransactionExports v-if="matches.length" :selected="selected.size" @download="download" />
         </div>
       </div>
       <div class="actions switch-view" role="group" aria-label="Review status">
@@ -200,7 +200,7 @@ function status(row: FlowRecord) {
       <p v-if="filters.merchant">Merchant · {{ filters.merchant }}</p>
       <p v-if="invalid" role="alert" class="error">Use positive limits with up to two decimal places. The minimum must be at most the maximum.</p>
       <small v-else class="filter-guidance">Totals include classified {{ report.period.currency }} activity matching these filters. Amount limits compare absolute values in the original currency.</small>
-      <small v-if="matches.some(r => r.split)">Rows show the full amount. Totals and CSV exports use the matching parts of each split.</small>
+      <small v-if="matches.some(r => r.split)">Rows show the full amount. Totals and exports use the matching parts of each split.</small>
       <template v-if="matches.length">
         <div class="actions mobile-order">
           <label>Sort by

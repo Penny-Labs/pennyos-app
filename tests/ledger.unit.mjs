@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { amountInput, cents, exportRow, flowSummary, sortEntries, spendingBy, transactionIgnored } from '../app/utils/ledger.ts'
+import { amountInput, cents, exportRow, flowSummary, sortEntries, spendingBy, transactionFile, transactionIgnored } from '../app/utils/ledger.ts'
 
 function record(description, amount, treatment, contribution) {
   return {
@@ -8,6 +8,27 @@ function record(description, amount, treatment, contribution) {
     treatment, details: { tags: ['Trip'], notes: 'Two "quoted", lines\nhere' }, contribution,
   }
 }
+
+test('JSON exports exact user values across chunks without revision metadata', () => {
+  const note = 'A, "quote"\nand more'
+  const rows = Array.from({ length: 1030 }, (_, index) => {
+    const row = record('=Shop ' + index, '-9007199254740993.45', 'spending', '9007199254740993.45')
+    row.details.notes = note
+    row.reviewKey = 'private'
+    row.sourceValues = { description: 'Source name' }
+    return row
+  })
+  const json = transactionFile(rows, () => '@Bank', 'json').join('')
+  const data = JSON.parse(json)
+  assert.equal(data.length, 1030)
+  assert.equal(data[1024].description, '=Shop 1024')
+  assert.equal(data[1029].amount, '-9007199254740993.45')
+  assert.equal(data[0].account, '@Bank')
+  assert.equal(data[0].notes, note)
+  assert.deepEqual(data[0].tags, ['Trip'])
+  assert.ok(!json.includes('private') && !json.includes('Source name'))
+  assert.deepEqual(JSON.parse(transactionFile([], () => '', 'json').join('')), [])
+})
 
 test('export quotes multiline fields, guards formulas and retains signed amounts', () => {
   const row = exportRow(record('=1+1', '-12.01', 'spending', '12.01'), '  @account')

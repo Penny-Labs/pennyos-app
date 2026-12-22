@@ -165,7 +165,7 @@ The transaction list shows the full signed amount. Category totals and the CSV e
 
 ## Review spending and set a budget
 
-In **Transactions**, choose **Dates and accounts** to change the reporting period. Use **All dates** to find older transactions. On a phone, open **Filters & sort** for category, type, tag, amount and ordering controls. Search by name, note, reference or tag. **Export CSV** downloads all filtered results. Selecting rows across pages turns the button into **Export selected**. Changing the filters clears the selection.
+In **Transactions**, choose **Dates and accounts** to change the reporting period. Use **All dates** to find older transactions. On a phone, open **Filters & sort** for category, type, tag, amount and ordering controls. Search by name, note, reference or tag. Under **Export**, choose **CSV** for a spreadsheet or **JSON** for a list of records with amounts stored as decimal strings. Both formats include notes and tags. Keep downloads private. If you select transactions across several pages, only those entries are exported. Otherwise the download covers all matches in sort order. Changing filters clears the selection. Only matching allocations of a split appear in the export.
 
 In **Categories & Tags**, save a name from your transactions or create a new one. Choose a top-level category to group related spending together. A tag can span multiple categories. Open a transaction and choose **Edit details** to assign tags. Click a used name in the list to see matching entries. Dependencies appear beside each name before you can delete it.
 

@@ -20,7 +20,7 @@ const visible = computed(() => props.rows.filter(row => (!category.value || row.
         <option v-for="name in options" :key="name">{{ name }}</option>
       </select></label>
       <button v-if="category || query" class="link" @click="category = ''; query = ''">Clear filters</button>
-      <button v-if="visible.length" class="secondary" @click="downloadEntries(visible, () => 'Everyday checking', todayUTC())">Export CSV</button>
+      <TransactionExports v-if="visible.length" @download="downloadEntries(visible, () => 'Everyday checking', todayUTC(), $event)" />
     </div>
     <p v-if="!visible.length" role="status">No transactions match. Clear a filter to see more.</p>
     <template v-else>
