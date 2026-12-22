@@ -3,9 +3,9 @@ import * as am5 from '@amcharts/amcharts5'
 import * as xy from '@amcharts/amcharts5/xy'
 import type { ChartPoint } from '~/utils/charts'
 
-const props = defineProps<{ points: ChartPoint[], monthly?: boolean, activity?: boolean, label: string, currency?: string, units?: 'points' }>()
+const props = defineProps<{ points: ChartPoint[], monthly?: boolean, activity?: boolean, spending?: boolean, label: string, currency?: string, units?: 'points' }>()
 const emit = defineEmits<{ select: [date: string] }>()
-const scale = computed(() => priceScale(props.activity ? [] : props.points))
+const scale = computed(() => priceScale(props.activity || props.spending ? [] : props.points))
 const el = ref<HTMLDivElement>()
 let root: am5.Root | undefined
 
@@ -36,8 +36,10 @@ function draw(host: HTMLDivElement) {
     markUnitChange: false, maxDeviation: 0,
     dateFormats: { day: 'MMM d', week: 'MMM d', month: 'MMM yy', year: 'yyyy' },
   }))
+  const nonnegative = props.spending && props.points.every(p => p.value === null || !p.value.startsWith('-'))
   const yAxis = chart.yAxes.push(xy.ValueAxis.new(canvas, {
-    renderer: yRenderer, extraMax: 0.12, extraMin: 0.1, maxPrecision: props.units ? 0 : 2, numberFormat: props.units ? '#' : '#.##a',
+    renderer: yRenderer, min: nonnegative ? 0 : undefined, extraMax: 0.12, extraMin: nonnegative ? 0 : 0.1,
+    maxPrecision: props.units ? 0 : 2, numberFormat: props.units ? '#' : '#.##a',
   }))
   const data = props.points.map(p => ({
     date: p.date, time: Date.parse(p.date),
@@ -46,7 +48,7 @@ function draw(host: HTMLDivElement) {
     display: props.units && p.value !== null ? Number(p.value) + ' points' : cash(p.value, props.currency),
     out: Number(p.out ?? 0), outDisplay: cash(p.out ?? '0.00'),
   }))
-  if (props.activity) {
+  if (props.activity || props.spending) {
     for (const key of ['amount', 'out'] as const) {
       const incoming = key === 'amount'
       if (!data.some(point => point[key])) continue
@@ -55,10 +57,10 @@ function draw(host: HTMLDivElement) {
         fill: incoming ? green : ink,
       }))
       series.columns.template.setAll({
-        width: am5.percent(72), maxWidth: 44, cursorOverStyle: 'pointer', strokeOpacity: 0,
-        tooltipText: incoming ? '{label} · In {display}' : '{label} · Out {outDisplay}',
+        width: am5.percent(72), maxWidth: 44, cursorOverStyle: props.activity ? 'pointer' : 'default', strokeOpacity: 0,
+        tooltipText: props.spending ? '{label} · {display}' : incoming ? '{label} · In {display}' : '{label} · Out {outDisplay}',
       })
-      series.columns.template.events.on('click', (ev) => {
+      if (props.activity) series.columns.template.events.on('click', (ev) => {
         const point = ev.target.dataItem?.dataContext as { date: string } | undefined
         if (point) emit('select', point.date)
       })

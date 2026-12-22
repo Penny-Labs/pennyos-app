@@ -9,7 +9,7 @@ const points = computed(() => values.value.map(row => ({ date: row.name + (props
 <template>
   <section v-if="values.length" class="panel stack">
     <h2>Spending over time</h2>
-    <LazyMoneyChart v-if="points.length > 1" :points="points" :monthly="monthly" :currency="currency" label="Spending after refunds. Values are listed below." />
+    <LazyMoneyChart v-if="points.length > 1" spending :points="points" :monthly="monthly" :currency="currency" label="Spending after refunds. Values are listed below." />
     <details :open="points.length === 1">
       <summary>Spending by {{ monthly ? 'month' : 'day' }}</summary>
       <table>
