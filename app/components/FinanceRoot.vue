@@ -76,6 +76,7 @@ onMounted(load)
   </template>
   <RulesScreen v-else-if="page === 'rules'" />
   <ScheduleScreen v-else-if="['recurring', 'goals', 'alerts'].includes(page)" :page="page" />
+  <ForecastScreen v-else-if="page === 'forecast'" />
   <PlanningScreen v-else-if="page === 'budgets' || page === 'categories'" :page="page" />
   <ReportScreen v-else-if="page !== 'accounts' && page !== 'imports'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />

@@ -39,6 +39,8 @@ export async function checkWidths(page: Page, screen: string) {
     expect(await page.locator('body').evaluate(body => body.scrollWidth), screen + ' width').toBeLessThanOrEqual(width)
     const destination = process.env.PENNYOS_SCREENSHOTS
     if (destination) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
       await page.screenshot({ path: destination + '/' + screen + '-' + width + '.png', fullPage: true })
     }
   }
