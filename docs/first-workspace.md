@@ -2,6 +2,8 @@
 
 Use a private test installation with a new user. This walkthrough uses the running API and fictional records. It needs no provider credentials. If you still need to start the app, see [the Docker instructions](../README.md#try-the-whole-app) or [the Helm guide](../chart/README.md).
 
+For a quick tour, go to [Demo mode](http://localhost:3000/demo) or choose the demo link on the sign-in screen. Its fictional balances, transactions, budget and recurring items reset when you leave or reload. The rest of this guide uses a signed-in workspace with real persistence.
+
 ## Set up access
 
 1. Open the URL configured for your installation. The local default is [http://localhost:3000](http://localhost:3000). Keep the same hostname, including when using passkeys.
@@ -49,6 +51,12 @@ For a different export, use **File options** before preview to change the text e
 
 Choose a bank transaction ID when available. With generated IDs, changed data can appear as a new transaction, and identical purchases on overlapping statements may be indistinguishable. Review duplicates and updates carefully. Unclassified records stay out of income and spending until classified.
 
+### Reuse a mapping
+
+After checking the sample and fixing errors, expand **Saved column mappings**, give the mapping a name and choose **Save mapping**. This keeps your column choices for that activity source in the current workspace, data mode and financial views. It adds no transactions.
+
+On a later export, check the layout first. If the ordered headers match, choose **Use** beside the saved name. A headerless file can match by width alone, so check every column. Select the account in a combined file again. Verify the dates, debit and credit signs and sample amounts before saving a preview. Replacing or removing a mapping leaves earlier imports intact.
+
 ## Review a large statement
 
 Choose one file in **Imports**. The browser reads large files in parts and shows progress. **Cancel** stops the transfer. A quoted description can cross lines, and a transaction can span two upload parts. Leave the file intact so the importer can use dates, amount formats and repeated IDs from the entire statement.
@@ -70,6 +78,12 @@ Open a saved preview and choose **Categorize** or **Edit category**. Classificat
 For an applied import, select the transaction description and choose **Save correction**. You can also open the transaction in **Activity** or its account. A manual correction survives a later source update. **Restore latest source** removes the correction or rule result and uses the most recent source values.
 
 If someone changes the transaction while you are editing, your draft stays visible. Note any changes you want to keep before choosing **Load latest transaction**. Review the new values and make your correction again. If the latest statement supplies a cost basis for a sale you had classified differently, **Use sale and keep category** lets you retain your category. Save the correction to include the proceeds and known gain or loss in investment activity.
+
+### Review an applied file
+
+Choose **Review imported transactions** to see entries added or changed by this file. A duplicate keeps the review status of the earlier entry. A later update belongs to the later file and needs review again. Open **Unreviewed** to work through the remaining items. Choose **Mark reviewed** on a checked entry or **Save and mark reviewed** while correcting the category or classification.
+
+For several entries, select rows or select the current page, then choose **Select all** for the full set of matches. **Edit selected** lets you review the list before changing classification, category, tags and flags together. Fields left unchanged keep their current values. For selections above 10,000 entries, each group saves separately. If a group fails, check the saved count and refresh before trying again.
 
 ## Automate recurring transactions
 
@@ -94,12 +108,26 @@ Open an account and expand **Edit account**. Choose **Archive account** and conf
 - **Overview**, **Net worth** and **Portfolio** show history once the selection has two complete observation dates. Expand **View history as a table** to check the exact balances. A missing balance leaves a gap. For very large values, the vertical axis shows changes from a labeled starting amount.
 - In **Portfolio**, choose a holding symbol to see its statement prices in the selected period. Record the total value and quantity on at least two dates for a chart. Prices are the total value divided by units, rounded to cents. The chart uses the current holdings source, takes the latest statement on each date and leaves gaps for unknown prices. There is no live market feed. Open the same symbol in the account to review its full statement history.
 
+### Review a portfolio
+
+In **Portfolio**, **By account** shows reported balances separately from underlying positions. Choose **Holdings** to combine equal symbols across included USD investment accounts. Expand a symbol to inspect the accounts, statement dates, quantities and cost basis. **Export holdings CSV** keeps one row per account and symbol. Empty value or basis fields mean unknown.
+
+Choose **Target mix** to save percentages for the whole USD portfolio in the current financial views. Select all investment accounts to make that comparison. Use **Start from holdings** to prefill the form from recorded values, or **Set targets** to enter your own symbols and percentages. Add up to exactly 100%. The gap is measured in percentage points. A missing statement or unknown position value prevents the weight comparison. No orders are placed.
+
+**Investment income** groups recorded dividends, interest and distributions by month and investment account. Only dividends and interest count toward the displayed income total. Select an amount for the underlying transactions or choose **Export payouts CSV**. The first and last month respect the selected dates.
+
 ## Trace a balance
 
 - **Accounts** shows dated balances and the source for each field. A second statement for an existing account belongs under **Sources**. Confirm the match and choose which fields it supplies. If a proposed match belongs elsewhere, choose **Decline match** to release the reference. A verified source keeps its history. Use **Choose fields** on another source to change which values or transactions appear in reports.
 - **Portfolio** includes brokerage, retirement and HSA accounts. Use **Reported equity** for a statement balance, or **Sum of holdings including cash** for complete dated holdings. Enter total market value per position. Leave unknown basis blank.
 - **Net worth** explains the contribution or omission of each account. Enter debts as positive amounts owed. Choose **Already deducted from** only when the selected asset value already reflects that debt. A separate debt still appears in gross debt.
 - **View history as a table** gives exact recorded dates and identifies gaps. Add valuations on the same dates for all included accounts to see a complete series. An observed zero differs from an unknown amount. Non-USD records remain visible without currency conversion.
+
+### Compare a statement with posted transactions
+
+In a bank or card account, record a known closing balance on a date before today. Expand **Compare balances with posted transactions**. Pick that opening date and a later through date, then choose **Check balance**. The comparison starts the day after the opening balance. It includes transfers, payments and the full posted amount of a split purchase. Pending transactions stay out. Use **Leave out fully ignored transactions** if you deliberately excluded duplicates.
+
+The difference is the recorded closing value less the expected value. Use **View period transactions** to check signs, dates and missing entries. With no closing value on the selected date, the screen shows an estimate. **Record closing balance** selects the date and lets you enter the amount from your statement. The check itself cannot change a balance.
 
 ## Try optional views
 
@@ -115,26 +143,48 @@ Open a transaction and choose **Edit details**. You can set a display name, post
 
 Pending and ignored entries stay visible but do not count toward cash flow. Clear the pending flag when a transaction posts. Use **Tax deductible** for your own review. It does not change totals or determine eligibility. Classification changes and transaction details have separate save buttons.
 
+### Remove or recover a manual entry
+
+For a manual transaction, choose **Remove manual entry** and check the account, date and amount before confirming. This takes the transaction out of activity, balance checks and budgets. It leaves reported balances and scheduled reminders alone. If you recorded a bill separately, review it in **Recurring**.
+
+To undo this, open **Removed manual entries** under the original account or in **Transactions** with the right dates and accounts selected. Choose **Restore** beside the entry. Its notes, tags, review status and splits come back with it. You only see this list when you have removed entries in the selection.
+
+Imported entries stay with their statements. To leave an imported entry out of spending, open **Edit details** and mark it ignored.
+
+### Divide a purchase
+
+Open a classified expense, refund, dividend, interest payment or income entry and choose **Split transaction**. Enter the amounts as positive numbers, choose **Equal**, or use **Percentages** that add to 100%. You can add a note and ignore a portion. For a $30 purchase with $20 of Books and $10 of Supplies, ignoring Supplies leaves $20 in spending. The bank still shows one $30 charge.
+
+The transaction list shows the full signed amount. Category totals and the CSV export use matching parts. When the statement changes an allocated amount or type, look under **Show only → Split needs review**. Edit or remove the split before the transaction can count again.
+
 ## Review spending and set a budget
 
-In **Transactions**, choose **Dates and accounts** to change the reporting period. Use **All dates** to find older transactions. Search by name, note, reference or tag. **Export CSV** downloads all filtered results. Selecting rows across pages turns the button into **Export selected**. Changing the filters clears the selection.
+In **Transactions**, choose **Dates and accounts** to change the reporting period. Use **All dates** to find older transactions. On a phone, open **Filters & sort** for category, type, tag, amount and ordering controls. Search by name, note, reference or tag. **Export CSV** downloads all filtered results. Selecting rows across pages turns the button into **Export selected**. Changing the filters clears the selection.
 
 In **Categories & Tags**, save a name from your transactions or create a new one. Choose a top-level category to group related spending together. A tag can span multiple categories. Open a transaction and choose **Edit details** to assign tags. Click a used name in the list to see matching entries. Dependencies appear beside each name before you can delete it.
 
 In **Budgets**, choose **Create budget** and enter expected earnings, a spending target, and dates. Use **Edit allocations** to divide the target. Allocate the parent first, then set limits for its children. A $100 Dining limit inside a $300 Food budget leaves $200 for other Food spending. Any target left unallocated covers everything else.
 
+To estimate a new budget, choose **Suggest from past activity** and a period of 1, 3, 6 or 12 complete months. **Preview estimates** shows the monthly totals used. Months with no classified income or spending stay out of the average. A partial statement can still affect the estimate. Review the proposed amounts and choose **Use estimates** to populate the form. Check the allocations and save the budget.
+
 Actual spending includes classified expenses less refunds in the chosen currency. Ignored and pending transactions stay out. The budget belongs to this workspace, set of views and data mode. Close a period to lock its plan. Later statement updates still affect actuals. New periods start with the previous allocations. Deleting an entire budget removes all of its periods and keeps the financial records.
 
 ## Track recurring items, savings and alerts
 
-Open **Recurring** after importing statements. Review suggested matches and price changes, then save, adjust or dismiss each one. You can also add one-time bills, regular subscriptions or paydays by hand. **All recurring** includes paused, dismissed and cancelled items. Choose **Calendar** and select a date for the amounts. **Upcoming** covers the next 30 days.
+For a single payment, open the transaction and choose **Track as recurring**. Check the date, account, frequency and amount before saving. Open **Recurring** after importing statements. Review suggested matches and price changes, then save, adjust or dismiss each one. You can also add one-time bills, regular subscriptions or paydays by hand. **All recurring** includes paused, dismissed and cancelled items. Choose **Calendar** and select a date for the amounts. **Upcoming** covers the next 30 days.
 
 Set a reminder and a follow-up to track a trial, cancellation or rate review. PennyOS only tracks what you record. You still need to contact the provider to change a subscription or pay a bill.
 
 Use **Savings goals** to compare your target against a manually recorded amount or the full dated balance of a bank account. Monthly amounts are plans. PennyOS never moves the money. **Alerts** checks the selected view for scheduled items, price changes, budget progress and the balance and expense thresholds you set. Alerts refresh when you open the screen or choose **Refresh**. They are visible inside the app.
 
+Use **Dismiss** for a specific alert or **Snooze until tomorrow** for a temporary reminder. Choose **Set aside** and **Restore** to bring back a current alert. A later occurrence of the same bill can still alert you.
+
+In the Personal view, open **Credit score** and choose **Add score** to record a dated observation. Match the source and model when updating that series. Set a review date or drop reminder if useful. The graph and reminders use only the observations you enter.
+
 ## Understand spending changes
 
-Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The flow diagram shows where classified income went, including any shortfall. Open its table for exact amounts.
+Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The merchant and category links carry that choice into the transaction totals and CSV export. The flow diagram shows where classified income went, including any shortfall. Open its table for exact amounts.
 
 Choose a budget period to compare its plan with actual activity. During a period, the projection extends the daily spending rate so far to the end date. It is an estimate and does not predict the timing of large bills.
+
+In **Forecast**, start from known USD bank balances and recent monthly activity. Adjust the buffer, monthly amounts and assumptions to explore a range of outcomes. The simulation is illustrative. **Reset assumptions** restores the inputs for this view. **Refresh** reloads the underlying balances and activity. Neither action writes account values.
