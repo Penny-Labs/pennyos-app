@@ -44,7 +44,7 @@ onBeforeUnmount(() => root?.dispose())
         <button type="button" class="secondary" aria-label="Zoom in" :disabled="zoom >= 2" @click="zoom += 0.25">+</button>
       </div>
     </div>
-    <div class="flow-area" tabindex="0" aria-label="Spending flow diagram">
+    <div class="flow-area" role="group" tabindex="0" aria-label="Spending flow diagram">
       <div ref="host" aria-hidden="true" :style="{ width: zoom * 100 + '%', height: Math.max(250, links.length * 37) * zoom + 'px' }" />
     </div>
     <details>
