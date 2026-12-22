@@ -89,4 +89,19 @@ test('another user in the same browser cannot reopen a private report in either 
   await page.getByRole('button', { name: 'Open first workspace' }).click()
   await expect(page.getByRole('heading', { name: 'Second workspace' })).toBeVisible()
   await expect(page.getByText('Private reserve')).toHaveCount(0)
+  // Simulate revocation outside this tab. A denied finance response must
+  // clear the workspace even if the picker endpoint is now unavailable.
+  const current = await finance(page)
+  await current.account('Private payroll', 'bank', '80')
+  await page.goto(current.path('accounts'))
+  await expect(page.getByRole('link', { name: 'Private payroll' })).toBeVisible()
+  const logout = await page.request.post('/api/v1/auth/logout-all', {
+    headers: { 'X-PennyOS': '1', 'Origin': new URL(page.url()).origin }, data: {},
+  })
+  expect(logout.status()).toBe(204)
+  await page.route('**/api/v1/workspaces', route => route.abort())
+  await page.getByRole('link', { name: 'Private payroll' }).click()
+  await expect(page.getByText('Your session has ended. Sign in again.')).toBeVisible()
+  await expect(page.getByText('Second workspace')).toHaveCount(0)
+  await expect(page.getByText('Private payroll')).toHaveCount(0)
 })

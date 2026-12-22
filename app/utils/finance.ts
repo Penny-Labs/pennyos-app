@@ -75,7 +75,7 @@ export function bookLink(workspace: string, query: LocationQuery, page: string, 
   }
 }
 
-export function createBook(workspace: Workspace, refreshAccess: () => void) {
+export function createBook(workspace: Workspace, refreshAccess: (error: ApiError) => void) {
   const route = useRoute()
   const router = useRouter()
   const query = route.query
@@ -108,7 +108,7 @@ export function createBook(workspace: Workspace, refreshAccess: () => void) {
       })
     }
     catch (e) {
-      if (!controller.signal.aborted && e instanceof ApiError && [401, 403].includes(e.status)) refreshAccess()
+      if (!controller.signal.aborted && e instanceof ApiError && [401, 403].includes(e.status)) refreshAccess(e)
       throw e
     }
   }

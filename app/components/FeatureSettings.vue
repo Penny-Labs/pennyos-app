@@ -3,7 +3,7 @@ import Button from 'primevue/button'
 import type { Workspace, Features } from '~/utils/client'
 
 const props = defineProps<{ workspace: Workspace }>()
-const emit = defineEmits<{ changed: [features: Features], refresh: [] }>()
+const emit = defineEmits<{ changed: [features: Features], refresh: [error: ApiError] }>()
 const options = {
   household: { title: 'Household', description: 'Organize shared expenses. Turning this off hides Household and joint accounts, even from Personal.' },
   business: { title: 'Business', description: 'Organize separate businesses. Turning this off hides their accounts and ownership stakes.' },
@@ -32,7 +32,7 @@ async function save(key: Feature) {
     error.value = messageFor(e)
     if (e instanceof ApiError && [401, 403, 409].includes(e.status)) {
       pending.value = undefined
-      emit('refresh')
+      emit('refresh', e)
     }
   }
   finally {

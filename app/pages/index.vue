@@ -100,6 +100,25 @@ function changed(features: Features) {
   channel?.postMessage('settings')
 }
 
+// A confirmed denial invalidates the open screen immediately. Do not
+// leave the previous workspace visible during a second network request.
+function checkAccess(error?: ApiError) {
+  if (error?.status === 401) {
+    clear()
+    expired.value = true
+    state.value = 'login'
+  }
+  else if (error?.code === 'workspace_access_denied') {
+    clear()
+    state.value = 'denied'
+  }
+  else {
+    // Refresh a disabled view behind the gate. A conflicting settings
+    // edit only needs updated flags and should retain its error message.
+    void refresh(error?.status !== 403)
+  }
+}
+
 function revalidate() {
   if (state.value === 'open' && !document.hidden) void refresh(true)
 }
@@ -135,7 +154,7 @@ onBeforeUnmount(() => {
     <a class="skip-link" href="#main-content">Skip to content</a>
     <WorkspaceShell
       v-if="state === 'open' && active" :key="active.userId + active.workspaceId"
-      :workspace="active" :workspaces="workspaces" @select="select" @refresh="refresh(true)"
+      :workspace="active" :workspaces="workspaces" @select="select" @refresh="checkAccess"
       @changed="changed" @logout="logout" />
     <main v-else id="main-content" tabindex="-1" class="gate">
       <div class="gate-inner stack">

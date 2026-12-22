@@ -4,9 +4,9 @@ import type { Workspace } from '~/utils/client'
 import type { Account, Business } from '~/utils/finance'
 
 const props = defineProps<{ workspace: Workspace, page: string }>()
-const emit = defineEmits<{ refresh: [] }>()
+const emit = defineEmits<{ refresh: [error: ApiError] }>()
 const route = useRoute()
-const book = createBook(props.workspace, () => emit('refresh'))
+const book = createBook(props.workspace, error => emit('refresh', error))
 provide(bookKey, book)
 const { accounts, mode, link } = book
 const loading = ref(true)

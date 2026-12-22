@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { enroll, navigate } from './enrollment'
+import { finance } from './finance'
 
 test('enable, combine and hide views while keeping a joint account and two businesses', async ({ page }) => {
   await enroll(page)
@@ -25,14 +26,20 @@ test('enable, combine and hide views while keeping a joint account and two busin
   const apply = () => dialog.getByRole('button', { name: 'Apply views' }).press('Enter')
   await page.getByRole('button', { name: 'Personal', exact: true }).press('Enter')
   await dialog.getByRole('checkbox', { name: 'Household' }).press('Space')
+  await expect(dialog.getByRole('checkbox', { name: 'Household' })).toBeChecked()
   await apply()
+  // The joint account also appears in Personal. Wait for the selected
+  // views before reloading so we exercise the combined view on both visits.
+  const combined = page.getByRole('button', { name: 'Personal + Household', exact: true })
+  await expect(combined).toBeVisible()
   await expect(joint).toHaveCount(1)
   await page.reload()
+  await expect(combined).toBeVisible()
   await expect(page.getByText('Bank · Joint · Personal and Household')).toBeVisible()
   await navigate(page, 'Settings')
   await toggle('Business', true)
   await navigate(page, 'Accounts')
-  await page.getByRole('button', { name: 'Personal + Household' }).click()
+  await combined.click()
   for (const name of ['Studio', 'Workshop']) {
     await dialog.getByRole('button', { name: 'Add business' }).click()
     await dialog.getByLabel('Business name').fill(name)
@@ -62,4 +69,14 @@ test('enable, combine and hide views while keeping a joint account and two busin
   await expect(joint).toBeVisible()
   await page.goto(savedView)
   await expect(page.getByRole('button', { name: 'Workshop', exact: true })).toBeVisible()
+  const { send } = await finance(page)
+  await send('features/business', { previous: true, enabled: false }, '', 'PUT')
+  await navigate(page, 'Activity')
+  await expect(page.getByRole('alert')).toContainText('disabled')
+  await expect(page.getByText('Workshop', { exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Return to Personal' }).press('Enter')
+  await expect(joint).toBeVisible()
+  await page.getByRole('button', { name: 'Personal', exact: true }).press('Enter')
+  await expect(dialog.getByRole('checkbox', { name: 'Household' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Add business' })).toHaveCount(0)
 })

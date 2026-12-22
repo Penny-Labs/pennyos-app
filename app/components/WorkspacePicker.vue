@@ -3,7 +3,7 @@ import Button from 'primevue/button'
 import type { Workspace } from '~/utils/client'
 
 defineProps<{ workspaces: Workspace[], workspace: Workspace }>()
-const emit = defineEmits<{ select: [id: string], refresh: [] }>()
+const emit = defineEmits<{ select: [id: string], refresh: [error: ApiError] }>()
 const picker = ref<HTMLDetailsElement>()
 const dialog = ref<HTMLDialogElement>()
 const name = ref('')
@@ -31,7 +31,7 @@ async function create() {
     select(created.workspaceId)
   }
   catch (e) {
-    if (e instanceof ApiError && e.status === 401) emit('refresh')
+    if (e instanceof ApiError && e.status === 401) emit('refresh', e)
     error.value = e instanceof ApiError && e.status === 409 ? 'You already have a workspace with this name.' : messageFor(e)
   }
   finally {
