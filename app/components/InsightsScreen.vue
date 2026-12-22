@@ -122,7 +122,7 @@ onMounted(load)
   <LazySpendingFlow v-if="links.length" :links="links" :purchases="purchases" :currency="currency" />
   <BudgetPerformance v-if="period && plan && includeBills" :report="report" :period="period" :categories="plan.categories" :schedule="schedule" />
   <div v-if="categories.length || merchants.length" class="columns panels">
-    <AmountBars title="Category breakdown" :items="categories" :currency="currency" interactive @select="drill({ category: $event })" />
+    <DistributionRing title="Category breakdown" :items="categories" :currency="currency" interactive @select="drill({ category: $event })" />
     <AmountBars title="Top merchants" :items="merchants" :currency="currency" interactive @select="drill({ merchant: $event })" />
   </div>
   <section v-if="comparison.length && previous" class="panel stack">

@@ -6,7 +6,6 @@ const book = useBook()
 const data = shallowRef<BalanceSheet>()
 const history = shallowRef<ImportJob[]>([])
 const group = ref(false)
-const debt = ref(false)
 const error = ref('')
 const busy = ref(false)
 const metrics = computed(() => {
@@ -23,16 +22,7 @@ const metrics = computed(() => {
   ]
 })
 
-const groups = computed(() => {
-  const totals = new Map<string, bigint>()
-  for (const line of data.value?.composition ?? []) {
-    if (line.treatment !== (debt.value ? 'debt' : 'asset') || line.contribution === null) continue
-    const key = kinds[line.account.kind]
-    totals.set(key, (totals.get(key) ?? 0n) + cents(line.contribution))
-  }
-  return Array.from(totals, ([name, amount]) => ({ name, amount })).sort((a, b) => Number(magnitude(b.amount) - magnitude(a.amount)))
-})
-const has = (kind: string) => data.value?.composition.some(c => c.treatment === kind && c.contribution !== null)
+const mix = computed(() => balanceMix(data.value?.composition ?? []))
 async function load() {
   busy.value = true
   error.value = ''
@@ -43,7 +33,6 @@ async function load() {
     ])
     book.accounts.value = summary.composition.map(c => c.account)
     data.value = summary
-    debt.value = !has('asset')
     history.value = jobs
   }
   catch (e) {
@@ -71,10 +60,8 @@ onMounted(() => { if (book.accounts.value.length) void load() })
   <BalanceGroups v-if="group && data" :composition="data.composition" expanded />
   <AccountList v-else />
   <AccountArchive />
-  <div v-if="groups.length || history.length" :class="{ 'columns panels': groups.length && history.length }">
-    <AmountBars v-if="groups.length" :items="groups" :title="debt ? 'Debt by type' : 'Asset distribution'">
-      <button v-if="has('debt') && has('asset')" class="link" @click="debt = !debt">{{ debt ? 'Show assets' : 'Show debt' }}</button>
-    </AmountBars>
+  <div v-if="mix.length || history.length" :class="{ 'columns panels': mix.length && history.length }">
+    <BalanceDistribution v-if="mix.length" :mix="mix" />
     <section v-if="history.length" class="panel stack">
       <div class="row"><h2>Recent imports</h2><WorkspaceLink :to="book.link('imports')">Manage imports</WorkspaceLink></div>
       <div v-for="job in history" :key="job.id" class="row entry">

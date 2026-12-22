@@ -20,6 +20,7 @@ const parts = [
   { name: 'Debt deducted', amount: deductions },
 ].filter(part => part.amount.expected)
 const snapshot = computed(() => composition.filter(line => line.treatment === 'asset' || line.treatment === 'debt'))
+const mix = computed(() => balanceMix(composition))
 const investments = computed(() => composition.filter(line => line.account.capabilities.holdings))
 const route = useRoute()
 const statement = computed(() => !overview && route.query.section === 'statement' && (!isPortfolio || investments.value.length > 0))
@@ -88,15 +89,18 @@ const coverage = computed(() => {
         <button class="secondary" :aria-pressed="!statement" @click="book.go('net-worth')">Breakdown</button>
         <button class="secondary" :aria-pressed="statement" @click="book.go('net-worth', { section: 'statement' })">Statement</button>
       </div>
+      <div v-if="!statement" :class="{ 'columns panels': mix.length }">
+        <BalanceDistribution v-if="mix.length" :mix="mix" />
+        <BalanceGroups :composition="composition" />
+      </div>
       <NetWorthBreakdown v-if="!statement" :composition="composition" />
-      <BalanceGroups v-if="!statement" :composition="composition" />
     </template>
     <LazySpendingFlow v-if="links.length" :links="links" :currency="report.period.currency" />
     <div v-if="overview?.recent.length" :class="{ 'columns panels': spending.length }">
       <RecentTransactions :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
-      <AmountBars v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
+      <DistributionRing v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
         <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
-      </AmountBars>
+      </DistributionRing>
     </div>
     <BalanceStatement v-if="statement" :report="report" :portfolio="isPortfolio" />
     <SnapshotHistory v-else-if="value.expected" :report="report" :portfolio="isPortfolio" />

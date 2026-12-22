@@ -125,7 +125,7 @@ function reset() {
         </div>
         <LazySpendingFlow v-if="links.length" :links="links" :purchases="page === 'insights' ? purchases : undefined" currency="USD" />
         <div class="columns">
-          <AmountBars v-if="byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
+          <DistributionRing v-if="byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
           <SpendingTrend v-if="page === 'insights'" :records="records" :monthly="false" currency="USD" />
           <section v-else class="panel stack">
             <div class="row"><h2>Up next</h2><NuxtLink :to="section('recurring')">View calendar</NuxtLink></div>
@@ -166,7 +166,7 @@ function reset() {
             <small>With {{ fmt(summary.income) }} in income, this target leaves {{ fmt(summary.income - target) }} each month.</small>
           </template>
         </section>
-        <AmountBars v-if="page === 'budgets' && byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
+        <DistributionRing v-if="page === 'budgets' && byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
         <section v-if="page === 'forecast' && target !== null" class="panel stack">
           <h2>Cash over 12 months</h2>
           <p>Starting from checking and savings, the base case uses the last 30 days of income and your monthly target. Try changing the target above.</p>

@@ -9,6 +9,17 @@ const open = ref('')
 const price = shallowRef<{ symbol: string, account: Account }>()
 const page = ref(1)
 const size = ref(25)
+const holdingId = useId()
+const mix = computed(() => props.recorded.weights.size > 1
+  ? props.recorded.holdings.map(h => ({ name: h.symbol, amount: h.value!, percentage: props.recorded.weights.get(h.symbol)! }))
+  : [])
+async function reveal(symbol: string) {
+  const index = props.recorded.holdings.findIndex(h => h.symbol === symbol)
+  page.value = Math.floor(index / size.value) + 1
+  open.value = symbol
+  await nextTick()
+  document.getElementById(holdingId + '-' + symbol)?.focus()
+}
 const shown = computed(() => props.recorded.holdings.slice((page.value - 1) * size.value, page.value * size.value))
 function money(amount: bigint | null) {
   return amount === null ? 'Unknown' : cash(fromCents(amount))
@@ -16,6 +27,9 @@ function money(amount: bigint | null) {
 </script>
 
 <template>
+  <DistributionRing v-if="mix.length" title="Holdings allocation" caption="Positions" action-label="View positions for" :items="mix" interactive @select="reveal">
+    <small>Statement values through {{ period.through }} · USD</small>
+  </DistributionRing>
   <section class="panel stack consolidated" aria-label="Holdings by symbol">
     <div class="row">
       <div>
@@ -36,7 +50,7 @@ function money(amount: bigint | null) {
           <template v-for="h in shown" :key="h.symbol">
             <tr>
               <td>
-                <button type="button" class="link" :aria-expanded="open === h.symbol" @click="open = open === h.symbol ? '' : h.symbol">
+                <button :id="holdingId + '-' + h.symbol" type="button" class="link" :aria-expanded="open === h.symbol" @click="open = open === h.symbol ? '' : h.symbol">
                   <span aria-hidden="true">{{ open === h.symbol ? '−' : '+' }}</span> {{ h.symbol }}
                 </button>
                 <small>{{ countLabel(h.lots.length, 'account') }}</small>

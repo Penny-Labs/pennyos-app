@@ -253,7 +253,7 @@ function status(row: FlowRecord) {
       <p v-else-if="!invalid" role="status">No transactions match. Clear a filter or expand the date range.</p>
     </section>
     <div v-if="spending.length" class="columns panels">
-      <AmountBars title="Spending by category" interactive :items="spending" :currency="report.period.currency" @select="filters.category = $event" />
+      <DistributionRing title="Spending by category" interactive :items="spending" :currency="report.period.currency" @select="filters.category = $event" />
       <SpendingTrend :records="portions" :monthly="monthly" :currency="report.period.currency" />
     </div>
     <BatchEditor
