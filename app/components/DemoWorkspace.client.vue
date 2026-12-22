@@ -24,6 +24,7 @@ const draft = ref<FlowRecord>()
 const bill = ref<RecurringItem>()
 const heading = ref<HTMLElement>()
 const links = computed(() => flowLinks(records.value))
+const purchases = computed(() => purchaseLinks(records.value))
 const summary = computed(() => flowSummary(records.value))
 const fmt = (n: bigint) => cash(fromCents(n))
 const byCategory = computed(() => spendingBy(records.value, r => r.entry.category))
@@ -122,7 +123,7 @@ function reset() {
           </section>
           <SpendingTrend v-if="byCategory.length" :records="records" :monthly="false" currency="USD" />
         </div>
-        <LazySpendingFlow v-if="page === 'insights' && links.length" :links="links" currency="USD" />
+        <LazySpendingFlow v-if="links.length" :links="links" :purchases="page === 'insights' ? purchases : undefined" currency="USD" />
         <div class="columns">
           <AmountBars v-if="byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
           <SpendingTrend v-if="page === 'insights'" :records="records" :monthly="false" currency="USD" />

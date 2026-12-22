@@ -35,6 +35,7 @@ const comparison = computed(() => comparisons(records.value, filtered(previous.v
 const merchants = computed(() => spendingBy(records.value, r => r.entry.description))
 const categories = computed(() => spendingBy(records.value, r => r.entry.category))
 const links = computed(() => flowLinks(records.value))
+const purchases = computed(() => purchaseLinks(records.value))
 const fmt = (n: bigint) => cash(fromCents(n), currency)
 const metrics = computed(() => {
   const values = [
@@ -118,7 +119,7 @@ onMounted(load)
     <p>Try different dates or accounts, or import a statement.</p>
     <WorkspaceLink :to="book.link('imports')">Open imports</WorkspaceLink>
   </div>
-  <LazySpendingFlow v-if="links.length" :links="links" :currency="currency" />
+  <LazySpendingFlow v-if="links.length" :links="links" :purchases="purchases" :currency="currency" />
   <BudgetPerformance v-if="period && plan && includeBills" :report="report" :period="period" :categories="plan.categories" :schedule="schedule" />
   <div v-if="categories.length || merchants.length" class="columns panels">
     <AmountBars title="Category breakdown" :items="categories" :currency="currency" interactive @select="drill({ category: $event })" />

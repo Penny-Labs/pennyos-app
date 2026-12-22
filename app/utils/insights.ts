@@ -69,26 +69,83 @@ export function projectedSpending(actual: string, from: string, through: string,
   return cents(actual) * days(end) / days(through)
 }
 
-export function flowLinks(records: FlowRecord[]) {
-  // Category refunds can be net positive. Show them entering the flow so
-  // the two sides reconcile even if one category has a negative total.
-  const categories = spendingBy(records, row => row.entry.category)
-  const income = records.reduce((sum, row) => sum + (row.treatment === 'income' ? cents(row.contribution!) : 0n), 0n)
-  const links: { from: string, to: string, amount: bigint }[] = []
-  let balance = income
-  if (income > 0n) links.push({ from: 'Income', to: 'Cash flow', amount: income })
-  const paid = categories.filter(c => c.amount > 0n)
-  const refunds = categories.reduce((sum, c) => sum + (c.amount < 0n ? -c.amount : 0n), 0n)
+export interface FlowLink {
+  from: string
+  to: string
+  amount: bigint
+}
+
+interface Amount { name: string, amount: bigint }
+
+function descending(a: Amount, b: Amount) {
+  return Number(b.amount - a.amount) || a.name.localeCompare(b.name)
+}
+
+// Aggregate only the long tail, never lose its money. Distinct internal
+// names keep a category called "Income" or "Spending" from forming a cycle.
+function branches(rows: Amount[], limit: number, prefix: string, other: string) {
+  const sorted = rows.filter(item => item.amount > 0n).sort(descending)
+  const result = sorted.slice(0, limit).map(({ name, amount }) => ({ name: prefix + name, amount }))
+  const rest = sorted.slice(limit).reduce((sum, row) => sum + row.amount, 0n)
+  if (rest) result.push({ name: other, amount: rest })
+  return result
+}
+
+export function categoryFlow(income: Amount[], spending: Amount[]) {
+  const links: FlowLink[] = []
+  const paid = branches(spending, 6, 'Spent · ', 'Other expenses')
+  const total = paid.reduce((sum, item) => sum + item.amount, 0n)
+  const refunds = spending.reduce((sum, row) => sum + (row.amount < 0n ? -row.amount : 0n), 0n)
+  let balance = refunds - total
+  for (const { name, amount } of branches(income, 4, 'Source · ', 'Other income')) {
+    links.push({ from: name, to: 'Cash flow', amount })
+    balance += amount
+  }
   if (refunds) links.push({ from: 'Net refunds', to: 'Cash flow', amount: refunds })
-  balance += refunds
-  let rest = 0n
-  paid.forEach(({ name, amount }, index) => {
-    balance -= amount
-    if (index < 6) links.push({ from: 'Cash flow', to: 'Spent · ' + (name || 'Uncategorized'), amount })
-    else rest += amount
-  })
-  if (rest) links.push({ from: 'Cash flow', to: 'Other expenses', amount: rest })
-  if (balance > 0n) links.push({ from: 'Cash flow', to: 'Left over', amount: balance })
   if (balance < 0n) links.push({ from: 'Shortfall', to: 'Cash flow', amount: -balance })
+  if (total) links.push({ from: 'Cash flow', to: 'Spending', amount: total })
+  if (balance > 0n) links.push({ from: 'Cash flow', to: 'Left over', amount: balance })
+  for (const { name, amount } of paid) links.push({ from: 'Spending', to: name, amount })
   return links
+}
+
+export function flowLinks(records: FlowRecord[]) {
+  const income = new Map<string, bigint>()
+  for (const row of records) {
+    if (row.treatment !== 'income') continue
+    const name = row.entry.category
+    income.set(name, (income.get(name) ?? 0n) + cents(row.contribution!))
+  }
+  return categoryFlow(Array.from(income, ([name, amount]) => ({ name, amount })), spendingBy(records, r => r.entry.category))
+}
+
+// Use actual positive purchase portions. A refund cannot be assigned to a
+// specific purchase from a merchant name, so keep it in the net flow only.
+export function purchaseLinks(records: FlowRecord[]) {
+  const paid = records.filter(row => row.treatment === 'spending' && cents(row.contribution!) > 0n)
+  const categories = spendingBy(paid, r => r.entry.category)
+  const merchants = spendingBy(paid, r => r.entry.description)
+  const leading = (rows: Amount[]) => new Set(rows.slice(0, 6).map(row => row.name))
+  const categoryNames = leading(categories)
+  const merchantNames = leading(merchants)
+  const links: FlowLink[] = branches(categories, 6, 'Spent · ', 'Other expenses')
+    .map(({ name, amount }) => ({ from: 'Purchases', to: name, amount }))
+  const destinations = new Map<string, Map<string, bigint>>()
+  for (const row of paid) {
+    const { category, description } = row.entry
+    const from = categoryNames.has(category) ? 'Spent · ' + category : 'Other expenses'
+    const to = merchantNames.has(description) ? 'Merchant · ' + description : 'Other merchants'
+    const outgoing = destinations.get(from) ?? new Map<string, bigint>()
+    outgoing.set(to, (outgoing.get(to) ?? 0n) + cents(row.contribution!))
+    destinations.set(from, outgoing)
+  }
+  for (const [from, items] of destinations) {
+    for (const [to, amount] of items) links.push({ from, to, amount })
+  }
+  return links
+}
+
+export function flowLabel(id: string) {
+  if (id === 'Source · ') return 'Income'
+  return id.replace(/^(Source|Spent|Merchant) · /, '') || 'Uncategorized'
 }

@@ -4,8 +4,13 @@ import type { BalanceSheet, Overview } from '~/utils/reports'
 const props = defineProps<{ report: Overview | BalanceSheet, page: string }>()
 defineEmits<{ saved: [message?: string] }>()
 const overview = 'flow' in props.report ? props.report : undefined
-const spending = computed(() => (overview?.categories ?? []).filter(item => item.treatment === 'spending')
-  .map(item => ({ name: item.category, amount: cents(item.amount) })).sort((a, b) => Number(b.amount - a.amount)))
+function amounts(treatment: 'income' | 'spending') {
+  return (overview?.categories ?? []).filter(item => item.treatment === treatment)
+    .map(item => ({ name: item.category, amount: cents(item.amount) }))
+    .sort((a, b) => Number(b.amount - a.amount) || a.name.localeCompare(b.name))
+}
+const spending = computed(() => amounts('spending'))
+const links = computed(() => categoryFlow(amounts('income'), spending.value))
 const book = useBook()
 const { netWorth, assets, deductions, portfolio, composition } = props.report
 const isPortfolio = props.page === 'portfolio'
@@ -86,6 +91,7 @@ const coverage = computed(() => {
       <NetWorthBreakdown v-if="!statement" :composition="composition" />
       <BalanceGroups v-if="!statement" :composition="composition" />
     </template>
+    <LazySpendingFlow v-if="links.length" :links="links" :currency="report.period.currency" />
     <div v-if="overview?.recent.length" :class="{ 'columns panels': spending.length }">
       <RecentTransactions :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
       <AmountBars v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
