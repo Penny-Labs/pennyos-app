@@ -11,7 +11,7 @@ const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.map(r => r.entry.category))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
 const defaults = { search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
-const filters = reactive({ ...defaults, category: typeof query.category === 'string' ? query.category : null,
+const filters = reactive({ ...defaults, tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
 const filtered = computed(() => Object.keys(defaults).some(k => filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
 const minimum = computed(() => amountInput(filters.minimum))

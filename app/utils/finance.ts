@@ -1,5 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { Workspace } from './client'
+import type { FinancialPlan } from './planning'
 
 export const kinds = {
   bank: 'Bank', card: 'Credit card', loan: 'Loan', brokerage: 'Brokerage', retirement: 'Retirement',
@@ -113,7 +114,12 @@ export function createBook(workspace: Workspace, refreshAccess: (error: ApiError
     }
   }
 
-  return { workspace, mode, views, accounts, byId, link, go, request, businesses, selected, ownerName }
+  // Editors on a single screen share one optional category and tag lookup.
+  let choices: Promise<FinancialPlan | undefined> | undefined
+  function planningChoices() {
+    return choices ??= request<FinancialPlan>('planning').catch(() => undefined)
+  }
+  return { workspace, mode, views, accounts, byId, link, go, request, businesses, selected, ownerName, planningChoices }
 }
 
 export type Book = ReturnType<typeof createBook>

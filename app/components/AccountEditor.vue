@@ -85,7 +85,7 @@ async function save() {
       </label>
       <label>Currency
         <select v-model="input.currency" :disabled="!!original" @change="input.embeddedIn = undefined">
-          <option v-for="currency in ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'CHF']" :key="currency">{{ currency }}</option>
+          <option v-for="currency in currencies" :key="currency">{{ currency }}</option>
         </select>
       </label>
     </div>

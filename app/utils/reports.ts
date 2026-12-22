@@ -6,7 +6,7 @@ export interface ReportPeriod {
   through: string
   accountIds: string[]
   mode: 'actual' | 'fixture'
-  currency: 'USD'
+  currency: string
   views: string[]
 }
 

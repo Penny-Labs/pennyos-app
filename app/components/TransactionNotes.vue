@@ -9,6 +9,14 @@ const { entry, details, sourceValues, revision, detailVersion, id } = props.tran
 const source = sourceValues ?? entry
 const draft = ref<TransactionDetails>({ ...details, description: entry.description, date: entry.date, amount: entry.amount })
 const tags = ref(details.tags?.join(', ') ?? '')
+const saved = ref<string[]>([])
+onMounted(async () => { saved.value = (await book.planningChoices())?.tags ?? [] })
+function toggleTag(name: string) {
+  const chosen = new Set(tags.value.split(',').map(t => t.trim()).filter(Boolean))
+  if (chosen.has(name)) chosen.delete(name)
+  else chosen.add(name)
+  tags.value = [...chosen].join(', ')
+}
 const busy = ref(false)
 const conflict = ref(false)
 const error = ref('')
@@ -55,6 +63,9 @@ async function submit() {
     </div>
     <label>Payment channel<input v-model.trim="draft.channel" maxlength="80" placeholder="Card, cash, online…"></label>
     <label>Tags<input v-model="tags" placeholder="Separate with commas"></label>
+    <div v-if="saved.length" class="actions switch-view">
+      <button v-for="name in saved" :key="name" type="button" class="secondary" :aria-pressed="tags.split(',').map(t => t.trim()).includes(name)" @click="toggleTag(name)">{{ name }}</button>
+    </div>
     <label>Notes<textarea v-model="draft.notes" rows="3" maxlength="2000" /></label>
     <div>
       <label class="check"><input v-model="draft.taxDeductible" type="checkbox"> Tax deductible</label>

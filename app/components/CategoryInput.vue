@@ -3,13 +3,10 @@ const props = defineProps<{ accountId: string }>()
 const book = useBook()
 const category = defineModel<string>({ required: true })
 const id = useId()
-const common = [
-  'Childcare', 'Clothing', 'Dining', 'Education', 'Entertainment', 'Fees', 'Gifts',
-  'Groceries', 'Healthcare', 'Housing', 'Insurance', 'Interest', 'Investments', 'Paycheck',
-  'Savings', 'Shopping', 'Subscriptions', 'Taxes', 'Transfers', 'Transportation', 'Travel', 'Utilities',
-]
+const custom = shallowRef<string[]>([])
+onMounted(async () => { custom.value = (await book.planningChoices())?.categories.map(c => c.name) ?? [] })
 const familiar = shallowRef<string[]>([])
-const suggestions = computed(() => [...new Set([...familiar.value, ...common])])
+const suggestions = computed(() => [...new Set([...custom.value, ...familiar.value, ...commonCategories])])
 
 watch(() => props.accountId, async (id, _, onCleanup) => {
   familiar.value = []
