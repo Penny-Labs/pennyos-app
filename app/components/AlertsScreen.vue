@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RecurringSeries, Schedule, SaveSchedule } from '~/utils/schedule'
 import type { ActivityReport } from '~/utils/reports'
+import type { CreditHistory } from '~/utils/credit'
 import type { FinancialPlan } from '~/utils/planning'
 
 const props = defineProps<{ data: Schedule, series: RecurringSeries[], busy: boolean, stale: boolean, save: SaveSchedule }>()
@@ -11,15 +12,18 @@ const thresholds = { minimumCash: 'Bank balance below', maximumCard: 'Credit car
 const form = ref({ ...props.data.thresholds })
 const reports = shallowRef<{ current: ActivityReport, budgets: { name: string, used: number, id: string, period: string }[] }>()
 const failure = ref('')
+const credit = ref<string[]>([])
 type Notice = { text: string, action: string, to: ReturnType<typeof book.link> }
 
 async function load() {
   failure.value = ''
   try {
-    const [plan, current] = await Promise.all([
+    const [plan, current, scores] = await Promise.all([
       book.request<FinancialPlan>('planning'),
       book.request<ActivityReport>('activity', undefined, undefined, { from: since }),
+      book.views === 'personal' ? book.request<CreditHistory>('credit') : null,
     ])
+    credit.value = scores ? creditAlerts(scores, today) : []
     const budgets = []
     const periods = new Map<string, ActivityReport>()
     for (const b of plan.budgets) {
@@ -38,7 +42,7 @@ async function load() {
 }
 
 const alerts = computed(() => {
-  const list: Notice[] = []
+  const list: Notice[] = credit.value.map(text => ({ text, action: 'Review scores', to: book.link('credit') }))
   const limits = props.data.thresholds
   for (const a of book.accounts.value) {
     if (!a.included || a.currency !== 'USD' || a.balance === null) continue

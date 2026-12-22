@@ -10,13 +10,13 @@ const menuButton = ref<HTMLButtonElement>()
 const heading = ref<HTMLElement>()
 const pages: Record<string, string> = {
   overview: 'Overview', accounts: 'Accounts', transactions: 'Transactions', activity: 'Activity', insights: 'Insights',
-  forecast: 'Forecast', budgets: 'Budgets', categories: 'Categories & Tags',
+  credit: 'Credit score', forecast: 'Forecast', budgets: 'Budgets', categories: 'Categories & Tags',
   recurring: 'Recurring', goals: 'Savings goals', alerts: 'Alerts',
   portfolio: 'Portfolio', 'net-worth': 'Net worth', imports: 'Imports', rules: 'Transaction rules',
   settings: 'Settings', runtime: 'Runtime', help: 'Help',
 }
 const sections = [
-  { title: 'Finance', links: ['accounts', 'transactions', 'activity', 'insights', 'net-worth', 'portfolio'] },
+  { title: 'Finance', links: ['accounts', 'transactions', 'activity', 'insights', 'net-worth', 'portfolio', 'credit'] },
   { title: 'Planning', links: ['recurring', 'budgets', 'goals', 'forecast', 'categories'] },
   { title: 'Manage', links: ['imports', 'rules'] },
 ]
