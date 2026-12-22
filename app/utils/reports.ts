@@ -121,11 +121,14 @@ interface ValueChange {
   components: AccountAmount[]
 }
 
-export interface Overview {
-  period: ReportPeriod
+export interface Overview extends BalanceSheet {
   flow: FlowTotals
   recent: FlowRecord[]
   categories: ActivityReport['categories']
+}
+
+export interface BalanceSheet {
+  period: ReportPeriod
   netWorth: Measure
   portfolio: Measure
   assets: Measure

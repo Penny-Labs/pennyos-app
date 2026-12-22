@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { Overview, ActivityReport } from '~/utils/reports'
+import type { Overview, BalanceSheet, ActivityReport } from '~/utils/reports'
 import type { Schedule } from '~/utils/schedule'
 
 const props = defineProps<{ page: string }>()
 const book = useBook()
 const query = useRoute().query
-const data = shallowRef<ActivityReport | Overview>()
+type Report = ActivityReport | Overview | BalanceSheet
+const data = shallowRef<Report>()
 const billItems = shallowRef<Schedule['items']>()
 const refreshing = ref(false)
 const version = ref(0)
@@ -41,9 +42,11 @@ async function load() {
   error.value = ''
   refreshing.value = !!data.value
   try {
-    const path = ['activity', 'transactions', 'insights'].includes(props.page) ? 'activity' : 'overview'
+    const path = ['activity', 'transactions', 'insights'].includes(props.page)
+      ? 'activity'
+      : props.page === 'overview' ? 'overview' : 'balance-sheet'
     const [result, schedule] = await Promise.all([
-      book.request<ActivityReport | Overview>(path, undefined, undefined, filters),
+      book.request<Report>(path, undefined, undefined, filters),
       props.page === 'transactions' && query.excludeBills === '1' ? book.request<Schedule>('schedule') : undefined,
     ])
     billItems.value = schedule?.items

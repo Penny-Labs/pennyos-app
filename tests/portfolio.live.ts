@@ -22,7 +22,7 @@ test('trace consolidated holdings and keep target weights scoped to the full sel
   await expect(button('Holdings')).toBeVisible()
   const reloads: string[] = []
   page.on('request', request => {
-    if (new URL(request.url()).pathname.endsWith('/finance/overview')) reloads.push(request.url())
+    if (/\/finance\/(overview|balance-sheet)$/.test(new URL(request.url()).pathname)) reloads.push(request.url())
   })
   await button('Holdings').click()
   await expect(page).toHaveURL(/section=holdings/)

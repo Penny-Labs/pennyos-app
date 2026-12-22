@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { Overview } from '~/utils/reports'
+import type { BalanceSheet, Overview } from '~/utils/reports'
 
-const props = defineProps<{ report: Overview, page: string }>()
+const props = defineProps<{ report: Overview | BalanceSheet, page: string }>()
 defineEmits<{ saved: [message?: string] }>()
-const spending = computed(() => props.report.categories.filter(item => item.treatment === 'spending')
+const overview = 'flow' in props.report ? props.report : undefined
+const spending = computed(() => (overview?.categories ?? []).filter(item => item.treatment === 'spending')
   .map(item => ({ name: item.category, amount: cents(item.amount) })).sort((a, b) => Number(b.amount - a.amount)))
 const book = useBook()
 const { netWorth, assets, deductions, portfolio, composition } = props.report
@@ -62,16 +63,16 @@ const coverage = computed(() => {
         <small v-if="omitted.length">{{ countLabel(omitted.length, 'account') }} counted indirectly or excluded</small>
       </div>
     </section>
-    <CashOutlook v-if="page === 'overview'" :report="report" />
-    <div v-if="page === 'overview'" class="columns" :class="{ panels: snapshot.length < 4 || !report.flow.records }">
+    <CashOutlook v-if="overview" :report="overview" />
+    <div v-if="overview" class="columns" :class="{ panels: snapshot.length < 4 || !overview.flow.records }">
       <AccountList v-if="snapshot.length" :snapshot="snapshot" />
       <section v-else class="panel stack">
         <h2>Account balances</h2>
         <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
         <WorkspaceLink :to="book.link('net-worth')">Review accounts</WorkspaceLink>
       </section>
-      <FlowSummary :totals="report.flow" @show="book.go('activity', { group: $event })">
-        <BudgetSnapshot v-if="report.period.accountIds.length === book.accounts.value.length" :period="report.period" :spent="report.flow.spending" />
+      <FlowSummary :totals="overview.flow" @show="book.go('activity', { group: $event })">
+        <BudgetSnapshot v-if="report.period.accountIds.length === book.accounts.value.length" :period="report.period" :spent="overview.flow.spending" />
       </FlowSummary>
     </div>
     <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
@@ -79,8 +80,8 @@ const coverage = computed(() => {
       <NetWorthBreakdown :composition="composition" />
       <BalanceGroups :composition="composition" />
     </template>
-    <div v-if="page === 'overview' && report.recent.length" :class="{ 'columns panels': spending.length }">
-      <RecentTransactions :records="report.recent" :unreviewed="report.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
+    <div v-if="overview?.recent.length" :class="{ 'columns panels': spending.length }">
+      <RecentTransactions :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
       <AmountBars v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
         <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
       </AmountBars>

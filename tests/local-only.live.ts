@@ -33,6 +33,15 @@ test('charts and financial reports run on local records without cross-origin req
   await page.goto(path('forecast'))
   await expect(page.getByLabel('Starting cash')).toHaveValue('550.00')
   await expect(page.locator('.plot canvas').first()).toBeAttached()
+  const reports: string[] = []
+  page.on('request', (request) => {
+    const endpoint = new URL(request.url()).pathname.split('/').at(-1)!
+    if (['balance-sheet', 'overview', 'activity'].includes(endpoint)) reports.push(endpoint)
+  })
+  await page.goto(path('accounts'))
+  await expect(page.getByText('Net account value', { exact: true })).toBeVisible()
+  await page.goto(path('net-worth'))
+  await expect(page.getByRole('heading', { name: 'Net worth breakdown' })).toBeVisible()
   await page.goto(path('portfolio'))
   await page.getByRole('button', { name: 'View FUND price history' }).click()
   const plot = page.getByRole('group', { name: 'FUND recorded unit prices' })
@@ -41,6 +50,7 @@ test('charts and financial reports run on local records without cross-origin req
   const table = page.getByRole('dialog').getByRole('table')
   await expect(table.getByRole('row', { name: /2026-04-01/ })).toContainText('$50.00')
   await expect(table.getByRole('row', { name: /2026-04-30/ })).toContainText('$60.00')
+  expect(reports).toEqual(['balance-sheet', 'balance-sheet', 'balance-sheet'])
   expect([...external]).toEqual([])
   expect(errors).toEqual([])
 })

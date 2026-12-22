@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Overview, Snapshot } from '~/utils/reports'
+import type { BalanceSheet, Snapshot } from '~/utils/reports'
 
-const props = defineProps<{ report: Overview, portfolio: boolean }>()
+const props = defineProps<{ report: BalanceSheet, portfolio: boolean }>()
 const book = useBook()
 const title = props.portfolio ? 'Portfolio history' : 'Net worth history'
 const measure = props.portfolio ? props.report.portfolio : props.report.netWorth

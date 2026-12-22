@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { Overview } from '~/utils/reports'
+import type { BalanceSheet } from '~/utils/reports'
 import type { ImportJob } from '~/utils/activity'
 
 const book = useBook()
-const data = shallowRef<Overview>()
+const data = shallowRef<BalanceSheet>()
 const history = shallowRef<ImportJob[]>([])
 const group = ref(false)
 const debt = ref(false)
@@ -38,7 +38,7 @@ async function load() {
   error.value = ''
   try {
     const [summary, jobs] = await Promise.all([
-      book.request<Overview>('overview'),
+      book.request<BalanceSheet>('balance-sheet'),
       book.request<ImportJob[]>('imports', undefined, undefined, { limit: '5' }),
     ])
     book.accounts.value = summary.composition.map(c => c.account)
