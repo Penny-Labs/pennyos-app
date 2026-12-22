@@ -1,0 +1,81 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test } from '@playwright/test'
+import { enroll } from './enrollment'
+import { checkWidths, finance } from './finance'
+
+test('trace consolidated holdings and keep target weights scoped to the full selected portfolio', async ({ page }) => {
+  await enroll(page)
+  const { account, path, send } = await finance(page)
+  const main = await account('Brokerage', 'brokerage', '1200')
+  const ira = await account('Retirement', 'retirement', '400')
+  const excluded = await account('Closed fund', 'brokerage', '100', { included: false })
+  const position = (symbol: string, value: string, basis: string | null) => ({ symbol, value, basis, quantity: '1' })
+  for (const [a, date, positions] of [
+    [main, '2026-04-30', [position('FUND', '600', '550'), position('CASH', '200', null)]],
+    [ira, '2026-04-29', [position('FUND', '200', '175'), position('BOND', '200', null)]],
+    [excluded, '2026-04-30', [position('ZED', '100', '95')]],
+  ] as const) {
+    await send('finance/accounts/' + a.id + '/positions', { sourceId: a.sources[0]!.id, date, positions })
+  }
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto(path('portfolio'))
+  await expect(button('Holdings')).toBeVisible()
+  const reloads: string[] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/finance/overview')) reloads.push(request.url())
+  })
+  await button('Holdings').click()
+  await expect(page).toHaveURL(/section=holdings/)
+  const portfolio = page.getByRole('region', { name: 'Portfolio value' })
+  await expect(portfolio).toContainText('$1,600.00')
+  const holdings = page.getByRole('region', { name: 'Holdings by symbol' })
+  await expect(holdings).toContainText('$1,200.00 USD')
+  await expect(holdings).toContainText('Statement dates vary')
+  const fund = holdings.getByRole('row', { name: /FUND/ })
+  await expect(fund).toContainText('66.67%')
+  await expect(fund).toContainText('+$75.00')
+  await expect(holdings.getByRole('row', { name: /BOND/ })).toContainText('Unknown')
+  await button('FUND').click()
+  await expect(holdings.getByRole('link', { name: 'Retirement' })).toBeVisible()
+  await checkWidths(page, 'portfolio-holdings')
+  const downloaded = page.waitForEvent('download')
+  await button('Export holdings CSV').click()
+  const text = await readFile(await (await downloaded).path(), 'utf8')
+  expect(text).toContain('2026-04-30,"Brokerage","FUND",1,USD,600.00,550.00,50.00')
+  expect(text).not.toContain('ZED')
+
+  await button('Target mix').click()
+  await button('Set targets').click()
+  expect(reloads).toHaveLength(0)
+  const form = page.getByRole('dialog', { name: 'Set target mix' })
+  await form.getByLabel('Symbol 1').fill('fund')
+  await form.getByLabel('Percent 1').fill('72.5')
+  await button('Add symbol').click()
+  await form.getByLabel('Symbol 2').fill('Fund')
+  await form.getByLabel('Percent 2').fill('27.5')
+  await expect(button('Save target mix')).toBeDisabled()
+  await form.getByLabel('Symbol 2').fill('new')
+  await checkWidths(page, 'portfolio-target-editor')
+  await button('Save target mix').click()
+  const comparison = page.getByRole('table', { name: 'Recorded and target percentages' })
+  await expect(comparison.getByRole('row', { name: /FUND/ })).toContainText('-5.83')
+  await expect(comparison.getByRole('row', { name: /NEW/ })).toContainText('27.50%')
+  await checkWidths(page, 'portfolio-targets')
+  await button('Dates and accounts').click()
+  await page.getByRole('checkbox', { name: /Retirement/ }).uncheck()
+  await button('Apply filters').click()
+  await expect(button('Edit targets')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Use all investment accounts' }).click()
+  await expect(comparison.getByRole('row', { name: /FUND/ })).toContainText('72.50%')
+  await button('Edit targets').click()
+  await send('finance/portfolio-targets', { version: 1, targets: [{ symbol: 'CASH', percent: '100' }] }, '', 'PUT')
+  await button('Save target mix').click()
+  await expect(form.getByRole('alert')).toContainText('target mix changed')
+  await button('Cancel').click()
+  await button('Reload target mix').click()
+  await expect(comparison.getByRole('row', { name: /CASH/ })).toContainText('100.00%')
+  await button('Clear targets').click()
+  await button('Clear target mix').click()
+  await expect(button('Set targets')).toBeVisible()
+  await expect(portfolio).toContainText('$1,600.00')
+})

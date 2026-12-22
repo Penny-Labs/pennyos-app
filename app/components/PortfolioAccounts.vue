@@ -1,8 +1,19 @@
 <script setup lang="ts">
 import type { CompositionLine, ReportPeriod } from '~/utils/reports'
 import type { Account, SourceField } from '~/utils/finance'
-defineProps<{ investments: CompositionLine[], period: ReportPeriod }>()
+const props = defineProps<{ investments: CompositionLine[], period: ReportPeriod }>()
 const book = useBook()
+const sections = { accounts: 'By account', holdings: 'Holdings', targets: 'Target mix' }
+const route = useRoute()
+const tab = computed(() => {
+  const section = route.query.section
+  return typeof section === 'string' && Object.hasOwn(sections, section) ? section : 'accounts'
+})
+const recorded = computed(() => combineHoldings(props.investments))
+const allAccounts = computed(() => {
+  const selected = new Set(props.period.accountIds)
+  return book.accounts.value.every(a => !a.included || !a.capabilities.holdings || a.currency !== 'USD' || selected.has(a.id))
+})
 function authority(item: Account, field: SourceField) {
   return item.sources.find(source => source.fields.includes(field))?.label
 }
@@ -14,7 +25,15 @@ function authority(item: Account, field: SourceField) {
     <p>Choose a brokerage, retirement or HSA account to review holdings.</p>
     <WorkspaceLink :to="book.link('accounts', { record: 'new' })">Add an investment account</WorkspaceLink>
   </section>
-  <section v-for="line in investments" :key="line.account.id" class="panel stack" :aria-labelledby="'holding-' + line.account.id">
+  <div v-if="investments.length" class="actions switch-view" role="group" aria-label="Portfolio reports">
+    <button
+      v-for="(name, key) in sections" :key="key" class="secondary"
+      :aria-pressed="tab === key" @click="book.go('portfolio', { section: key === 'accounts' ? undefined : key })"
+    >{{ name }}</button>
+  </div>
+  <PortfolioHoldings v-if="investments.length && tab === 'holdings'" :recorded="recorded" :period="period" />
+  <PortfolioTargets v-if="investments.length && tab === 'targets'" :recorded="recorded" :all-accounts="allAccounts" />
+  <section v-for="line in tab === 'accounts' ? investments : []" :key="line.account.id" class="panel stack" :aria-labelledby="'holding-' + line.account.id">
     <div class="row">
       <div>
         <h2 :id="'holding-' + line.account.id">

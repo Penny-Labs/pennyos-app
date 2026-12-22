@@ -83,6 +83,7 @@ const errors: Record<string, string> = {
   opening_balance_required: 'Choose a date with a recorded starting balance. Reload the account if its source has changed.',
   invalid_period: 'Choose a start date on or before the end date, through today in UTC.',
   invalid_date: 'Use a valid date no later than today.',
+  invalid_target_mix: 'Use a positive percentage for each target, with up to two decimal places and a total of 100%.',
   invalid_symbol: 'Use a unique symbol of up to 32 characters for each holding.',
   invalid_quantity: 'Enter a quantity above zero with up to eight decimal places.',
   invalid_source: 'Provide both a source name and a non-secret reference.',

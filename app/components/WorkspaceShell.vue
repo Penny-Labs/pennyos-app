@@ -32,7 +32,11 @@ function closeMenu() {
   menuButton.value?.focus()
 }
 
-watch(() => route.fullPath, async () => {
+// Switching portfolio reports keeps the selected accounts and dates loaded.
+const pageKey = computed(() => page.value === 'portfolio'
+  ? JSON.stringify({ ...route.query, section: undefined })
+  : route.fullPath)
+watch(pageKey, async () => {
   menu.value = false
   const section = sections.find(s => s.links.includes(page.value))
   if (section) collapsed.value = collapsed.value.filter(t => t !== section.title)
@@ -86,7 +90,7 @@ watch(() => route.fullPath, async () => {
       </section>
       <HelpScreen v-else-if="page === 'help'" :workspace-id="workspace.workspaceId" />
       <FinanceRoot
-        v-else-if="Object.hasOwn(pages, page)" :key="route.fullPath + workspace.features.business + workspace.features.household"
+        v-else-if="Object.hasOwn(pages, page)" :key="pageKey + workspace.features.business + workspace.features.household"
         :workspace="workspace" :page="page" @refresh="$emit('refresh', $event)" />
       <WorkspaceLink v-else :to="{ query: { workspace: workspace.workspaceId } }">Return to overview</WorkspaceLink>
     </main>
