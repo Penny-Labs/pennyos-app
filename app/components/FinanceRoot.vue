@@ -75,6 +75,7 @@ onMounted(load)
     <p v-else role="alert">Account unavailable in this view.</p>
   </template>
   <RulesScreen v-else-if="page === 'rules'" />
+  <ScheduleScreen v-else-if="['recurring', 'goals', 'alerts'].includes(page)" :page="page" />
   <PlanningScreen v-else-if="page === 'budgets' || page === 'categories'" :page="page" />
   <ReportScreen v-else-if="page !== 'accounts' && page !== 'imports'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />

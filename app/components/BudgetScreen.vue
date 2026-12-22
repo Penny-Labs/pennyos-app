@@ -209,6 +209,6 @@ async function apply() {
 <style scoped>
 progress { width: 100%; height: 10px; accent-color: var(--green); }
 @media (max-width: 700px) {
-  .toolbar label { flex-basis: 100%; }
+  .penny .toolbar label { flex-basis: 100%; }
 }
 </style>

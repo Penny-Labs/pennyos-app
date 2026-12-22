@@ -11,12 +11,13 @@ const heading = ref<HTMLElement>()
 const pages: Record<string, string> = {
   overview: 'Overview', accounts: 'Accounts', transactions: 'Transactions', activity: 'Activity',
   budgets: 'Budgets', categories: 'Categories & Tags',
+  recurring: 'Recurring', goals: 'Savings goals', alerts: 'Alerts',
   portfolio: 'Portfolio', 'net-worth': 'Net worth', imports: 'Imports', rules: 'Transaction rules',
   settings: 'Settings', runtime: 'Runtime', help: 'Help',
 }
 const sections = [
   { title: 'Finance', links: ['accounts', 'transactions', 'activity', 'net-worth', 'portfolio'] },
-  { title: 'Planning', links: ['budgets', 'categories'] },
+  { title: 'Planning', links: ['recurring', 'budgets', 'goals', 'categories'] },
   { title: 'Manage', links: ['imports', 'rules'] },
 ]
 const collapsed = ref<string[]>([])
@@ -63,7 +64,7 @@ watch(() => route.fullPath, async () => {
           </div>
         </div>
         <NuxtLink
-          v-for="key in ['settings','runtime','help']" :key="key" :to="bookLink(workspace.workspaceId, route.query, key)"
+          v-for="key in ['alerts','settings','runtime','help']" :key="key" :to="bookLink(workspace.workspaceId, route.query, key)"
           :aria-current="key === page ? 'page' : undefined" @click="menu = false">
           <WorkspaceIcon :name="key" />{{ pages[key] }}
         </NuxtLink>

@@ -116,3 +116,11 @@ In **Categories & Tags**, save a name from your transactions or create a new one
 In **Budgets**, choose **Create budget** and enter expected earnings, a spending target, and dates. Use **Edit allocations** to divide the target. Allocate the parent first, then set limits for its children. A $100 Dining limit inside a $300 Food budget leaves $200 for other Food spending. Any target left unallocated covers everything else.
 
 Actual spending includes classified expenses less refunds in the chosen currency. Ignored and pending transactions stay out. The budget belongs to this workspace, set of views and data mode. Close a period to lock its plan. Later statement updates still affect actuals. New periods start with the previous allocations. Deleting an entire budget removes all of its periods and keeps the financial records.
+
+## Track recurring items, savings and alerts
+
+Open **Recurring** after importing statements. Review suggested matches and price changes, then save, adjust or dismiss each one. You can also add one-time bills, regular subscriptions or paydays by hand. **All recurring** includes paused, dismissed and cancelled items. Choose **Calendar** and select a date for the amounts. **Upcoming** covers the next 30 days.
+
+Set a reminder and a follow-up to track a trial, cancellation or rate review. PennyOS only tracks what you record. You still need to contact the provider to change a subscription or pay a bill.
+
+Use **Savings goals** to compare your target against a manually recorded amount or the full dated balance of a bank account. Monthly amounts are plans. PennyOS never moves the money. **Alerts** checks the selected view for scheduled items, price changes, budget progress and the balance and expense thresholds you set. Alerts refresh when you open the screen or choose **Refresh**. They are visible inside the app.

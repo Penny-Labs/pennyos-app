@@ -6,6 +6,11 @@ const props = defineProps<{ report: ActivityReport }>()
 defineEmits<{ saved: [message?: string] }>()
 const book = useBook()
 const query = useRoute().query
+const router = useRouter()
+function closeEntry() {
+  active.value = ''
+  if (query.entry) void router.replace({ query: { ...query, entry: undefined } })
+}
 const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.map(r => r.entry.category))].sort())
@@ -22,7 +27,7 @@ const order = ref<LedgerOrder>('date')
 const ascending = ref(false)
 const page = ref(1)
 const size = ref(25)
-const active = ref('')
+const active = ref(records.value.find(row => row.id === query.entry)?.id ?? '')
 const selected = ref(new Set<string>())
 const columns = { date: 'Date', description: 'Name', category: 'Category', amount: 'Amount' } as const
 const matches = computed(() => {
@@ -182,7 +187,7 @@ function status(row: FlowRecord) {
       <AmountBars title="Spending by category" interactive :items="spending" @select="filters.category = $event" />
       <SpendingTrend :records="matches" :monthly="monthly" />
     </div>
-    <TransactionDetail v-if="active" :id="active" @close="active = ''" @saved="$emit('saved', $event)" />
+    <TransactionDetail v-if="active" :id="active" @close="closeEntry" @saved="$emit('saved', $event)" />
   </template>
 </template>
 
