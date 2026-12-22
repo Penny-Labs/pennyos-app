@@ -17,8 +17,16 @@ const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.flatMap(transactionCategories))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
 const defaults = { excludeBills: false, review: '', merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
-const filters = reactive({ ...defaults, excludeBills: !!props.billItems, review: query.review === 'open' || query.review === 'done' ? query.review : '', merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
-  status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
+const filters = reactive({
+  ...defaults, excludeBills: !!props.billItems,
+  review: query.review === 'open' || query.review === 'done' ? query.review : '',
+  merchant: typeof query.merchant === 'string' ? query.merchant : '',
+  kind: typeof query.kind === 'string' && Object.hasOwn(actions, query.kind) ? query.kind : '',
+  tag: typeof query.tag === 'string' ? query.tag : '',
+  category: typeof query.category === 'string' ? query.category : null,
+  status: typeof query.status === 'string' ? query.status : '',
+  search: typeof query.find === 'string' ? query.find : '',
+})
 const unchecked = computed(() => records.value.filter(row => !row.details.reviewed).length)
 const filtered = computed(() => Object.keys(defaults).some(k => k !== 'review' && filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
 const showFilters = ref(false)
@@ -35,7 +43,11 @@ const size = ref(25)
 const active = ref(records.value.find(row => row.id === query.entry)?.id ?? '')
 const selected = ref(new Set<string>())
 const editing = ref(false)
-const kindsInUse = computed(() => [...new Set(records.value.map(row => row.entry.kind))].sort((a, b) => actions[a].localeCompare(actions[b])))
+const kindsInUse = computed(() => {
+  const kinds = new Set(records.value.map(row => row.entry.kind))
+  if (filters.kind) kinds.add(filters.kind as keyof typeof actions)
+  return [...kinds].sort((a, b) => actions[a].localeCompare(actions[b]))
+})
 const columns = { date: 'Date', description: 'Name', category: 'Category', amount: 'Amount' } as const
 function includedParts(rows: FlowRecord[]) {
   const parts = matchingParts(rows, filters.category, filters.status)
@@ -156,7 +168,7 @@ function status(row: FlowRecord) {
             <option v-for="id in report.period.accountIds" :key="id" :value="id">{{ accountName(id) }}</option>
           </select>
         </label>
-        <label v-if="kindsInUse.length > 1">Type
+        <label v-if="filters.kind || kindsInUse.length > 1">Type
           <select v-model="filters.kind" aria-label="Type">
             <option value="">All types</option>
             <option v-for="k in kindsInUse" :key="k" :value="k">{{ actions[k] }}</option>

@@ -3,7 +3,7 @@ import type { CompositionLine, ReportPeriod } from '~/utils/reports'
 import type { Account, SourceField } from '~/utils/finance'
 const props = defineProps<{ investments: CompositionLine[], period: ReportPeriod }>()
 const book = useBook()
-const sections = { accounts: 'By account', holdings: 'Holdings', targets: 'Target mix' }
+const sections = { accounts: 'By account', holdings: 'Holdings', targets: 'Target mix', income: 'Investment income' }
 const route = useRoute()
 const tab = computed(() => {
   const section = route.query.section
@@ -32,6 +32,7 @@ function authority(item: Account, field: SourceField) {
     >{{ name }}</button>
   </div>
   <PortfolioHoldings v-if="investments.length && tab === 'holdings'" :recorded="recorded" :period="period" />
+  <PortfolioIncome v-if="investments.length && tab === 'income'" :period="period" />
   <PortfolioTargets v-if="investments.length && tab === 'targets'" :recorded="recorded" :all-accounts="allAccounts" />
   <section v-for="line in tab === 'accounts' ? investments : []" :key="line.account.id" class="panel stack" :aria-labelledby="'holding-' + line.account.id">
     <div class="row">
