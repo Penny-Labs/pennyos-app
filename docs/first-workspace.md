@@ -15,7 +15,9 @@ Use the workspace picker to create another private workspace or switch between t
 
 ## Distinguish accounts at different banks
 
-On **Add account**, enter a name such as “Checking” and optionally enter the **Bank or institution**. You can type any bank, credit union, lender or brokerage, or reuse a name from the current view. PennyOS stores the name locally. It never needs your banking credentials.
+On **Add account**, give the account a name such as “Checking”. The **Bank or institution** field is optional. Start typing a bank, credit union, lender or brokerage. Pick a suggestion with a click, a tap or the arrow keys and Enter. Banks already used in this view appear first when the field is empty.
+
+If your institution is missing, type its full name and choose **Create account**. You can also select **Use “…”** to confirm what you typed. PennyOS remembers that name for future suggestions. A bank with a known logo shows it beside the account. Other names show initials. Search and logos stay on your PennyOS installation. Choosing a bank never connects to it or asks for credentials.
 
 Two accounts named “Checking” can appear as **Checking · Wells Fargo** and **Checking · Chase**. Search by either name in **Accounts**. Check the full label when choosing the destination for a statement or a transaction rule.
 

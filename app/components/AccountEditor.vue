@@ -16,9 +16,7 @@ const input = reactive<AccountInput>({
   owner: original?.owner ?? (initialBusiness ? 'business' : personalView ? 'personal' : 'household'), method: original?.method ?? 'reported',
   businessId: original?.businessId ?? initialBusiness, included: original?.included ?? true, embeddedIn: original?.embeddedIn,
 })
-const institutionList = useId()
 const showInstitution = computed(() => !!original?.institution || !['asset', 'property', 'ownership'].includes(input.kind))
-const institutions = computed(() => [...new Set(book.accounts.value.flatMap(a => a.institution ? [a.institution] : []))].sort())
 const debt = computed(() => ['card', 'loan', 'liability'].includes(input.kind))
 const investments = computed(() => ['brokerage', 'retirement', 'hsa'].includes(input.kind))
 const availableKinds = computed(() => (Object.keys(kinds) as Kind[]).filter(kind => kind !== 'ownership' || (personalView && book.businesses.value.length > 0)))
@@ -56,7 +54,8 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    const institution = showInstitution.value && input.institution !== (original?.institution ?? '') ? input.institution : undefined
+    const bank = input.institution?.trim() ?? ''
+    const institution = showInstitution.value && bank !== (original?.institution ?? '') ? bank : undefined
     const account = { ...input, institution }
     if (original) {
       await book.request('accounts/' + original.id, account, 'PUT')
@@ -84,13 +83,7 @@ async function save() {
       <label>Account name
         <input v-model.trim="input.name" maxlength="120" placeholder="e.g. Checking" required>
       </label>
-      <label v-if="showInstitution">
-        <span>Bank or institution <span class="muted">(optional)</span></span>
-        <input v-model.trim="input.institution" :list="institutionList" maxlength="120" placeholder="e.g. Wells Fargo">
-        <datalist :id="institutionList">
-          <option v-for="name in institutions" :key="name" :value="name" />
-        </datalist>
-      </label>
+      <InstitutionPicker v-if="showInstitution" v-model="input.institution" />
     </div>
     <div class="columns">
       <label>Account type

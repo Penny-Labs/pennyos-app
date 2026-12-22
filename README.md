@@ -56,6 +56,18 @@ An invalid file changes no activity. After an interrupted apply, use **Check sav
 
 Choose **Dates and accounts** on Overview, Activity, Portfolio or Net worth to inspect a period. Use **Settings** to enable Household or Business independently. The [walkthrough](docs/first-workspace.md) explains the supported views and [verification results](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/verification.md) cover the paired builds.
 
+### Bank directory and icons
+
+[Search for a bank or enter one manually](docs/first-workspace.md#distinguish-accounts-at-different-banks). The UI loads the [U.S. name list](app/assets/banks/us.txt) on first use of the picker. The account API still receives the institution name. Only a full name or alias in [the local mapping](app/utils/institutions.ts) selects an icon. Keep the SVG and WebP files, the [credits and licenses](public/licenses/index.html) and the mapping together when updating the source data.
+
+To refresh the directory, download `financial_institutions.json` from the revision linked in the credits, then run this command from the UI repository root. To use a newer revision, update the source link and check its license and the name changes before committing.
+
+```sh
+jq -r '.[].display_name' financial_institutions.json | LC_ALL=C sort -u | LC_ALL=C grep -vxE '(Bank|not applicable)' > app/assets/banks/us.txt
+```
+
+For the [additional bank logos](app/assets/banks/thumbnails.ts), use the [pinned Financials collection](https://github.com/College-Canine/financial/tree/c4968375d4a4adeafec84ba6f9d8b1d42fcd1567). With the UI dependencies and Playwright Chromium installed, run `node scripts/bank-thumbnails.mjs /path/to/financial/logos/bank` to rebuild the thumbnails. Check the resulting art at account size. Prefer initials if a name could refer to unrelated banks.
+
 ## Check the UI
 
 ```sh
