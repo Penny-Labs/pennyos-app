@@ -14,7 +14,7 @@ make app-status
 
 Open [PennyOS](http://localhost:3000) and follow [Your first workspace](docs/first-workspace.md) to sign in, import four sample transactions, and check the resulting balance, spending and transfer. The stack keeps its database and key across restarts. See [setup and recovery](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md) for Kubernetes and backup instructions.
 
-For a no-login tour, open [Demo mode](http://localhost:3000/demo). The fictional changes stay in the current tab until you reload or leave. Sign in and select **Sample records** to test actual imports, editing and persistence separately from **My records**. When finished, run `make app-down` in the API checkout. That removes the containers and keeps the database and `.pennyos-local/app.env` for the next start.
+For a no-login tour, open [Demo mode](http://localhost:3000/demo). Switch between daily activity and running totals on Overview. In [demo Insights](http://localhost:3000/demo?page=insights), follow purchases from categories to merchants. See [Read the charts](docs/first-workspace.md#read-the-charts) for the amounts behind the graphs. The fictional changes stay in the current tab until you reload or leave. Sign in and select **Sample records** to test actual imports, editing and persistence separately from **My records**. When finished, run `make app-down` in the API checkout. That removes the containers and keeps the database and `.pennyos-local/app.env` for the next start.
 
 Use [What you can test locally](docs/local-finance.md) to find familiar Rocket Money and earlier PennyOS workflows, check the results and see which actions still require an outside service.
 
@@ -22,7 +22,7 @@ If you have existing local data, run `make app-backup` in the API checkout while
 
 Upgrade to the matching API and schema 17 before starting this UI. The sign-in form requests a browser-session cookie by default. Select **Keep me signed in for up to 12 hours** on a private device to keep it after closing the browser. Always sign out on shared devices because some browsers restore their previous session. The update keeps transaction notes and edits through reimports, and excludes pending and ignored entries from cash flow. See [categorizing transactions](docs/first-workspace.md#categorize-a-transaction) for the difference between a preview, a correction and an automatic rule.
 
-The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/integrations/vue/) for activity and balance history and [TradingView Lightweight Charts](https://tradingview.github.io/lightweight-charts/tutorials/vuejs/wrapper) for recorded holding prices. Both libraries render locally when a chart has enough observations. No financial data goes to a chart provider. Keep the built-in branding and [chart credits](public/licenses/index.html) available when packaging the UI.
+The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/integrations/vue/) for cash flow, spending projections, Sankey diagrams and balance history. It uses [TradingView Lightweight Charts](https://tradingview.github.io/lightweight-charts/tutorials/vuejs/wrapper) for recorded holding prices. Both libraries render locally when a chart has enough observations. No financial data goes to a chart provider. Keep the built-in branding and [chart credits](public/licenses/index.html) available when packaging the UI.
 
 ## PennyOS artwork
 

@@ -118,8 +118,17 @@ Open an account and expand **Edit account**. Choose **Archive account** and conf
 
 ## Read the charts
 
+After importing the four April examples, return to **Overview**. Choose **Daily** to see $5,200 of income on April 1, $2,300 spent on April 2 and $150.50 spent on April 3. Switch to **Running total** and expand **View cash flow as a table**. The last row shows $2,749.50 of net flow. Choose a date to inspect the supporting activity. Daily rows open one day. Running totals open the period up to that day.
+
+**Dates and accounts** controls the scope of the charts. Periods of up to 62 days use daily points. Longer selections group activity by month, year or blocks of years. All selected transactions contribute to the calculations, including entries beyond the five most recent.
+
+The **Spending flow** Sankey diagram uses wider bands for larger amounts. In the April example, follow Salary through Cash flow to Housing, Groceries and Left over. The $500 transfer moves money between accounts and stays outside the diagram. A shortfall means spending exceeds recorded income after refunds. Left over is the period’s net flow and can differ from the bank balance.
+
+- Choose a slice or name under **Spending by category** to open its transactions. Expand **Other** for the remaining categories. A refund reduces its category. A category with more refunds than expenses reduces the net total and appears under **Net refunds** in the flow diagram. Only positive categories get a slice.
+- In **Accounts** and **Net worth**, compare types of assets and use **Show debt** when liabilities are available. Check the missing balance count before relying on a partial total.
+- In **Portfolio → Holdings**, select a symbol in **Holdings allocation** to see which accounts hold it. The chart uses the reported positions. An account balance can also cover holdings that have no statement yet.
 - **Activity** shows recorded USD money in and out by day, or by month for periods longer than 62 days. Transfers and unclassified entries are included here. **Income and spending** only includes transactions that qualify for those totals. Choose a chart column, a date in the table or a category to inspect the supporting records.
-- **Overview**, **Net worth** and **Portfolio** show history once the selection has two complete observation dates. Expand **View history as a table** to check the exact balances. A missing balance leaves a gap. For very large values, the vertical axis shows changes from a labeled starting amount.
+- **Overview**, **Net worth** and **Portfolio** show a trend beside the total once the selection has two complete observation dates. Choose **History** for the full series and the change between the first and last complete dates. That change includes deposits and withdrawals. Expand **View history as a table** to check the exact balances. A missing balance leaves a gap. For very large values, the vertical axis shows changes from a labeled starting amount.
 - In **Portfolio**, choose a holding symbol to see its statement prices in the selected period. Record the total value and quantity on at least two dates for a chart. Prices are the total value divided by units, rounded to cents. The chart uses the current holdings source, takes the latest statement on each date and leaves gaps for unknown prices. There is no live market feed. Open the same symbol in the account to review its full statement history.
 
 ### Print a statement
@@ -205,8 +214,12 @@ In the Personal view, open **Credit score** and choose **Add score** to record a
 
 ## Understand spending changes
 
-Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The merchant and category links carry that choice into the transaction totals and exports. The flow diagram shows where classified income went, including any shortfall. Use **Zoom in**, **Zoom out** and **Reset zoom** to inspect the diagram. Open its table for exact amounts.
+Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The merchant and category links carry that choice into the transaction totals and exports.
 
-Choose a budget period to compare its plan with actual activity. During a period, the projection extends the daily spending rate so far to the end date. It is an estimate and does not predict the timing of large bills.
+In **Spending changes**, the largest increases and decreases appear first. The bars share a zero line, with net refunds on the left. Select an amount under **Previous** or **Selected** to open that period’s transactions. An unlinked zero means the category had no activity during that period. Comparisons need classified income or spending in both periods.
+
+Under **Spending flow**, choose **Cash flow** for net spending or **By merchant** to follow purchases through their categories to the stores. The merchant diagram uses purchase amounts before refunds, since a refund may refer to a different purchase. Each split follows its own category. Use **Zoom in**, **Zoom out** and **Reset zoom** to inspect the diagram. Expand **View flows as a table** for exact amounts.
+
+Choose a budget period to compare cumulative spending with the target. The solid line stops on the last observed day. **Budget pace** spreads the target evenly over the period. **Projected** extends the daily average through the end of an active period when net spending is positive. The projection does not predict when bills will arrive. Completed periods show actual spending and the plan. Selecting a subset of accounts or excluding bills hides the full budget target.
 
 In **Forecast**, start from known USD bank balances and the last three complete months. Only months with classified income or spending contribute to the averages. Fixed expenses use recorded bill categories and matches to your saved schedule. Variable expenses cover the rest. A negative average from refunds starts at zero. Review the number of known balances before using an estimate. Debt exposure includes debts already deducted from an asset’s value. Adjust the buffer, monthly amounts and assumptions to explore a range of outcomes. The simulation is illustrative. **Reset assumptions** restores the inputs for this view. **Refresh** reloads the underlying balances and activity. Neither action writes account values.

@@ -12,14 +12,14 @@ Start with the [first workspace walkthrough](first-workspace.md). You can comple
 
 | Familiar task | Where to try it | Check the result |
 | --- | --- | --- |
-| Review balances, cash flow and upcoming bills | **Overview** | Open an account or spending category. A statement balance keeps its own date when you add a transaction. Classify an unclassified purchase as an expense before it contributes to spending. |
+| Review balances, cash flow and upcoming bills | **Overview** | [Read the charts](first-workspace.md#read-the-charts). Switch from a running total to individual days. Open a date or spending category to check the records. A statement balance keeps its own date when you add a transaction. |
 | [Add a purchase](https://help.rocketmoney.com/en/articles/4402227-adding-transactions-manually) or import a statement | **Accounts** and **Imports** | Map a file, save its mapping and test it again. Correct categories before applying. Delete a failed preview, or import the same file twice and check that duplicates leave totals unchanged. |
 | [Search](https://help.rocketmoney.com/en/articles/10770688-searching-my-transactions) and [export](https://help.rocketmoney.com/en/articles/10296106-exporting-transactions) | **Transactions** | Choose dates and accounts, filter by amount, merchant, tag or review status, then export CSV or JSON. A selection can span several pages. Downloads may contain personal notes. |
 | [Split a transaction](https://help.rocketmoney.com/en/articles/4363893-how-to-split-transactions) | **Transactions → Split transaction** | Assign amounts, percentages or equal shares. Mark one share ignored. The posted amount stays intact. The budget excludes the ignored share. A category-filtered export includes just the matching allocations. |
 | [Automate repeat edits](https://help.rocketmoney.com/en/articles/10328100-creating-transaction-rules) | **Transaction rules** or **Create rule** on a purchase | Combine conditions, preview matches and apply a classification, category, tags, merchant name or reporting exclusion. Personal overrides survive a changed statement. |
 | Track subscriptions and bills | **Recurring** | Track a transaction, check suggested matches or enter a bill manually. Compare the calendar with upcoming payments. A cancellation note records your follow-up. You still need to contact the provider. |
-| [Build a budget](https://help.rocketmoney.com/en/articles/2649810-creating-a-budget) | **Budgets** and **Categories & Tags** | Estimate from prior months, set limits and close a period. Review allocations against actual spending. Child limits draw from their parent. |
-| See where spending changed | **Insights** | Compare two periods, exclude bills and open a merchant. Its supporting transactions and export should use the same exclusion. Inspect the flow diagram or its data table. |
+| [Build a budget](https://help.rocketmoney.com/en/articles/2649810-creating-a-budget) | **Budgets** and **Categories & Tags** | Estimate from prior months and set a target. Compare recorded spending with the daily pace and projection. Child limits draw from their parent. |
+| See where spending changed | **Insights** | Compare two periods and select an amount to open the underlying transactions. Exclude bills and compare the **Cash flow** and **By merchant** Sankey diagrams. Check the difference between net spending and purchases before refunds. |
 | Track savings, reminders and credit | **Savings goals**, **Alerts** and **Credit score** | Link a goal to a recorded bank balance or enter progress manually. Add a score with its date, source and model in Personal. Set thresholds, snooze and restore alerts inside PennyOS. |
 
 ## Earlier PennyOS tools
@@ -34,7 +34,9 @@ Start with the [first workspace walkthrough](first-workspace.md). You can comple
 
 ## What stays outside the local app
 
-A statement or manual entry supplies the data. PennyOS does not sync banks, pull bureau reports, fetch market prices, convert currencies, contact service providers, transfer savings, pay bills or place trades. These limits matter when comparing with [Rocket Money's service features](https://help.rocketmoney.com/en/articles/2677184-premium-membership-features). Reminders appear in the app. A Personal, Household or Business view is a way to organize records within a private workspace. It does not invite other users.
+The [bank picker](first-workspace.md#distinguish-accounts-at-different-banks) searches local names. For a recognized institution, the server can fetch a public website icon over HTTPS. The website sees a request from the server. No account details or credentials accompany it. PennyOS keeps no copy of the image. Initials work when a site is unknown or unavailable.
+
+A statement or manual entry supplies the financial data. PennyOS does not sync banks, pull bureau reports, fetch market prices, convert currencies, negotiate bills, transfer savings, pay bills or place trades. These limits matter when comparing with [Rocket Money's service features](https://help.rocketmoney.com/en/articles/2677184-premium-membership-features). Reminders appear in the app. A Personal, Household or Business view is a way to organize records within a private workspace. It does not invite other users.
 
 Portfolio changes include deposits and withdrawals. No market benchmark, investment return, predicted payout or tax calculation is inferred. The research, trading and live market screens from earlier prototypes are outside this local finance workflow.
 
