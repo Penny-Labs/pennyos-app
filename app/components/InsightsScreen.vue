@@ -34,7 +34,10 @@ const recent = computed(() => {
 })
 const records = computed(() => filtered(props.report.records))
 const totals = computed(() => flowSummary(records.value))
-const comparison = computed(() => comparisons(records.value, filtered(previous.value?.records ?? [])))
+const prior = computed(() => filtered(previous.value?.records ?? []))
+const recorded = (row: FlowRecord) => row.treatment === 'spending' || row.treatment === 'income'
+const comparable = computed(() => records.value.some(recorded) && prior.value.some(recorded))
+const comparison = computed(() => comparable.value ? comparisons(records.value, prior.value) : [])
 const merchants = computed(() => spendingBy(records.value, r => r.entry.description))
 const categories = computed(() => spendingBy(records.value, r => r.entry.category))
 const links = computed(() => flowLinks(records.value))
@@ -49,7 +52,7 @@ const metrics = computed(() => {
     values.unshift({ label: 'Planned', value: cash(period.value.target, currency) })
     values.push({ label: 'Remaining', value: fmt(cents(period.value.target) - totals.value.spending) })
   }
-  else if (previous.value?.totals.records) values.push({ label: 'Change in spending', value: fmt(totals.value.spending - flowSummary(filtered(previous.value.records)).spending) })
+  else if (comparable.value) values.push({ label: 'Change in spending', value: fmt(totals.value.spending - flowSummary(prior.value).spending) })
   return values
 })
 const end = computed(() => period.value?.through || (from.endsWith('-01') && through === today && from.slice(0, 7) === through.slice(0, 7) ? monthRange(from).through : through))
@@ -123,21 +126,10 @@ onMounted(load)
     <DistributionRing title="Category breakdown" :items="categories" :currency="currency" interactive @select="drill({ category: $event })" />
     <AmountBars title="Top merchants" :items="merchants" :currency="currency" interactive @select="drill({ merchant: $event })" />
   </div>
-  <section v-if="comparison.length && previous" class="panel stack">
-    <h2>Spending changes</h2>
-    <small>Compared with {{ previous.period.from }} – {{ previous.period.through }}. A missing category in a recorded period counts as zero.</small>
-    <table aria-label="Spending changes">
-      <thead><tr><th>Category</th><th class="number">Share</th><th class="number">Change</th><th class="number">Spent</th></tr></thead>
-      <tbody>
-        <tr v-for="row in comparison" :key="row.name">
-          <td>{{ row.name || 'Uncategorized' }}</td>
-          <td class="number">{{ totals.spending > 0n ? ratio(row.amount, totals.spending) + '%' : '—' }}</td>
-          <td class="number">{{ previous.totals.records ? (row.change > 0n ? '+' : '') + fmt(row.change) : '—' }}</td>
-          <td class="number">{{ fmt(row.amount) }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
+  <SpendingChanges
+    v-if="comparison.length && previous" :rows="comparison" :current="report.period"
+    :previous="previous.period" :exclude-bills="!includeBills"
+  />
   <div v-if="categories.length" :class="{ 'columns panels': canCompare }">
     <SpendingTrend :records="records" :monthly="monthly" :currency="currency" />
     <SpendingPace v-if="canCompare" :records="report.records" :from="from" :through="through" :end="end" :target="period?.target" :currency="currency" />

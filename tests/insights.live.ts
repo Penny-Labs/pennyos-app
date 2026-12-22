@@ -19,7 +19,10 @@ test('spending insights compare prior categories, filter bills and drill down by
     'f,2026-04-22,Market,-9,USD,expense,Subscriptions,,',
   ].join('\n'))
   await page.goto(path('insights'))
-  await expect(page.getByRole('table', { name: 'Spending changes' }).getByRole('row', { name: /Food/ })).toContainText('-$48.00')
+  const food = page.getByRole('table', { name: 'Spending changes' }).getByRole('row', { name: /Food/ })
+  await expect(food).toContainText('-$48.00')
+  await expect(food.getByRole('link', { name: /Previous/ })).toContainText('$80.00')
+  await expect(food.getByRole('link', { name: /Selected/ })).toContainText('$32.00')
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect(page.getByText('125%')).toBeVisible()
   await page.getByRole('button', { name: 'Zoom in' }).click()
@@ -59,4 +62,35 @@ test('spending insights compare prior categories, filter bills and drill down by
   await expect(page.getByText('3 transactions', { exact: true })).toBeVisible()
   await expect(page.locator('.metric-row dd').first()).toHaveText('$41.00')
   expect(errors).toEqual([])
+})
+
+test('category changes link the correct period, account and bill filters, including a net credit', async ({ page }) => {
+  await enroll(page)
+  const { account, rows, path } = await finance(page)
+  const bank = await account('Checking', 'bank')
+  const other = await account('Other', 'bank')
+  await rows(bank, [
+    'last,2026-03-09,Hotel,-150,USD,expense,Travel,,',
+    'refund,2026-04-01,Books,30,USD,refund,Books,,',
+    'spent,2026-04-10,Shoes,-60,USD,expense,Shopping,,',
+  ].join('\n'))
+  await rows(other, 'extra,2026-03-10,Taxi,-40,USD,expense,Travel,,')
+  const table = page.getByRole('table', { name: 'Spending changes' })
+  await page.goto(path('insights', '&accounts=' + bank.id))
+  await page.getByLabel('Include bills').uncheck()
+  const travel = table.getByRole('row', { name: /Travel/ })
+  await expect(travel).toContainText('-$150.00')
+  await expect(travel.getByRole('link')).toHaveCount(1)
+  await expect(table.getByRole('row', { name: /Books/ }).getByRole('link')).toContainText('-$30.00')
+  await page.setViewportSize({ width: 320, height: 820 })
+  await travel.getByRole('link').click()
+  await expect(page.getByLabel('Exclude bills and subscriptions')).toBeChecked()
+  await expect(page.getByText('1 transaction', { exact: true })).toBeVisible()
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    accounts: bank.id, category: 'Travel', status: 'spending', from: '2026-03-01', through: '2026-03-31',
+  })
+  await page.goto(path('insights', '&accounts=' + other.id))
+  await expect(page.getByLabel('Include bills')).toBeEnabled()
+  await expect(table).toHaveCount(0)
+  await expect(page.locator('.metric-row')).not.toContainText('Change in spending')
 })

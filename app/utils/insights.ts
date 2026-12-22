@@ -2,7 +2,7 @@ import type { FlowRecord } from './reports'
 import type { RecurringItem } from './schedule'
 import { addDays, plannedCount } from './schedule.ts'
 import { monthRange } from './planning.ts'
-import { cents, spendingBy } from './ledger.ts'
+import { cents, magnitude, spendingBy } from './ledger.ts'
 
 export function compareDates(from: string, through: string) {
   const calendar = monthRange(from)
@@ -54,14 +54,17 @@ export function billBudget(records: FlowRecord[], items: RecurringItem[], from: 
 
 export function comparisons(records: FlowRecord[], previous: FlowRecord[]) {
   const key = (row: FlowRecord) => row.entry.category
-  const byName = new Map(spendingBy(previous, key).map(item => [item.name, item.amount]))
+  const byName = new Map(spendingBy(previous, key).map(item => [item.name, item]))
   const current = spendingBy(records, key).map((item) => {
-    const before = byName.get(item.name) ?? 0n
+    const past = byName.get(item.name)
+    const before = past?.amount ?? 0n
     byName.delete(item.name)
-    return { ...item, before, change: item.amount - before }
+    return { ...item, before, priorCount: past?.count ?? 0, change: item.amount - before }
   })
-  for (const [name, before] of byName) current.push({ name, before, amount: 0n, change: -before, count: 0 })
-  return current
+  for (const [name, past] of byName) {
+    current.push({ name, before: past.amount, priorCount: past.count, amount: 0n, change: -past.amount, count: 0 })
+  }
+  return current.sort((a, b) => Number(magnitude(b.change) - magnitude(a.change)) || a.name.localeCompare(b.name))
 }
 
 export function projectedSpending(actual: string, from: string, through: string, end: string) {

@@ -57,3 +57,13 @@ test('merchant flows follow paid portions, even if names repeat across columns',
   assert.ok(links.some(l => l.from === 'Other expenses'))
   assert.deepEqual(purchaseLinks([expense('1', '-4.33')]), [])
 })
+
+test('category comparisons rank changes and distinguish an absent category from a net zero', () => {
+  const changes = comparisons(
+    [expense('Food', '12.00'), expense('Food', '-12.00'), expense('Books', '-1.10'), expense('Bills', '2000')],
+    [expense('Bills', '2000.01'), expense('Travel', '80'), expense('Food', '6.40')],
+  )
+  assert.deepEqual(changes.map(r => [r.name, r.change, r.count, r.priorCount]), [
+    ['Travel', -8000n, 0, 1], ['Food', -640n, 2, 1], ['Books', -110n, 1, 0], ['Bills', -1n, 1, 1],
+  ])
+})
