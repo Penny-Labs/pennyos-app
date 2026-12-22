@@ -38,17 +38,26 @@ function preset(months: number) {
   start.value = date.toISOString().slice(0, 10)
   end.value = today
 }
+
+function lastMonth() {
+  const date = new Date(todayUTC().slice(0, 8) + '01T00:00:00Z')
+  date.setUTCDate(0)
+  end.value = date.toISOString().slice(0, 10)
+  start.value = end.value.slice(0, 8) + '01'
+}
 </script>
 
 <template>
   <div class="row scope">
-    <p>{{ period.from }} – {{ period.through }} UTC <span class="muted"> · {{ summary }} · {{ period.currency }}</span></p>
+    <p>{{ period.from === '0001-01-01' ? 'All dates through' : period.from + ' –' }} {{ period.through }} UTC <span class="muted"> · {{ summary }} · {{ period.currency }}</span></p>
     <Button class="secondary" aria-haspopup="dialog" label="Dates and accounts" @click="open" />
     <dialog ref="dialog" aria-labelledby="scope-title">
       <form class="form" @submit.prevent="apply">
         <h2 id="scope-title">Dates and accounts</h2>
         <div class="actions">
           <Button class="link" label="This month" @click="preset(1)" />
+          <Button class="link" label="Last month" @click="lastMonth" />
+          <Button v-if="page === 'transactions'" class="link" label="All dates" @click="start = '0001-01-01'; end = todayUTC()" />
           <Button class="link" label="Three months" @click="preset(3)" />
           <Button class="link" label="Year to date" @click="preset(0)" />
         </div>

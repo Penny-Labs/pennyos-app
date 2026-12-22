@@ -8,7 +8,10 @@ const route = useRoute()
 const menu = ref(false)
 const menuButton = ref<HTMLButtonElement>()
 const heading = ref<HTMLElement>()
-const pages: Record<string, string> = { overview: 'Overview', accounts: 'Accounts', activity: 'Activity', portfolio: 'Portfolio', 'net-worth': 'Net worth', imports: 'Imports', rules: 'Transaction rules', settings: 'Settings' }
+const pages: Record<string, string> = {
+  overview: 'Overview', accounts: 'Accounts', transactions: 'Transactions', activity: 'Activity',
+  portfolio: 'Portfolio', 'net-worth': 'Net worth', imports: 'Imports', rules: 'Transaction rules', settings: 'Settings',
+}
 const page = computed(() => String(route.query.page || 'overview'))
 const title = computed(() => page.value === 'overview' ? props.workspace.name : pages[page.value] ?? 'Page unavailable')
 

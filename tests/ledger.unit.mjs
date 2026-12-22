@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { amountInput, cents, exportRow, flowSummary, sortEntries, spendingBy } from '../app/utils/ledger.ts'
+
+function record(description, amount, treatment, contribution) {
+  return {
+    entry: { description, amount, date: '2026-04-01', category: 'Food', currency: 'USD', kind: 'expense' },
+    treatment, details: { tags: ['Trip'], notes: 'Two "quoted", lines\nhere' }, contribution,
+  }
+}
+
+test('export quotes multiline fields, guards formulas and retains signed amounts', () => {
+  const row = exportRow(record('=1+1', '-12.01', 'spending', '12.01'), '  @account')
+  assert.ok(row.startsWith("2026-04-01,\"'=1+1\",\"'  @account\",\"Food\",\"Trip\",-12.01,USD"))
+  assert.ok(row.includes('"Two ""quoted"", lines\nhere"'))
+  assert.ok(row.endsWith('\r\n'))
+})
+
+test('filter amounts and aggregate refunds without floating point approximations', () => {
+  const records = [
+    record('Refund', '0.02', 'spending', '-0.02'),
+    record('Breakfast', '-9007199254740993.01', 'spending', '9007199254740993.01'),
+    record('Transfer', '-123.45', 'movement', null),
+    record('Pending', '54.00', 'pending', null),
+  ]
+  assert.equal(cents('-0.01'), -1n)
+  assert.equal(amountInput('1.2'), 120n)
+  assert.equal(amountInput('1.222'), null)
+  assert.equal(amountInput(''), null)
+  assert.equal(flowSummary(records).net, -900719925474099299n)
+  assert.deepEqual(spendingBy(records, r => r.entry.category), [{ name: 'Food', amount: 900719925474099299n, count: 2 }])
+  assert.equal(sortEntries(records, 'amount', true)[0].entry.description, 'Breakfast')
+})

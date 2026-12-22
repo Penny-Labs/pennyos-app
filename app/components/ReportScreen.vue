@@ -18,7 +18,7 @@ async function load() {
   error.value = ''
   refreshing.value = !!data.value
   try {
-    const path = props.page === 'activity' ? 'activity' : 'overview'
+    const path = ['activity', 'transactions'].includes(props.page) ? 'activity' : 'overview'
     const result = await book.request<ActivityReport | Overview>(path, undefined, undefined, filters)
     if (result.period.accountIds.some(id => !book.byId.value.has(id))) {
       error.value = 'Your account list changed. Reload the page to update it.'
@@ -50,7 +50,10 @@ onMounted(load)
   <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
   <div v-if="data && !error" v-show="!refreshing" class="stack">
     <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" />
-    <ActivityScreen v-if="'totals' in data" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+    <template v-if="'totals' in data">
+      <TransactionsScreen v-if="page === 'transactions'" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+      <ActivityScreen v-else :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+    </template>
     <OverviewScreen v-else :report="data" :page="page" />
   </div>
 </template>
