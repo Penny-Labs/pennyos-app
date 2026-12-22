@@ -106,3 +106,13 @@ See the [reporting rules](https://github.com/Penny-Labs/pennyos-api/blob/main/do
 Open a transaction and choose **Edit details**. You can set a display name, posting date, signed amount, payment channel, notes, and comma-separated tags. Changed fields follow your edits across statement updates. To release the overrides, choose **Use source values** and save. Original statement revisions remain available.
 
 Pending and ignored entries stay visible but do not count toward cash flow. Clear the pending flag when a transaction posts. Use **Tax deductible** for your own review. It does not change totals or determine eligibility. Classification changes and transaction details have separate save buttons.
+
+## Review spending and set a budget
+
+In **Transactions**, choose **Dates and accounts** to change the reporting period. Use **All dates** to find older transactions. Search by name, note, reference or tag. **Export CSV** downloads all filtered results. Selecting rows across pages turns the button into **Export selected**. Changing the filters clears the selection.
+
+In **Categories & Tags**, save a name from your transactions or create a new one. Choose a top-level category to group related spending together. A tag can span multiple categories. Open a transaction and choose **Edit details** to assign tags. Click a used name in the list to see matching entries. Dependencies appear beside each name before you can delete it.
+
+In **Budgets**, choose **Create budget** and enter expected earnings, a spending target, and dates. Use **Edit allocations** to divide the target. Allocate the parent first, then set limits for its children. A $100 Dining limit inside a $300 Food budget leaves $200 for other Food spending. Any target left unallocated covers everything else.
+
+Actual spending includes classified expenses less refunds in the chosen currency. Ignored and pending transactions stay out. The budget belongs to this workspace, set of views and data mode. Close a period to lock its plan. Later statement updates still affect actuals. New periods start with the previous allocations. Deleting an entire budget removes all of its periods and keeps the financial records.

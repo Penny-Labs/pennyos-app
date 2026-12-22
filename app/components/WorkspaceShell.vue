@@ -10,6 +10,7 @@ const menuButton = ref<HTMLButtonElement>()
 const heading = ref<HTMLElement>()
 const pages: Record<string, string> = {
   overview: 'Overview', accounts: 'Accounts', transactions: 'Transactions', activity: 'Activity',
+  budgets: 'Budgets', categories: 'Categories & Tags',
   portfolio: 'Portfolio', 'net-worth': 'Net worth', imports: 'Imports', rules: 'Transaction rules', settings: 'Settings',
 }
 const page = computed(() => String(route.query.page || 'overview'))

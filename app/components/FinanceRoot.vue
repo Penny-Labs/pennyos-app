@@ -59,7 +59,7 @@ onMounted(load)
         <option value="fixture">Sample records</option>
       </select>
     </label>
-    <WorkspaceLink v-if="!loading && !error && !['imports', 'rules', 'activity'].includes(page) && (page !== 'accounts' || !record)" class="action-link" :to="link('accounts', { record: 'new' })">Add account</WorkspaceLink>
+    <WorkspaceLink v-if="!loading && !error && ['overview', 'accounts', 'portfolio', 'net-worth'].includes(page) && !record" class="action-link" :to="link('accounts', { record: 'new' })">Add account</WorkspaceLink>
   </div>
   <p v-if="mode === 'fixture'" class="notice" role="status">Sample data · Separate from your actual records. Use this view to try entries and imports.</p>
   <p v-if="loading" role="status">Loading accounts…</p>
@@ -75,6 +75,7 @@ onMounted(load)
     <p v-else role="alert">Account unavailable in this view.</p>
   </template>
   <RulesScreen v-else-if="page === 'rules'" />
+  <PlanningScreen v-else-if="page === 'budgets' || page === 'categories'" :page="page" />
   <ReportScreen v-else-if="page !== 'accounts' && page !== 'imports'" :page="page" />
   <ImportScreen v-else-if="page === 'imports'" />
   <AccountList v-else />
