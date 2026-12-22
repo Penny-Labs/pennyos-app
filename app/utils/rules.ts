@@ -47,6 +47,8 @@ export interface RuleDefinition {
   conditions?: RuleGroup
   caseSensitive?: boolean
   tags?: string[]
+  rename?: string
+  ignore?: boolean
   continue?: boolean
   draft?: boolean
   direction: keyof typeof directions
@@ -63,7 +65,7 @@ export interface Rule {
   accountId: string
   definition: RuleDefinition
 }
-export interface RuleResult extends Pick<RuleDefinition, 'name' | 'category' | 'kind' | 'tags'> {
+export interface RuleResult extends Pick<RuleDefinition, 'name' | 'category' | 'kind' | 'tags' | 'rename' | 'ignore'> {
   additional?: { id: string, name: string }[]
   id: string
 }
@@ -72,7 +74,11 @@ export interface RuleReview {
   changes: number
   protected: number
   token: string
-  examples: { description: string, amount: string, date: string, before: Classification, after: Classification, beforeTags?: string[], afterTags?: string[], manualTags?: boolean }[]
+  examples: {
+    description: string, amount: string, date: string, before: Classification, after: Classification
+    beforeTags?: string[], afterTags?: string[], previousName?: string, rename?: string, ignore?: boolean
+    manualTags?: boolean, manualName?: boolean, manualIgnore?: boolean
+  }[]
 }
 
 export function previewClass(row: ImportRow): Classification {

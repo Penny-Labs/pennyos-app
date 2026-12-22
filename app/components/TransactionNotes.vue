@@ -8,6 +8,11 @@ const book = useBook()
 const { entry, details, sourceValues, revision, detailVersion, id } = props.transaction
 const source = sourceValues ?? entry
 const draft = ref<TransactionDetails>({ ...details, description: entry.description, date: entry.date, amount: entry.amount })
+const defaultName = props.transaction.rule?.rename || source.description
+const ignored = computed({
+  get: () => draft.value.ignored ?? props.transaction.rule?.ignore ?? false,
+  set: (value: boolean) => { draft.value.ignored = value },
+})
 const suggested = props.transaction.rule?.tags?.join(', ') ?? ''
 const tags = ref(transactionTags(props.transaction).join(', '))
 const followRules = ref(details.tags === undefined)
@@ -30,7 +35,8 @@ async function submit() {
   error.value = ''
   const chosen = tags.value.split(',').map(t => t.trim()).filter(Boolean)
   const updates = { ...draft.value, tags: followRules.value ? undefined : chosen }
-  for (const key of ['description', 'date', 'amount'] as const) {
+  if (updates.description === defaultName) updates.description = undefined
+  for (const key of ['date', 'amount'] as const) {
     if (updates[key] === source[key]) updates[key] = undefined
   }
   if (props.transaction.split) updates.amount = details.amount
@@ -60,8 +66,12 @@ async function submit() {
     <div v-if="draft.description !== source.description || draft.date !== source.date || (!transaction.split && draft.amount !== source.amount)" class="notice">
       <small>Source · {{ source.description }} · {{ source.date }} · {{ cash(source.amount, entry.currency) }}</small>
       <Button type="button" class="link" label="Use source values" @click="restore" />
-      <small>Changed fields override future statement updates. They can affect reports.</small>
+      <small>Personal edits override future statement updates. They can affect reports.</small>
     </div>
+    <small v-if="transaction.rule?.rename">
+      Rule name · {{ defaultName }}
+      <button v-if="draft.description !== defaultName" type="button" class="link" @click="draft.description = defaultName">Use rule name</button>
+    </small>
     <label>Payment channel<input v-model.trim="draft.channel" maxlength="80" placeholder="Card, cash, online…"></label>
     <TagInput v-model="tags" @update:model-value="followRules = false" />
     <small v-if="!followRules">Your tags override rules. <button type="button" class="link" @click="useSuggested">Use rule tags{{ suggested ? ' · ' + suggested : '' }}</button></small>
@@ -70,8 +80,10 @@ async function submit() {
       <label class="check"><input v-model="draft.reviewed" type="checkbox"> Reviewed</label>
       <label class="check"><input v-model="draft.taxDeductible" type="checkbox"> Tax deductible</label>
       <label class="check"><input v-model="draft.pending" type="checkbox"> Pending</label>
-      <label class="check"><input v-model="draft.ignored" type="checkbox"> Ignore in reports</label>
-      <small v-if="draft.pending || draft.ignored">This entry stays in Transactions and is excluded from cash flow and budgets.</small>
+      <label class="check"><input v-model="ignored" type="checkbox"> Ignore in reports</label>
+      <small v-if="transaction.rule?.ignore && draft.ignored === undefined">Ignored by rule</small>
+      <small v-else-if="draft.ignored !== undefined">Your choice overrides rules. <button type="button" class="link" @click="draft.ignored = undefined">Follow reporting rules</button></small>
+      <small v-if="draft.pending || ignored">This entry stays in Transactions and is excluded from cash flow and budgets.</small>
     </div>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <Button v-if="conflict" type="button" label="Load latest transaction" @click="emit('reload')" />

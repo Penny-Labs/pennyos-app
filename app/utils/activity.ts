@@ -85,6 +85,8 @@ export interface ImportJob {
     entry: Entry
     preserved: boolean
     manualTags?: boolean
+    manualName?: boolean
+    manualIgnore?: boolean
     previousRevision: number
     transactionId?: string
     current?: Classification

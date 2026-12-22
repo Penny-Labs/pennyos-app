@@ -74,6 +74,10 @@ export function matchesQuery(row: FlowRecord, search: string) {
     row.sourceValues?.description, ...transactionTags(row), ...(row.split?.parts.flatMap(p => [p.category, p.notes]) ?? [])].some(text => text?.toLowerCase().includes(search))
 }
 
+export function transactionIgnored(row: Transaction) {
+  return row.details.ignored ?? row.rule?.ignore ?? false
+}
+
 export function transactionTags(row: Transaction) {
   return row.details.tags ?? row.rule?.tags ?? []
 }
@@ -92,7 +96,7 @@ export function exportRow(row: FlowRecord, account: string) {
   return [
     entry.date, csvText(entry.description), csvText(account), csvText(entry.category), csvText(transactionTags(row).join(', ')),
     entry.amount, entry.currency, entry.kind, row.treatment, csvText(details.channel), csvText(details.notes),
-    !!details.pending, !!details.ignored, !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview, !!details.reviewed,
+    !!details.pending, transactionIgnored(row), !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview, !!details.reviewed,
   ].join(',') + '\r\n'
 }
 

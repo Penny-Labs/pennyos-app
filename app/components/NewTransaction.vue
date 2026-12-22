@@ -30,7 +30,7 @@ async function save() {
     externalId, date: date.value, description: description.value, amount: amount.value, currency,
     basis: classification.value.kind === 'sale' && basis.value ? basis.value : null,
     ...classification.value,
-    details: { ...details, tags: chosen.length ? chosen : undefined },
+    details: { ...details, ignored: details.ignored || undefined, tags: chosen.length ? chosen : undefined },
   }
   try {
     const result = await book.request<{ id: string }>('accounts/' + id + '/transactions', entry, undefined, { sourceId: source.value.id })

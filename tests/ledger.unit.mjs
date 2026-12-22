@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { amountInput, cents, exportRow, flowSummary, sortEntries, spendingBy } from '../app/utils/ledger.ts'
+import { amountInput, cents, exportRow, flowSummary, sortEntries, spendingBy, transactionIgnored } from '../app/utils/ledger.ts'
 
 function record(description, amount, treatment, contribution) {
   return {
@@ -14,6 +14,16 @@ test('export quotes multiline fields, guards formulas and retains signed amounts
   assert.ok(row.startsWith("2026-04-01,\"'=1+1\",\"'  @account\",\"Food\",\"Trip\",-12.01,USD"))
   assert.ok(row.includes('"Two ""quoted"", lines\nhere"'))
   assert.ok(row.endsWith('\r\n'))
+})
+
+test('rule exclusions appear in CSV until an explicit report inclusion overrides them', () => {
+  const row = record('Art school', '-12.01', 'ignored', null)
+  row.rule = { ignore: true }
+  assert.equal(transactionIgnored(row), true)
+  assert.match(exportRow(row, 'Bank'), /,false,true,false,/)
+  row.details.ignored = false
+  assert.equal(transactionIgnored(row), false)
+  assert.match(exportRow(row, 'Bank'), /,false,false,false,/)
 })
 
 test('filter amounts and aggregate refunds without floating point approximations', () => {

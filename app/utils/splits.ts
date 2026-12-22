@@ -1,6 +1,6 @@
 import type { SplitPart, Transaction } from './activity'
 import type { FlowRecord } from './reports'
-import { amountInput, cents } from './ledger.ts'
+import { amountInput, cents, transactionIgnored } from './ledger.ts'
 import { fromCents } from './charts.ts'
 
 export function canSplit(row: Transaction) {
@@ -30,7 +30,7 @@ export function percentageAmounts(total: bigint, values: string[]) {
 // The ledger and edits use one transaction ID. Category reports and exports
 // use the individual allocations, with the sign of the original entry.
 function portion(row: FlowRecord, part: SplitPart, index: number): FlowRecord {
-  const ignored = row.details.ignored || part.ignored
+  const ignored = transactionIgnored(row) || !!part.ignored
   const contribution = ignored || row.contribution === null ? null
     : row.entry.kind === 'refund' ? '-' + part.amount : part.amount
   const amount = row.entry.amount.startsWith('-') ? '-' + part.amount : part.amount

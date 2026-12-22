@@ -199,7 +199,7 @@ onMounted(() => {
         </form>
         <RuleEditor
           v-if="creatingRule" :account-id="transaction.accountId" :import-id="importId"
-          :entry="{ ...transaction.entry, ...correction }" :manual="!transaction.importId"
+          :entry="{ ...transaction.entry, ...transaction.sourceValues, ...correction }" :manual="!transaction.importId"
           @close="creatingRule = false" @saved="ruleSaved"
         />
         <div v-if="view === 'classify' && !transaction.importId && !changed && !editingClassification">

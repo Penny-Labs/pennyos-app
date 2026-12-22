@@ -105,7 +105,7 @@ onMounted(async () => {
             <p v-if="!amounts">Enter percentages that add up to 100%.</p>
             <p v-else-if="rest !== 0n">{{ fmt(magnitude(rest)) }} {{ rest > 0n ? 'left to allocate' : 'over the transaction amount' }}</p>
             <p v-else-if="!valid">Each part needs a category and at least one cent.</p>
-            <p v-else>{{ fmt(total) }} allocated · {{ transaction.details.ignored ? 'Entire transaction ignored' : fmt(counted) + ' included when posted' }}</p>
+            <p v-else>{{ fmt(total) }} allocated · {{ transactionIgnored(transaction) ? 'Entire transaction ignored' : fmt(counted) + ' included when posted' }}</p>
           </div>
           <button type="submit" :disabled="busy || stale || !valid">Save split</button>
         </form>
