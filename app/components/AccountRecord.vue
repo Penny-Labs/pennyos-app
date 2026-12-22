@@ -9,6 +9,8 @@ const error = ref('')
 const status = ref('')
 const date = ref(todayUTC())
 const amount = ref('')
+const valuation = useTemplateRef('valuation')
+const activityVersion = ref(0)
 const balanceSource = computed(() => (item.value ?? props.account).sources.find(s => s.fields.includes('balance'))!.id)
 const source = ref(balanceSource.value)
 watch(balanceSource, (current, previous) => {
@@ -32,6 +34,15 @@ function updated(detail: AccountDetail, message: string) {
   item.value = detail
   status.value = message
   error.value = ''
+}
+
+function recordClosing(through: string) {
+  if (!busy.value && !amount.value) {
+    source.value = balanceSource.value
+    date.value = through
+  }
+  else status.value = 'Finish your existing valuation before entering the closing balance for ' + through + '.'
+  valuation.value?.focus()
 }
 
 async function save() {
@@ -101,9 +112,9 @@ onMounted(load)
           </label>
           <label>Valuation date<input v-model="date" type="date" :max="todayUTC()" required></label>
           <label>{{ item.capabilities.debt ? 'Amount owed' : 'Balance' }} ({{ item.currency }})
-            <input v-model.trim="amount" inputmode="decimal" placeholder="Unknown">
-            <small>Leave empty to record an unknown value.</small>
+            <input ref="valuation" v-model.trim="amount" inputmode="decimal" placeholder="Unknown" aria-describedby="valuation-help">
           </label>
+          <small id="valuation-help">Leave empty to record an unknown value.</small>
           <p v-if="item.method === 'components' || source !== item.valueSource" class="notice">
             This observation will be saved for reference. The selected valuation method uses a different source.
           </p>
@@ -128,8 +139,9 @@ onMounted(load)
         </table>
       </section>
     </div>
+    <BalanceCheck v-if="item.kind === 'bank' || item.kind === 'card'" :account="item" :activity-version="activityVersion" @record="recordClosing" />
     <PositionEditor v-if="item.capabilities.holdings" :account="item" @saved="updated" />
-    <AccountActivity v-if="item.capabilities.activity" :key="item.sources.find(s => s.fields.includes('activity'))?.id" :account="item" />
+    <AccountActivity v-if="item.capabilities.activity" :key="item.sources.find(s => s.fields.includes('activity'))?.id" :account="item" @changed="activityVersion++" />
     <SourceManager :account="item" @saved="updated" />
   </template>
 </template>

@@ -80,6 +80,7 @@ const errors: Record<string, string> = {
   invalid_amount: 'Use a decimal amount with up to 16 whole digits and two decimal places.',
   negative_amount: 'Enter a positive amount or zero for debts and positions.',
   invalid_selection: 'Choose one data mode and a valid selection.',
+  opening_balance_required: 'Choose a date with a recorded starting balance. Reload the account if its source has changed.',
   invalid_period: 'Choose a start date on or before the end date, through today in UTC.',
   invalid_date: 'Use a valid date no later than today.',
   invalid_symbol: 'Use a unique symbol of up to 32 characters for each holding.',

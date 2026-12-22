@@ -4,6 +4,7 @@ import type { Account } from '~/utils/finance'
 import type { Transaction } from '~/utils/activity'
 
 const props = defineProps<{ account: Account }>()
+const emit = defineEmits<{ changed: [] }>()
 const book = useBook()
 const endpoint = 'accounts/' + props.account.id + '/transactions'
 const source = computed(() => props.account.sources.find(s => s.fields.includes('activity'))!)
@@ -45,6 +46,7 @@ async function load(position = offset.value) {
 }
 
 function saved() {
+  emit('changed')
   adding.value = false
   status.value = 'Transaction saved.'
   void load(0)
@@ -91,6 +93,6 @@ onMounted(() => load())
       <span v-if="entries.length" role="status">{{ offset + 1 }}–{{ offset + Math.min(entries.length, limit) }}</span>
       <Button class="secondary" label="Next" :disabled="loading || !hasMore" @click="load(offset + limit)" />
     </nav>
-    <TransactionDetail v-if="selected" :id="selected" @close="selected = ''" @saved="status = $event || 'Classification saved.'; load()" />
+    <TransactionDetail v-if="selected" :id="selected" @close="selected = ''" @saved="emit('changed'); status = $event || 'Classification saved.'; load()" />
   </section>
 </template>
