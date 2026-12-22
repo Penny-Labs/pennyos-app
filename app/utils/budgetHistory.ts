@@ -10,6 +10,7 @@ export type BudgetHistory = {
   categories: ActivityReport['categories']
   income: string
   spending: string
+  bills: string
   pending: number
   ignored: number
   uncertain: number

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Account } from '~/utils/finance'
-import type { ActivityReport } from '~/utils/reports'
+import type { BudgetHistory } from '~/utils/budgetHistory'
 import type { Schedule } from '~/utils/schedule'
 import type { Assumptions, Scenario } from '~/utils/forecast'
 
@@ -14,11 +14,20 @@ const volatility = ref(30)
 const loading = ref(false)
 const error = ref('')
 const notes = ref('')
-const debt = ref<string | null>(null)
+const dollars = (value: bigint) => cash(fromCents(value))
+const debt = computed(() => {
+  const accounts = book.accounts.value.filter(a => a.capabilities.debt && a.included && a.currency === 'USD')
+  const known = accounts.filter(a => a.balance !== null)
+  const total = known.reduce((sum, a) => sum + cents(a.balance!), 0n)
+  return {
+    label: 'Debt exposure',
+    value: !known.length && accounts.length ? 'Unknown' : dollars(total),
+    hint: accounts.length ? known.length + ' of ' + accounts.length + ' USD balances known' : 'No included USD debts',
+  }
+})
 const fields = { cash: 'Starting cash', buffer: 'Safety buffer', income: 'Monthly income', fixed: 'Fixed expenses', variable: 'Variable expenses', trading: 'Trading gain or loss' }
 const initial = { cash: '', buffer: '0.00', income: '0.00', fixed: '0.00', variable: '0.00', trading: '0.00' }
 const values = reactive({ ...initial })
-const dollars = (value: bigint) => cash(fromCents(value))
 const inputs = computed<Assumptions | undefined>(() => {
   const draft = {} as Record<keyof typeof fields, bigint>
   for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
@@ -38,7 +47,7 @@ const metrics = computed(() => {
     { label: 'Base net / month', value: dollars(p.net) },
     { label: 'Below buffer', value: p.runway < 0 ? 'Beyond ' + months.value + ' mo' : p.runway === 0 ? 'Now' : 'Month ' + p.runway },
     { label: 'Breach probability', value: Math.round(p.breached * 1000 / p.runs) / 10 + '%', hint: p.breached + ' of ' + p.runs + ' simulations' },
-    { label: 'Debt exposure', value: cash(debt.value), hint: 'Known USD balances' },
+    debt.value,
   ]
 })
 const drivers = computed(() => inputs.value && monthlyDrivers(inputs.value, trade.value))
@@ -54,26 +63,23 @@ async function load(refresh = false) {
   loading.value = true
   error.value = ''
   try {
-    const [activity, balances, schedule, accounts] = await Promise.all([
-      book.request<ActivityReport>('activity', undefined, undefined, { from, through }),
-      book.request<ActivityReport>('activity', undefined, undefined, { from: today, through: today }),
+    const [history, schedule, accounts] = await Promise.all([
+      book.request<BudgetHistory>('budget-history', undefined, undefined, { from, through }),
       book.request<Schedule>('schedule'),
       refresh ? book.request<Account[]>('accounts') : book.accounts.value,
     ])
     book.accounts.value = accounts
     const banks = accounts.filter(a => a.kind === 'bank' && a.included && a.currency === 'USD')
     const known = banks.filter(a => a.balance !== null)
-    const regular = allocatedRows(activity.records).filter(r => r.treatment === 'income' || r.treatment === 'spending')
-    const seen = new Set(regular.map(r => r.entry.date.slice(0, 7))).size
+    const seen = history.months.length
     const divisor = BigInt(seen || 1)
-    const fixed = regular.filter(r => isBill(r, schedule.items)).reduce((sum, row) => sum + cents(row.contribution!), 0n)
-    const other = cents(activity.totals.spending) - fixed
+    const fixed = cents(history.bills)
+    const other = cents(history.spending) - fixed
     initial.cash = known.length ? fromCents(known.reduce((sum, a) => sum + cents(a.balance!), 0n)) : ''
-    initial.income = fromCents(cents(activity.totals.income) / divisor)
+    initial.income = fromCents(cents(history.income) / divisor)
     initial.fixed = fromCents(fixed < 0n ? 0n : fixed / divisor)
     initial.variable = fromCents(other < 0n ? 0n : other / divisor)
     initial.buffer = schedule.thresholds.minimumCash ?? '0.00'
-    debt.value = balances.debts.length ? balances.grossDebt : '0.00'
     notes.value = known.length + ' of ' + banks.length + ' USD bank balances known' + (known.some(a => a.stale) ? ' · Some balances are stale' : '')
       + '. ' + (seen ? 'Flow averages use ' + countLabel(seen, 'month') + ' with recorded income or spending between ' + from + ' and ' + through + '.'
         : 'No classified flows in the last three complete months. Enter the monthly amounts below.')
