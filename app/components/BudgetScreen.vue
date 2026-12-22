@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FinancialPlan, LabelUsage, BudgetPeriod, SavePlan } from '~/utils/planning'
 import type { ActivityReport } from '~/utils/reports'
+import type { Schedule } from '~/utils/schedule'
 
 const props = defineProps<{ plan: FinancialPlan, usage: LabelUsage[], busy: boolean, error: string, stale: boolean, save: SavePlan }>()
 const emit = defineEmits<{ begin: [] }>()
@@ -13,6 +14,14 @@ const budget = computed(() => props.plan.budgets.find(b => b.id === chosen.value
 const period = computed(() => budget.value?.periods.find(p => p.from === since.value)
   ?? (budget.value && currentPeriod(budget.value, today)))
 const report = shallowRef<ActivityReport>()
+const schedule = shallowRef<Schedule>()
+const scheduleError = ref(false)
+async function loadSchedule() {
+  scheduleError.value = false
+  try { schedule.value = await book.request<Schedule>('schedule') }
+  catch { scheduleError.value = true }
+}
+onMounted(loadSchedule)
 const failure = ref('')
 const requestId = ref(0)
 const editing = ref<BudgetPeriod>()
@@ -174,9 +183,10 @@ async function apply() {
         </template>
       </section>
       <WorkspaceLink v-if="report" :to="book.link('insights', { budget: budget.id, from: period.from, through: report.period.through, currency: budget.currency, accounts: undefined })">View spending insights</WorkspaceLink>
-      <BudgetPerformance v-if="report" :report="report" :period="period" :categories="plan.categories" />
+      <BudgetPerformance v-if="report" :report="report" :period="period" :categories="plan.categories" :schedule="schedule" />
       <div v-else-if="failure" class="actions"><p class="error" role="alert">{{ failure }}</p><button class="secondary" @click="requestId++">Retry actuals</button></div>
       <p v-else-if="period.from <= today" role="status">Loading actuals…</p>
+      <div v-if="report && scheduleError" class="row"><p role="alert">Could not load the bill breakdown.</p><button class="link" @click="loadSchedule">Retry bills</button></div>
     </template>
   </template>
   <EditDialog

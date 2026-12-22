@@ -1,6 +1,6 @@
 import type { FlowRecord } from './reports'
 import type { RecurringItem } from './schedule'
-import { addDays } from './schedule.ts'
+import { addDays, plannedCount } from './schedule.ts'
 import { monthRange } from './planning.ts'
 import { cents, spendingBy } from './ledger.ts'
 
@@ -15,10 +15,41 @@ export function compareDates(from: string, through: string) {
 export function isBill(row: FlowRecord, scheduled: RecurringItem[]) {
   if (row.treatment !== 'spending') return false
   if (/^(bills?( & utilities)?|subscriptions?|utilities)$/i.test(row.entry.category)) return true
-  const name = row.entry.description.toLowerCase()
-  return scheduled.some(item => item.kind !== 'income' && item.status !== 'dismissed'
+  const name = row.entry.description.trim().toLowerCase().replace(/\s+/g, ' ')
+  const merchant = name.replace(/\s+(?:(?:ref(?:erence)?|order|txn)[: #]*[a-z0-9-]{5,}|#[0-9]{5,}|[0-9]{2}[/][0-9]{2}(?:[/][0-9]{2,4})?)$/i, '')
+  return scheduled.some(item => item.kind !== 'income' && item.status !== 'dismissed' && item.currency === row.entry.currency
     && (!item.accountId || item.accountId === row.accountId)
-    && (item.name.toLowerCase() === name || (!!item.match && name.startsWith(item.match))))
+    && (item.name.toLowerCase() === name || (item.match || item.name.toLowerCase()) === merchant))
+}
+
+export function billBudget(records: FlowRecord[], items: RecurringItem[], from: string, through: string, target: bigint) {
+  const plans = items.filter(i => i.kind !== 'income').map((item) => {
+    const count = plannedCount(item, from, through)
+    return { item, count, amount: BigInt(count) * cents(item.amount) }
+  }).filter(line => line.count > 0)
+  const planned = plans.reduce((sum, line) => sum + line.amount, 0n)
+  const bills: FlowRecord[] = []
+  const other: FlowRecord[] = []
+  let actual = 0n
+  let flexible = 0n
+  for (const row of records) {
+    if (row.treatment !== 'spending') continue
+    if (isBill(row, items)) {
+      bills.push(row)
+      actual += cents(row.contribution!)
+    }
+    else {
+      other.push(row)
+      flexible += cents(row.contribution!)
+    }
+  }
+  return {
+    plans,
+    rows: [
+      { name: 'Bills and subscriptions', planned, spent: actual, records: bills },
+      { name: 'Other spending', planned: target - planned, spent: flexible, records: other },
+    ],
+  }
 }
 
 export function comparisons(records: FlowRecord[], previous: FlowRecord[]) {

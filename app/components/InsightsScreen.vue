@@ -111,7 +111,7 @@ onMounted(load)
     <WorkspaceLink :to="book.link('imports')">Open imports</WorkspaceLink>
   </div>
   <LazySpendingFlow v-if="links.length" :links="links" :currency="currency" />
-  <BudgetPerformance v-if="period && plan && includeBills" :report="report" :period="period" :categories="plan.categories" />
+  <BudgetPerformance v-if="period && plan && includeBills" :report="report" :period="period" :categories="plan.categories" :schedule="schedule" />
   <div v-if="categories.length || merchants.length" class="columns panels">
     <AmountBars title="Category breakdown" :items="categories" :currency="currency" interactive @select="drill({ category: $event })" />
     <AmountBars title="Top merchants" :items="merchants" :currency="currency" interactive @select="drill({ merchant: $event })" />

@@ -75,6 +75,23 @@ export function nextDue(item: RecurringItem, from: string) {
   return date >= from ? date : onMonth(periods + 1)
 }
 
+// Count the full plan independently of payments already recorded. A weekly
+// charge can occur four or five times in a calendar month.
+export function plannedCount(item: RecurringItem, from: string, through: string) {
+  const plan = { ...item, paidThrough: '' }
+  const first = nextDue(plan, from)
+  if (!first || first > through) return 0
+  if (item.frequency === 'once') return 1
+  if (item.frequency === 'weekly' || item.frequency === 'biweekly') {
+    const days = (Date.parse(through) - Date.parse(first)) / 86400000
+    return 1 + Math.floor(days / (item.frequency === 'weekly' ? 7 : 14))
+  }
+  const step = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12 }[item.frequency]
+  const distance = monthDistance(first, through)
+  const next = nextDue(plan, through.slice(0, 8) + '01')
+  return 1 + Math.floor(distance / step) - (distance % step === 0 && next > through ? 1 : 0)
+}
+
 export function upcoming(items: RecurringItem[], from: string, through: string) {
   const list: Due[] = []
   for (const item of items) {
