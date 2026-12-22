@@ -7,9 +7,31 @@ const responses = {
   malformed: [200, 'unexpected content'],
   empty: [200, ''],
 }
+let activity
 let scenario = 'ready'
 
 createServer((request, response) => {
+  // Hold the last bytes until the client has received the first chunk.
+  if (request.url === '/v1/workspaces/stream/finance/activity') {
+    activity = response
+    response.on('close', () => { if (activity === response) activity = undefined })
+    response.writeHead(200, { 'Content-Type': 'application/json', 'X-Private': 'upstream' })
+    response.write('{"records":[')
+    return
+  }
+  if (request.url === '/activity-stream') {
+    if (request.method === 'POST') activity?.end('{"description":"Café"}]}')
+    response.end(activity ? 'active' : 'closed')
+    return
+  }
+  if (request.url === '/v1/workspaces/denied/finance/activity') {
+    response.writeHead(403, { 'Content-Type': 'application/json' }).end('{"code":"workspace_access_denied"}')
+    return
+  }
+  if (request.url === '/v1/workspaces/broken/finance/activity') {
+    response.writeHead(200, { 'Content-Type': 'text/html' }).end('Private upstream error')
+    return
+  }
   if (request.method === 'POST' && request.url?.startsWith('/scenario/')) {
     scenario = request.url.slice('/scenario/'.length)
     response.writeHead(204).end()

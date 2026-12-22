@@ -64,6 +64,44 @@ test('the UI proxy refuses foreign form posts and does not cache denials', async
   expect(await response.json()).toEqual({ code: 'invalid_request_origin' })
 })
 
+test('activity passes through incrementally and closes the upstream request on cancellation', async ({ baseURL, request }) => {
+  const endpoint = baseURL + '/api/v1/workspaces/stream/finance/activity'
+  const upstream = 'http://127.0.0.1:43129/activity-stream'
+  const response = await fetch(endpoint, { signal: AbortSignal.timeout(5000) })
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toContain('application/json')
+  expect(response.headers.get('cache-control')).toBe('no-store')
+  expect(response.headers.has('x-private')).toBe(false)
+  const reader = response.body!.getReader()
+  const first = await reader.read()
+  expect(first.done).toBe(false)
+  await request.post(upstream)
+  const bytes = [first.value!]
+  for (;;) {
+    const part = await reader.read()
+    if (part.done) break
+    bytes.push(part.value)
+  }
+  expect(JSON.parse(Buffer.concat(bytes).toString())).toEqual({ records: [{ description: 'Café' }] })
+  const status = async () => (await request.get(upstream)).text()
+  await expect.poll(status).toBe('closed')
+  const cancel = new AbortController()
+  const next = await fetch(endpoint, { signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(5000)]) })
+  expect(await status()).toBe('active')
+  cancel.abort()
+  await expect.poll(status).toBe('closed')
+  await expect(next.json()).rejects.toThrow()
+})
+
+test('activity keeps authorization errors and rejects upstream error pages', async ({ request }) => {
+  const denial = await request.get('/api/v1/workspaces/denied/finance/activity')
+  expect(denial.status()).toBe(403)
+  expect(await denial.json()).toEqual({ code: 'workspace_access_denied' })
+  const upstream = await request.get('/api/v1/workspaces/broken/finance/activity')
+  expect(upstream.status()).toBe(502)
+  expect(await upstream.json()).toEqual({ code: 'unavailable' })
+})
+
 test('disabled financial links never request or render optional records', async ({ page }) => {
   await page.route('**/api/v1/workspaces', route => route.fulfill({ json: [primary] }))
   const requests: string[] = []

@@ -1,3 +1,5 @@
+import { Writable } from 'node:stream'
+
 // Forward only PennyOS JSON traffic. Never forward arbitrary browser cookies,
 // host headers, redirects, or an upstream error page to the other side.
 export default defineEventHandler(async (event) => {
@@ -44,10 +46,11 @@ export default defineEventHandler(async (event) => {
   // for individual upload parts and all unrelated requests.
   const statement = (method === 'PUT' && /\/finance\/rules\/[^/]+$/.test(url.pathname))
     || (method === 'POST' && /\/finance\/(?:accounts\/[^/]+\/imports(?:\/(?:inspect|mappings))?|imports\/[^/]+\/apply|rules(?:\/test)?)$/.test(url.pathname))
+  const activity = method === 'GET' && url.pathname.endsWith('/finance/activity')
   const connection = new AbortController()
   const disconnected = () => connection.abort()
-  if (statement) event.node.res.once('close', disconnected)
-  const signal = statement ? connection.signal : AbortSignal.timeout(30000)
+  if (statement || activity) event.node.res.once('close', disconnected)
+  const signal = statement ? connection.signal : AbortSignal.any([connection.signal, AbortSignal.timeout(30000)])
   try {
     const response = await fetch(target, { method, headers, body, redirect: 'error', signal })
     for (const cookie of response.headers.getSetCookie()) {
@@ -58,14 +61,26 @@ export default defineEventHandler(async (event) => {
       await response.body?.cancel()
       return fail(502, 'unavailable')
     }
+    // The selected period can span years. Let the browser parse the report
+    // once, with backpressure from the client all the way to the API.
+    if (activity && response.status === 200 && response.body) {
+      setResponseHeader(event, 'content-type', 'application/json')
+      await response.body.pipeTo(Writable.toWeb(event.node.res))
+      return
+    }
     const payload = await response.json()
     setResponseStatus(event, response.status)
     return payload
   }
   catch {
+    // A partial report must end as a failed read, never with a JSON error appended.
+    if (event.node.res.headersSent || event.node.res.destroyed) {
+      event.node.res.destroy()
+      return
+    }
     return fail(503, 'unavailable')
   }
   finally {
-    if (statement) event.node.res.off('close', disconnected)
+    if (statement || activity) event.node.res.off('close', disconnected)
   }
 })
