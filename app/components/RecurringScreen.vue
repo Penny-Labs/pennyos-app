@@ -8,9 +8,14 @@ const today = todayUTC()
 const route = useRoute()
 const router = useRouter()
 function closeEditor() {
+  // A linked editor belongs to this route. Finish replacing its URL before
+  // showing the schedule so reloading cannot reopen the saved transaction.
+  if (route.query.item || route.query.fromEntry) {
+    void router.replace(book.link('recurring', { tab: 'all' }))
+    return
+  }
   draft.value = undefined
   remove.value = false
-  if (route.query.item || route.query.fromEntry) void router.replace(book.link('recurring', { tab: 'all' }))
 }
 const tab = ref<'upcoming' | 'all' | 'calendar' | 'suggestions'>(route.query.tab === 'all' || route.query.tab === 'suggestions' || route.query.tab === 'calendar' ? route.query.tab : 'upcoming')
 const filters = reactive({ q: '', kind: '', account: '', frequency: '', sort: 'due' })
