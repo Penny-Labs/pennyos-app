@@ -40,4 +40,6 @@ Portfolio changes include deposits and withdrawals. No market benchmark, investm
 
 ## Finish a test
 
-Run `make app-down` from the API checkout. It stops the test stack and keeps its PostgreSQL volume and `.pennyos-local/app.env`. Run `make app-up` there to resume. Protect the key with your [database backup](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md).
+From the API checkout, run `make app-backup` before an upgrade. The command prints the path to the unencrypted database dump. Protect a separate copy of `.pennyos-local/app.env` for the matching key. See [local backup and recovery](https://github.com/Penny-Labs/pennyos-api/blob/main/docs/deploy-and-test.md#back-up-the-local-compose-app) for a stopped stack and restore checks.
+
+Run `make app-down` to stop the stack and keep the PostgreSQL volume and credentials. Run `make app-up` to resume.
