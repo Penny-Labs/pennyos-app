@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Schedule, RecurringSeries } from '~/utils/schedule'
 import type { Account } from '~/utils/finance'
+import type { Transaction } from '~/utils/activity'
 
 const props = defineProps<{ page: string }>()
 const book = useBook()
@@ -8,16 +9,21 @@ const { data, busy, stale, error, load, save } = usePlanSection<Schedule>('sched
 const series = shallowRef<RecurringSeries[]>()
 const failed = ref('')
 const status = ref('')
+const from = useRoute().query.fromEntry
+const source = shallowRef<Transaction>()
 
 async function refresh() {
   failed.value = status.value = ''
   series.value = undefined
   try {
-    const [patterns, accounts] = await Promise.all([
-      props.page === 'goals' ? [] : book.request<RecurringSeries[]>('recurring'),
+    const [patterns, accounts, entry] = await Promise.all([
+      props.page === 'goals' ? [] : book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true' }),
       book.request<Account[]>('accounts'),
+      props.page === 'recurring' && typeof from === 'string'
+        ? book.request<Transaction>('transactions/' + encodeURIComponent(from)) : undefined,
     ])
     if (await load()) {
+      source.value = entry
       series.value = patterns
       book.accounts.value = accounts
     }
@@ -47,11 +53,12 @@ onMounted(refresh)
     <p v-else-if="!series" role="status">Loading…</p>
     <p v-else-if="status" role="status" class="positive">{{ status }}</p>
     <small v-else>Based on records in the current view</small>
+    <WorkspaceLink v-if="from" :to="book.link('recurring', { tab: 'all' })">All recurring items</WorkspaceLink>
     <button v-if="series || failed" class="secondary" :disabled="busy" @click="refresh">Refresh</button>
   </div>
   <template v-if="data && series">
     <RecurringScreen
-      v-if="page === 'recurring'" :data="data" :series="series" :busy="busy" :stale="stale"
+      v-if="page === 'recurring'" :entry="source" :data="data" :series="series" :busy="busy" :stale="stale"
       :save="apply" :error="error" @begin="clear"
     />
     <GoalsScreen

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { Transaction } from '~/utils/activity'
 import type { RecurringItem, RecurringSeries, Schedule, SaveSchedule } from '~/utils/schedule'
-const props = defineProps<{ data: Schedule, series: RecurringSeries[], busy: boolean, stale: boolean, error: string, save: SaveSchedule }>()
+const props = defineProps<{ entry?: Transaction, data: Schedule, series: RecurringSeries[], busy: boolean, stale: boolean, error: string, save: SaveSchedule }>()
 const emit = defineEmits<{ begin: [] }>()
 const book = useBook()
 const today = todayUTC()
@@ -9,7 +10,7 @@ const router = useRouter()
 function closeEditor() {
   draft.value = undefined
   remove.value = false
-  if (route.query.item) void router.replace(book.link('recurring', { tab: 'all' }))
+  if (route.query.item || route.query.fromEntry) void router.replace(book.link('recurring', { tab: 'all' }))
 }
 const tab = ref<'upcoming' | 'all' | 'calendar' | 'suggestions'>(route.query.tab === 'all' || route.query.tab === 'suggestions' || route.query.tab === 'calendar' ? route.query.tab : 'upcoming')
 const filters = reactive({ q: '', kind: '', account: '', frequency: '', sort: 'due' })
@@ -17,11 +18,28 @@ const draft = ref<RecurringItem>()
 const remove = ref(false)
 const requested = route.query.item
 onMounted(() => {
-  const item = effective.value.find(i => i.id === requested)
+  const row = props.entry
+  if (row?.recurringMatch) {
+    const { amount, date, currency, description, category } = row.entry
+    const income = cents(amount) > 0n
+    const associated = accepted.value.find(i => i.accountId === row.accountId && (i.kind === 'income') === income
+      && (i.match || i.name.toLowerCase()) === row.recurringMatch)
+    const pattern = props.series.find(s => s.accountId === row.accountId && (s.kind === 'income') === income && s.match === row.recurringMatch)
+    const existing = associated ?? accepted.value.find(i => pattern?.trackedBy?.includes(i.id))
+    if (existing) edit(existing)
+    else if (pattern) edit(suggested(pattern))
+    else edit({
+      id: crypto.randomUUID(), accountId: row.accountId, name: description, currency, match: row.recurringMatch,
+      amount: fromCents(magnitude(cents(amount))), kind: income ? 'income' : /subscription/i.test(category) ? 'subscription' : 'bill',
+      start: date, paidThrough: date, frequency: 'monthly', status: 'active', reminder: 3, notes: '', review: '',
+    })
+    return
+  }
+  const item = accepted.value.find(i => i.id === requested)
   if (item) { tab.value = 'all'; edit(item) }
 })
 const accepted = computed(() => props.data.items)
-const suggestions = computed(() => props.series.filter(s => !accepted.value.some(item => matchesSeries(item, s))))
+const suggestions = computed(() => props.series.filter(s => !s.trackedOnly && !accepted.value.some(item => matchesSeries(item, s))))
 const creating = computed(() => !accepted.value.some(item => item.id === draft.value?.id))
 const matches = (item: RecurringItem | RecurringSeries) => (!filters.kind || item.kind === filters.kind)
   && (!filters.account || item.accountId === filters.account)
@@ -60,7 +78,7 @@ const tabs = computed(() => ({
 const money = (v: string, c: string) => cash(v, c) + (c === 'USD' ? '' : ' ' + c)
 function edit(item?: RecurringItem) {
   emit('begin')
-  draft.value = item ?? {
+  draft.value = accepted.value.find(i => i.id === item?.id) ?? item ?? {
     id: crypto.randomUUID(), name: '', accountId: '', currency: 'USD', kind: 'bill', frequency: 'monthly',
     amount: '', start: today, status: 'active', review: '', match: '', reminder: 3, paidThrough: '', notes: '',
   }
@@ -85,13 +103,15 @@ async function update(item: RecurringItem, deleting = false) {
 }
 function costChange(s: RecurringSeries) {
   const latest = cents(s.history[0]!.amount)
-  const previous = cents(s.history[1]!.amount)
+  if (!s.history[1]) return ''
+  const previous = cents(s.history[1].amount)
   if (latest === previous) return ''
   return (latest > previous ? 'Up ' : 'Down ') + money(fromCents(magnitude(latest - previous)), s.currency)
 }
 </script>
 
 <template>
+  <p v-if="entry && !entry.recurringMatch" class="notice" role="alert">This transaction is no longer eligible for tracking. Review its classification, amount and reporting flags.</p>
   <template v-if="accepted.length || suggestions.length">
     <MetricRow :items="metrics" />
     <small>Monthly averages for active USD schedules. Upcoming covers the next 30 days. Suggestions and one-time items are excluded from averages.</small>

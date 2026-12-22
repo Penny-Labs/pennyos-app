@@ -24,6 +24,8 @@ export type RecurringItem = {
   paidThrough: string
 }
 export type RecurringSeries = Pick<RecurringItem, 'accountId' | 'name' | 'kind' | 'match' | 'currency' | 'frequency'> & {
+  trackedOnly?: boolean
+  trackedBy?: string[]
   history: { date: string, entryId: string, amount: string }[]
 }
 export type SavingsGoal = {
@@ -92,7 +94,7 @@ export function monthlyCost(item: RecurringItem) {
 }
 
 export function matchesSeries(item: RecurringItem, series: RecurringSeries) {
-  return item.accountId === series.accountId && (item.match || item.name.toLowerCase()) === series.match
+  return item.accountId === series.accountId && (series.trackedBy?.includes(item.id) || (item.match || item.name.toLowerCase()) === series.match)
     && (item.kind === 'income') === (series.kind === 'income')
 }
 

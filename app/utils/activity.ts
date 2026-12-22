@@ -55,6 +55,7 @@ export interface Transaction {
   details: TransactionDetails
   detailVersion: number
   reviewKey: string
+  recurringMatch?: string
   sourceValues?: Pick<Entry, 'description' | 'date' | 'amount'>
   rule?: RuleResult
   history?: Revision[]

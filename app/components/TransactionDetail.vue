@@ -119,6 +119,7 @@ onMounted(() => {
             type="button" label="Create rule" class="secondary" :disabled="busy" @click="creatingRule = true"
           />
           <small v-else-if="importId && transaction.importId !== importId">This import didn’t write the latest revision. Use Transaction rules to review the account’s full history.</small>
+          <WorkspaceLink v-if="transaction.recurringMatch && !busy && !changed" :to="book.link('recurring', { fromEntry: transaction.id, tab: 'all' })">Track as recurring</WorkspaceLink>
           <Button v-if="transaction.corrected || transaction.rule" label="Restore latest source" class="secondary" :disabled="busy || changed" @click="save(true)" />
         </form>
         <RuleEditor

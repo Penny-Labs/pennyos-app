@@ -6,6 +6,9 @@ const book = useBook()
 const draft = ref({ ...props.item })
 const account = computed(() => book.byId.value.get(draft.value.accountId))
 const latest = computed(() => props.history?.history[0])
+watch(() => draft.value.kind, (kind) => {
+  if (kind === 'income') draft.value.review = ''
+})
 </script>
 
 <template>
@@ -13,6 +16,7 @@ const latest = computed(() => props.history?.history[0])
     :title="creating ? 'Add recurring item' : 'Edit recurring item'" submit="Save recurring item"
     :busy="busy" :error="error" :disabled="stale" @confirm="$emit('save', draft)" @cancel="$emit('close')"
   >
+    <p v-if="creating && draft.match" class="notice">Check the amount, frequency and first date. Saving adds a reminder and keeps the original transaction.</p>
     <label>Name<input v-model.trim="draft.name" required maxlength="240"></label>
     <div class="fields">
       <label>Type<select v-model="draft.kind">
@@ -33,8 +37,12 @@ const latest = computed(() => props.history?.history[0])
       <label>Amount<input v-model.trim="draft.amount" inputmode="decimal" required pattern="[0-9]{1,16}([.][0-9]{1,2})?"></label>
       <label>Currency<select v-model="draft.currency" :disabled="!!account"><option v-for="c in currencies" :key="c">{{ c }}</option></select></label>
     </div>
-    <div v-if="history" class="notice">
-      <small v-for="point in history.history" :key="point.entryId">{{ point.date }} · {{ cash(point.amount, history.currency) }}</small>
+    <div v-if="history && matchesSeries(draft, history)" class="notice">
+      <strong>Matching transactions</strong>
+      <small v-for="point in history.history" :key="point.entryId">
+        <WorkspaceLink :to="book.link('transactions', { from: point.date, through: point.date, accounts: history.accountId, currency: history.currency, entry: point.entryId })">{{ point.date }} · {{ cash(point.amount, history.currency) }}</WorkspaceLink>
+      </small>
+      <small v-if="latest && latest.date > draft.paidThrough">The schedule uses the latest matching payment on {{ latest.date }}.</small>
       <button v-if="latest && latest.amount !== draft.amount" class="link" type="button" @click="draft.amount = latest.amount">Use latest amount</button>
     </div>
     <div class="fields">
