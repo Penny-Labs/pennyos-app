@@ -127,14 +127,14 @@ defineExpose({ show })
       <Button class="secondary" label="Next" :disabled="offset + limit >= matches.length" @click="offset += limit" />
     </div>
     <TransactionDetail v-if="selected" :id="selected.id" :key="selected.id" @close="selected = undefined" @saved="$emit('saved', $event)">
-      <template #default="{ transaction }">
+      <template #default="{ transaction, canNavigate }">
         <small v-if="outdated(selected, transaction)">This transaction changed. Reload the report to see updated totals.</small>
         <div v-else class="notice">
           <p>{{ account(selected.accountId).name }} · {{ treatments[selected.treatment] }}</p>
           <small v-if="selected.match">Outside income and spending. Only equal and opposite entries on different accounts can match.</small>
           <template v-if="counterpart">
             <p>Matched to {{ account(counterpart.accountId).name }} · {{ cash(counterpart.entry.amount) }} USD</p>
-            <Button class="link" :label="counterpart.entry.description + ' · ' + counterpart.entry.date" @click="selected = counterpart" />
+            <Button v-if="canNavigate" class="link" :label="counterpart.entry.description + ' · ' + counterpart.entry.date" @click="selected = counterpart" />
           </template>
           <p v-else-if="selected.match">No unique counterpart in this selection. Check dates, accounts and the matching reference on both sides.</p>
           <p v-if="selected.treatment === 'proceeds'">Basis {{ cash(selected.entry.basis) }} · Gain or loss {{ cash(selected.gain) }}</p>

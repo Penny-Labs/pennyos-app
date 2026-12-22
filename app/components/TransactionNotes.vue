@@ -16,6 +16,13 @@ const ignored = computed({
 const suggested = props.transaction.rule?.tags?.join(', ') ?? ''
 const tags = ref(transactionTags(props.transaction).join(', '))
 const followRules = ref(details.tags === undefined)
+const snapshot = () => JSON.stringify([
+  { channel: '', notes: '', reviewed: false, pending: false, taxDeductible: false, ...draft.value },
+  tags.value, followRules.value,
+])
+const initial = snapshot()
+defineExpose({ dirty: computed(() => snapshot() !== initial) })
+
 function useSuggested() {
   followRules.value = true
   tags.value = suggested

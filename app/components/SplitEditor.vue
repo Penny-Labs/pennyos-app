@@ -15,6 +15,9 @@ function draft(part?: SplitPart) {
   return { key: next++, category: part?.category ?? '', amount: part?.amount ?? '', percent: '', notes: part?.notes ?? '', ignored: !!part?.ignored }
 }
 const parts = ref(split ? split.parts.map(draft) : [draft({ category: entry.category, amount: '' }), draft()])
+const initial = JSON.stringify(parts.value)
+defineExpose({ dirty: computed(() => mode.value !== 'amount' || JSON.stringify(parts.value) !== initial) })
+
 const fmt = (n: bigint) => cash(fromCents(n), entry.currency)
 const error = ref('')
 const busy = ref(false)

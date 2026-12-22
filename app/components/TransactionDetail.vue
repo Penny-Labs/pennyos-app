@@ -8,13 +8,19 @@ const book = useBook()
 const dialog = ref<HTMLDialogElement>()
 const transaction = ref<Transaction>()
 const correction = ref<Classification>()
-const view = ref<'classify' | 'details' | 'split'>('classify')
+type View = 'classify' | 'details' | 'split'
+const view = ref<View>('classify')
+type DraftEditor = { readonly dirty: boolean }
+const notes = useTemplateRef<DraftEditor>('notes')
+const split = useTemplateRef<DraftEditor>('split')
+const leaving = ref<View | 'close'>()
 const changed = ref(false)
 const editingClassification = computed(() => {
   const entry = transaction.value?.entry
   const draft = correction.value
   return !!entry && !!draft && (draft.kind !== entry.kind || draft.category !== entry.category || draft.reference !== entry.reference)
 })
+const unsaved = computed(() => editingClassification.value || notes.value?.dirty || split.value?.dirty)
 const basisConflict = computed(() => !!transaction.value?.entry.basis && correction.value?.kind !== 'sale')
 const loading = ref(false)
 const saving = ref(false)
@@ -25,6 +31,28 @@ const creatingRule = ref(false)
 const removing = ref(false)
 const error = ref('')
 const path = 'transactions/' + props.id
+
+function resetClassification() {
+  if (!transaction.value) return
+  const { kind, category, reference } = transaction.value.entry
+  correction.value = { kind, category, reference }
+}
+
+function leave(destination: View | 'close') {
+  leaving.value = undefined
+  if (destination === 'close') {
+    dialog.value?.close()
+    return
+  }
+  resetClassification()
+  view.value = destination
+}
+
+function choose(destination: View | 'close') {
+  if (saving.value || destination === view.value) return
+  if (unsaved.value) leaving.value = destination
+  else leave(destination)
+}
 
 const ruleMessage = ref('')
 function ruleSaved(message: string, applied: boolean) {
@@ -42,8 +70,7 @@ async function load() {
   error.value = ''
   try {
     transaction.value = await book.request<Transaction>(path, undefined, undefined, {}, read.signal)
-    const { kind, category, reference } = transaction.value.entry
-    correction.value = { kind, category, reference }
+    resetClassification()
     changed.value = false
     view.value = 'classify'
     ruleMessage.value = ''
@@ -123,7 +150,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" :class="{ allocating: view === 'split' }" aria-labelledby="transaction-title" @close="$emit('close')" @cancel="saving && $event.preventDefault()">
+  <dialog ref="dialog" :class="{ allocating: view === 'split' }" aria-labelledby="transaction-title" @close="$emit('close')" @cancel.prevent="choose('close')">
     <div class="stack">
       <h2 id="transaction-title">Transaction details</h2>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
@@ -133,24 +160,24 @@ onMounted(() => {
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
           <small>{{ transaction.entry.date }} · {{ transaction.entry.currency }} · {{ transaction.corrected ? 'Your correction' : transaction.rule ? 'Rule · ' + ruleNames(transaction.rule) : 'Source classification' }}</small>
         </p>
-        <slot :transaction="transaction" />
+        <slot :transaction="transaction" :can-navigate="!unsaved && !busy" />
         <div v-if="view === 'classify' && !changed && !editingClassification" class="row">
           <Button class="link" :disabled="busy" :label="transaction.details.reviewed ? 'Mark unreviewed' : 'Mark reviewed'" @click="toggleReview" />
           <small>A changed statement entry returns to review.</small>
         </div>
         <p v-if="transaction.split?.needsReview" class="notice">The amount or type changed. Update or remove this split to include the transaction in reports.</p>
         <div class="actions switch-view" role="group" aria-label="Transaction options">
-          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'classify'" @click="view = 'classify'">{{ transaction.split ? 'Breakdown' : 'Classification' }}</button>
-          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'details'" @click="view = 'details'">Edit details</button>
-          <button v-if="transaction.split || canSplit(transaction)" type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'split'" @click="view = 'split'">{{ transaction.split ? 'Edit split' : 'Split transaction' }}</button>
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'classify'" @click="choose('classify')">{{ transaction.split ? 'Breakdown' : 'Classification' }}</button>
+          <button type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'details'" @click="choose('details')">Edit details</button>
+          <button v-if="transaction.split || canSplit(transaction)" type="button" class="secondary" :disabled="busy" :aria-pressed="view === 'split'" @click="choose('split')">{{ transaction.split ? 'Edit split' : 'Split transaction' }}</button>
         </div>
         <SplitEditor
-          v-if="view === 'split'" :transaction="transaction"
+          v-if="view === 'split'" ref="split" :transaction="transaction"
           @busy="saving = $event" @saved="emit('saved', $event); dialog?.close()"
-          @reload="load" @cancel="view = 'classify'"
+          @reload="load" @cancel="choose('classify')"
         />
         <TransactionNotes
-          v-else-if="view === 'details'" :transaction="transaction"
+          v-else-if="view === 'details'" ref="notes" :transaction="transaction"
           @busy="saving = $event" @saved="emit('saved', 'Details saved.'); dialog?.close()"
           @reload="load"
         />
@@ -194,8 +221,8 @@ onMounted(() => {
             type="button" label="Create rule" class="secondary" :disabled="busy" @click="creatingRule = true"
           />
           <small v-else-if="importId && transaction.importId !== importId">This import didn’t write the latest revision. Use Transaction rules to review the account’s full history.</small>
-          <WorkspaceLink v-if="transaction.recurringMatch && !busy && !changed" :to="book.link('recurring', { fromEntry: transaction.id, tab: 'all' })">Track as recurring</WorkspaceLink>
-          <Button v-if="transaction.corrected || transaction.rule" label="Restore latest source" class="secondary" :disabled="busy || changed" @click="save(true)" />
+          <WorkspaceLink v-if="transaction.recurringMatch && !busy && !changed && !unsaved" :to="book.link('recurring', { fromEntry: transaction.id, tab: 'all' })">Track as recurring</WorkspaceLink>
+          <Button v-if="!editingClassification && (transaction.corrected || transaction.rule)" label="Restore latest source" class="secondary" :disabled="busy || changed" @click="save(true)" />
         </form>
         <RuleEditor
           v-if="creatingRule" :account-id="transaction.accountId" :import-id="importId"
@@ -217,12 +244,17 @@ onMounted(() => {
           <p>Revision {{ item.revision }} · {{ item.importId ? 'CSV' : 'Manual entry' }}</p>
           <small>{{ new Date(item.observedAt).toLocaleString() }} · {{ item.original.externalId || 'Generated ID' }}</small>
           <p>{{ originalValues(item.original) }}</p>
-          <WorkspaceLink v-if="item.importId" :to="book.link('imports', { job: item.importId })">View import</WorkspaceLink>
+          <WorkspaceLink v-if="item.importId && !unsaved && !busy" :to="book.link('imports', { job: item.importId })">View import</WorkspaceLink>
         </div>
       </template>
       <Button v-else-if="error" class="secondary" label="Retry" @click="load" />
       <p v-else role="status">Loading transaction…</p>
-      <Button class="link" label="Close" :disabled="saving" @click="dialog?.close()" />
+      <Button class="link" label="Close" :disabled="saving" @click="choose('close')" />
+      <ConfirmRemoval
+        v-if="leaving" title="Discard unsaved changes?" action="Discard changes" cancel-label="Keep editing" :busy="false" error=""
+        @cancel="leaving = undefined" @confirm="leave(leaving)">
+        <p>You have unsaved changes to the {{ view === 'split' ? 'split' : view === 'details' ? 'transaction details' : 'classification' }}.</p>
+      </ConfirmRemoval>
     </div>
   </dialog>
 </template>

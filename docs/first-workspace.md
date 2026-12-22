@@ -143,6 +143,8 @@ See the [reporting rules](https://github.com/Penny-Labs/pennyos-api/blob/main/do
 
 ## Edit a transaction
 
+Save each section before moving on. If you change a classification, details or a split and then switch sections or close the transaction, choose **Keep editing** to return to the draft or **Discard changes** to leave it. The draft lives only in the open editor. Reloading the page loses unsaved edits.
+
 Open a transaction and choose **Edit details**. You can set a display name, posting date, signed amount, payment channel, notes, and comma-separated tags. Changed fields follow your edits across statement updates. To release the overrides, choose **Use source values** and save. Original statement revisions remain available.
 
 Pending and ignored entries stay visible but do not count toward cash flow. Clear the pending flag when a transaction posts. Use **Tax deductible** for your own review. It does not change totals or determine eligibility. Classification changes and transaction details have separate save buttons.
