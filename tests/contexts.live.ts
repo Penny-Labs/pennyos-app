@@ -23,7 +23,14 @@ test('enable, combine and hide views while keeping a joint account and two busin
   await page.getByRole('link', { name: 'All accounts' }).click()
   const dialog = page.getByRole('dialog')
   const joint = page.getByRole('link', { name: 'Shared checking' })
-  const apply = () => dialog.getByRole('button', { name: 'Apply views' }).press('Enter')
+  const apply = async () => {
+    // The route change unmounts the selector during the keypress.
+    const button = dialog.getByRole('button', { name: 'Apply views' })
+    await button.focus()
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
+  }
   await page.getByRole('button', { name: 'Personal', exact: true }).press('Enter')
   await dialog.getByRole('checkbox', { name: 'Household' }).press('Space')
   await expect(dialog.getByRole('checkbox', { name: 'Household' })).toBeChecked()
