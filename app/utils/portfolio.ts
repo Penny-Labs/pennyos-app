@@ -1,5 +1,6 @@
 import type { Account, Position } from './finance'
 import type { CompositionLine } from './reports'
+import { accountLabel } from './finance.ts'
 import { cents, csvText } from './ledger.ts'
 import { distribute } from './splits.ts'
 import { fromCents } from './charts.ts'
@@ -77,7 +78,7 @@ export function holdingCSV(holdings: Holding[]) {
   for (const { symbol, lots } of holdings) {
     for (const { account, position: p } of lots) {
       const gain = p.value !== null && p.basis !== null && symbol !== 'CASH' ? fromCents(cents(p.value) - cents(p.basis)) : ''
-      parts.push([account.positionsDate, csvText(account.name), csvText(symbol), p.quantity, account.currency,
+      parts.push([account.positionsDate, csvText(accountLabel(account)), csvText(symbol), p.quantity, account.currency,
         p.value ?? '', p.basis ?? '', gain].join(',') + '\r\n')
     }
   }

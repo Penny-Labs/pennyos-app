@@ -52,7 +52,7 @@ const matches = (item: RecurringItem | RecurringSeries) => (!filters.kind || ite
   && item.name.toLowerCase().includes(filters.q.trim().toLowerCase())
 const source = (item: RecurringItem) => props.series.find(s => matchesSeries(item, s))
 const actual = (item: RecurringItem) => source(item)?.history[0]
-const lookup = (id: string) => book.byId.value.get(id)?.name || (id ? 'Account unavailable' : 'No account')
+const lookup = (id: string) => book.accountName(id) || (id ? 'Account unavailable' : 'No account')
 
 const effective = computed(() => effectiveSchedule(accepted.value, props.series))
 const monthly = (kind: string) => effective.value.reduce((sum, item) => sum + (item.currency === 'USD' && item.kind === kind ? monthlyCost(item) : 0n), 0n)
@@ -134,7 +134,7 @@ function costChange(s: RecurringSeries) {
       <label v-if="book.accounts.value.length > 1">Account
         <select v-model="filters.account">
           <option value="">All accounts</option>
-          <option v-for="account in book.accounts.value" :key="account.id" :value="account.id">{{ account.name }}</option>
+          <option v-for="account in book.accounts.value" :key="account.id" :value="account.id">{{ accountLabel(account) }}</option>
         </select>
       </label>
       <label>Frequency

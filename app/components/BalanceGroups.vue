@@ -31,7 +31,7 @@ const groups = computed(() => {
       </summary>
       <div v-for="line in group.items" :key="line.account.id" class="row entry">
         <div>
-          <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</WorkspaceLink>
+          <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
           <small>{{ line.account.effective || 'No balance' }}{{ line.account.stale ? ' · Stale' : '' }}</small>
         </div>
         <span class="number">

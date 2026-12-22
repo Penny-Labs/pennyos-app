@@ -50,7 +50,7 @@ const alerts = computed(() => {
   for (const a of balanceWarnings(book.accounts.value, limits)) {
     list.push({
       event: balanceEvent(a, limits),
-      text: a.name + ' · ' + cash(a.balance) + (a.kind === 'bank' ? ' below your cash minimum' : ' over your card limit') + ' as of ' + a.effective,
+      text: accountLabel(a) + ' · ' + cash(a.balance) + (a.kind === 'bank' ? ' below your cash minimum' : ' over your card limit') + ' as of ' + a.effective,
       action: 'Review balance', to: book.link('accounts', { record: a.id }),
     })
   }

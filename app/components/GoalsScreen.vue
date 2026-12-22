@@ -41,7 +41,7 @@ async function apply(goal: SavingsGoal, deleting = false) {
         <div>
           <strong class="saved">{{ cash(fromCents(result.saved), goal.currency) }}</strong> of {{ cash(goal.target, goal.currency) }}
           <progress :value="Math.min(100, Math.max(0, ratio(result.saved, result.target)))" max="100" :aria-label="goal.name" />
-          <small>{{ result.account ? result.account.name + ' · As of ' + result.account.effective + (result.account.stale ? ' · Stale' : '') : 'Manually recorded' }}</small>
+          <small>{{ result.account ? accountLabel(result.account) + ' · As of ' + result.account.effective + (result.account.stale ? ' · Stale' : '') : 'Manually recorded' }}</small>
         </div>
         <strong v-if="result.remaining === 0n" class="positive">Goal reached</strong>
         <template v-else>
@@ -67,7 +67,7 @@ async function apply(goal: SavingsGoal, deleting = false) {
     <label>Track progress
       <select v-model="draft.accountId" @change="draft.currency = linked?.currency ?? draft.currency">
         <option value="">Enter amount saved</option>
-        <option v-for="a in choices" :key="a.id" :value="a.id">{{ a.name }} · {{ a.currency }}</option>
+        <option v-for="a in choices" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option>
       </select>
     </label>
     <small v-if="linked">The full dated balance is compared with this goal. It is not reserved for this purpose.</small>

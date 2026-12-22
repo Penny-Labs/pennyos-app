@@ -54,14 +54,14 @@ function money(amount: bigint | null) {
               <td colspan="4">
                 <div v-for="{ account, position } in h.lots" :key="account.id" class="row">
                   <div>
-                    <WorkspaceLink :to="book.link('accounts', { record: account.id })">{{ account.name }}</WorkspaceLink>
+                    <WorkspaceLink :to="book.link('accounts', { record: account.id })">{{ accountLabel(account) }}</WorkspaceLink>
                     <small>{{ account.positionsDate }} · {{ countLabel(position.quantity, 'unit') }}</small>
                   </div>
                   <div class="number">
                     {{ cash(position.value) }}
                     <small v-if="h.symbol !== 'CASH'">Basis · {{ position.basis === null ? 'Unknown' : cash(position.basis) }}</small>
                   </div>
-                  <button v-if="h.symbol !== 'CASH'" class="link" :aria-label="'Price history for ' + h.symbol + ' in ' + account.name" @click="price = { symbol: h.symbol, account }">Price history</button>
+                  <button v-if="h.symbol !== 'CASH'" class="link" :aria-label="'Price history for ' + h.symbol + ' in ' + accountLabel(account)" @click="price = { symbol: h.symbol, account }">Price history</button>
                 </div>
               </td>
             </tr>

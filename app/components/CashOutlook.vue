@@ -39,7 +39,7 @@ async function load() {
     if (warnings.length) {
       const state = await book.request<AlertState>('alert-state')
       const keys = await Promise.all(warnings.map(a => alertKey(balanceEvent(a, data.thresholds))))
-      flags.value = warnings.filter((_, i) => !alertHidden(state, keys[i]!, today)).map(a => a.name)
+      flags.value = warnings.filter((_, i) => !alertHidden(state, keys[i]!, today)).map(accountLabel)
     }
     else flags.value = []
   }

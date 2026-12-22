@@ -12,7 +12,7 @@ const selected = ref('')
     <p class="muted">{{ account.positionsDate }} · {{ account.currency }}</p>
     <p v-if="!account.positions.length">The statement shows no positions.</p>
     <table v-else>
-      <caption class="sr-only">{{ account.name }} holdings</caption>
+      <caption class="sr-only">{{ accountLabel(account) }} holdings</caption>
       <thead><tr><th>Holding</th><th class="number">Value</th><th class="number">Basis</th></tr></thead>
       <tbody>
         <tr v-for="position in account.positions" :key="position.symbol">

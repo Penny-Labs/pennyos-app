@@ -13,7 +13,7 @@ const request = new AbortController()
 const page = ref(1)
 const size = ref(25)
 const shown = computed(() => data.value?.slice((page.value - 1) * size.value, page.value * size.value))
-const name = (p: Payout) => book.byId.value.get(p.accountId)?.name || 'Account unavailable'
+const name = (p: Payout) => book.accountName(p.accountId) || 'Account unavailable'
 
 const summary = computed(() => {
   const totals = { dividend: 0n, interest: 0n, distribution: 0n }

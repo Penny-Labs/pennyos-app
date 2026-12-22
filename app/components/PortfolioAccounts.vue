@@ -38,7 +38,7 @@ function authority(item: Account, field: SourceField) {
     <div class="row">
       <div>
         <h2 :id="'holding-' + line.account.id">
-          <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ line.account.name }}</WorkspaceLink>
+          <WorkspaceLink :to="book.link('accounts', { record: line.account.id })">{{ accountLabel(line.account) }}</WorkspaceLink>
         </h2>
         <small>{{ kinds[line.account.kind] }} · {{ book.ownerName(line.account) }}</small>
       </div>
@@ -55,6 +55,6 @@ function authority(item: Account, field: SourceField) {
     <p v-if="line.positionsStale" class="notice">Stale position statement</p>
     <p v-if="line.unknownBasis">Unknown cost basis · {{ countLabel(line.unknownBasis, 'position') }}</p>
     <HoldingsTable :account="line.account" :period="period" />
-    <WorkspaceLink :to="book.link('activity', { accounts: line.account.id, group: 'all' })">Review activity for {{ line.account.name }}</WorkspaceLink>
+    <WorkspaceLink :to="book.link('activity', { accounts: line.account.id, group: 'all' })">Review activity for {{ accountLabel(line.account) }}</WorkspaceLink>
   </section>
 </template>

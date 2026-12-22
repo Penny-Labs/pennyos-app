@@ -28,6 +28,18 @@ const sheet = {
   ],
 }
 
+test('balance exports distinguish same-named accounts without changing the stored name', () => {
+  const a = line('first', '10.00')
+  const b = line('second', '20.00')
+  a.account.name = b.account.name = 'Checking'
+  a.account.institution = 'Wells Fargo'
+  b.account.institution = 'City, State & Trust'
+  const csv = balanceCSV(balanceStatement({ ...sheet, composition: [a, b] }, false)).join('')
+  assert.ok(csv.includes('"Checking · Wells Fargo",bank'))
+  assert.ok(csv.includes('"Checking · City, State & Trust",bank'))
+  assert.equal(a.account.name, 'Checking')
+})
+
 test('balance statement protects spreadsheet fields, keeps debt signed and never invents missing values', () => {
   const statement = balanceStatement(sheet, false)
   const csv = balanceCSV(statement).join('')

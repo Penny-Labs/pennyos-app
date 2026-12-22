@@ -38,7 +38,7 @@ const observationsForChart = history.map(point => ({ date: point.date, value: va
         </summary>
         <p class="muted">Difference between complete snapshots, including any deposits or withdrawals.</p>
         <div v-for="row in change.components" :key="row.accountId" class="row entry">
-          <WorkspaceLink :to="book.link('accounts', { record: row.accountId })">{{ account(row.accountId).name }}</WorkspaceLink>
+          <WorkspaceLink :to="book.link('accounts', { record: row.accountId })">{{ book.accountName(row.accountId) }}</WorkspaceLink>
           <span>{{ signedCash(row.amount) }}</span>
         </div>
       </details>
@@ -54,7 +54,7 @@ const observationsForChart = history.map(point => ({ date: point.date, value: va
                 <details>
                   <summary>Accounts<span class="sr-only"> on {{ point.date }}</span></summary>
                   <div v-for="item in observations(point)" :key="item.accountId" class="entry">
-                    <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</WorkspaceLink>
+                    <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ book.accountName(item.accountId) }}</WorkspaceLink>
                     <small>{{ cash(item.amount) }}</small>
                   </div>
                 </details>

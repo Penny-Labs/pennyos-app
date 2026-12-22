@@ -1,6 +1,6 @@
 import type { BalanceSheet, CompositionLine } from './reports'
 import { csvText } from './ledger.ts'
-import { sourceName } from './finance.ts'
+import { accountLabel, sourceName } from './finance.ts'
 
 export function balanceTreatment(line: CompositionLine, embeddedIn?: string) {
   switch (line.treatment) {
@@ -18,7 +18,7 @@ export function balanceStatement(report: BalanceSheet, portfolio: boolean) {
   const change = portfolio ? report.portfolioChange : report.netChange
   const changes = new Map(change?.components.map(c => [c.accountId, c.amount]))
   const lines = report.composition.filter(line => !portfolio || line.account.capabilities.holdings)
-  const names = new Map(lines.map(({ account: a }) => [a.id, a.name]))
+  const names = new Map(lines.map(({ account: a }) => [a.id, accountLabel(a)]))
   const rows = lines.map(line => ({
     account: line.account,
     value: line.contribution,
@@ -44,7 +44,7 @@ export function balanceCSV({ rows, mode, period, change }: Statement) {
   for (const item of rows) {
     const a = item.account
     parts.push([
-      mode, period.through, csvText(a.name), a.kind, csvText(item.source), a.effective, a.stale, a.currency,
+      mode, period.through, csvText(accountLabel(a)), a.kind, csvText(item.source), a.effective, a.stale, a.currency,
       a.balance ?? '', csvText(item.treatment), item.value ?? '', change?.from ?? '', change?.through ?? '', item.change ?? '',
     ].join(',') + '\r\n')
   }

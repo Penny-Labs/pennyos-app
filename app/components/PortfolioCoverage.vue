@@ -15,7 +15,7 @@ const book = useBook()
       <p>Weights need a statement for each account and a value for every position.</p>
       <div v-if="recorded.missing.length" class="actions">
         <span>Missing statements</span>
-        <WorkspaceLink v-for="a in recorded.missing" :key="a.id" :to="book.link('accounts', { record: a.id })">{{ a.name }}</WorkspaceLink>
+        <WorkspaceLink v-for="a in recorded.missing" :key="a.id" :to="book.link('accounts', { record: a.id })">{{ accountLabel(a) }}</WorkspaceLink>
       </div>
       <small v-if="recorded.unknown">{{ countLabel(recorded.unknown, 'position') }} with an unknown value.</small>
     </div>

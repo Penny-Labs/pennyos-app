@@ -34,7 +34,7 @@ onMounted(() => {
         <h2 id="holding-prices">{{ symbol }} · Unit price</h2>
         <Button class="secondary" label="Close" @click="dialog?.close()" />
       </div>
-      <p>{{ account.name }}<template v-if="period"> · {{ period.from }} – {{ period.through }}</template></p>
+      <p>{{ accountLabel(account) }}<template v-if="period"> · {{ period.from }} – {{ period.through }}</template></p>
       <div v-if="error" class="actions">
         <p role="alert" class="error">{{ error }}</p>
         <Button label="Retry" class="link" @click="load" />

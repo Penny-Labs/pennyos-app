@@ -30,7 +30,7 @@ watch(() => draft.value.kind, (kind) => {
     <label>Account
       <select v-model="draft.accountId" @change="draft.currency = account?.currency ?? draft.currency; draft.match = ''">
         <option value="">No account</option>
-        <option v-for="a in book.accounts.value.filter(a => a.capabilities.activity)" :key="a.id" :value="a.id">{{ a.name }} · {{ a.currency }}</option>
+        <option v-for="a in book.accounts.value.filter(a => a.capabilities.activity)" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option>
       </select>
     </label>
     <div class="fields">
