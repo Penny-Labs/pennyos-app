@@ -17,7 +17,10 @@ const loading = ref(false)
 const error = ref('')
 const includeBills = ref(true)
 const monthly = Date.parse(through) - Date.parse(from) >= 62 * 86400000
-const budget = computed(() => plan.value?.budgets.find(b => b.id === query.budget && b.currency === currency))
+// A budget applies to the whole workspace, never just the filtered accounts.
+const budget = computed(() => props.report.period.accountIds.length === book.accounts.value.length
+  ? plan.value?.budgets.find(b => b.id === query.budget && b.currency === currency)
+  : undefined)
 const period = computed(() => budget.value?.periods.find(p => p.from === from && (p.through === through || p.through > today && through === today)))
 const available = computed(() => plan.value?.budgets.filter(b => b.periods.some(p => p.from <= today)) ?? [])
 function filtered(rows: FlowRecord[]) {
@@ -50,12 +53,7 @@ const metrics = computed(() => {
   return values
 })
 const end = computed(() => period.value?.through || (from.endsWith('-01') && through === today && from.slice(0, 7) === through.slice(0, 7) ? monthRange(from).through : through))
-const projection = computed(() => projectedSpending(fromCents(totals.value.spending), from, through, end.value))
-const bars = computed(() => [
-  { name: 'Actual through ' + through, amount: totals.value.spending },
-  ...(end.value > through ? [{ name: 'Projected through ' + end.value, amount: projection.value }] : []),
-  ...(period.value ? [{ name: 'Spending target', amount: cents(period.value.target) }] : []),
-])
+const canCompare = computed(() => includeBills.value && (!!period.value || (end.value > through && totals.value.spending > 0n)))
 function drill(filters: Record<string, string>) {
   book.go('transactions', { from, through, currency, status: 'spending', excludeBills: includeBills.value ? undefined : '1', ...filters })
 }
@@ -140,11 +138,9 @@ onMounted(load)
       </tbody>
     </table>
   </section>
-  <div v-if="categories.length" :class="{ 'columns panels': bars.length > 1 && includeBills }">
+  <div v-if="categories.length" :class="{ 'columns panels': canCompare }">
     <SpendingTrend :records="records" :monthly="monthly" :currency="currency" />
-    <AmountBars v-if="bars.length > 1 && includeBills" :title="end > through ? 'Actual vs. projected' : 'Actual vs. planned'" :items="bars" :currency="currency">
-      <small v-if="end > through">Projection assumes the same daily spending rate for the rest of the period.</small>
-    </AmountBars>
+    <SpendingPace v-if="canCompare" :records="report.records" :from="from" :through="through" :end="end" :target="period?.target" :currency="currency" />
   </div>
   <RecentTransactions v-if="recent.length" :records="recent" :exclude-bills="!includeBills" :period="report.period" @saved="$emit('saved', $event)" />
 </template>

@@ -199,6 +199,11 @@ async function apply() {
         </template>
       </section>
       <WorkspaceLink v-if="report" :to="book.link('insights', { budget: budget.id, from: period.from, through: report.period.through, currency: budget.currency, accounts: undefined })">View spending insights</WorkspaceLink>
+      <SpendingPace
+        v-if="report && report.totals.spendingCount"
+        :records="report.records" :from="period.from" :through="report.period.through"
+        :end="period.through" :currency="budget.currency" :target="period.target"
+      />
       <BudgetPerformance v-if="report" :report="report" :period="period" :categories="plan.categories" :schedule="schedule" />
       <div v-else-if="failure" class="actions"><p class="error" role="alert">{{ failure }}</p><button class="secondary" @click="requestId++">Retry actuals</button></div>
       <p v-else-if="period.from <= today" role="status">Loading actuals…</p>

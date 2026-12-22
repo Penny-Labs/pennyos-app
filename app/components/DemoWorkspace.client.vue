@@ -170,7 +170,13 @@ function reset() {
             <small>With {{ fmt(summary.income) }} in income, this target leaves {{ fmt(summary.income - target) }} each month.</small>
           </template>
         </section>
-        <DistributionRing v-if="page === 'budgets' && byCategory.length" title="Spending by category" :items="byCategory" interactive @select="filter" />
+        <div v-if="page === 'budgets' && byCategory.length" :class="{ 'columns panels': target !== null }">
+          <SpendingPace
+            v-if="target !== null" :records="records" :from="addDays(today, -29)" :through="today" :end="today"
+            :target="fromCents(target)" currency="USD"
+          />
+          <DistributionRing title="Spending by category" :items="byCategory" interactive @select="filter" />
+        </div>
         <section v-if="page === 'forecast' && target !== null" class="panel stack">
           <h2>Cash over 12 months</h2>
           <p>Starting from checking and savings, the base case uses the last 30 days of income and your monthly target. Try changing the target above.</p>

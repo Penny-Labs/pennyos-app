@@ -12,6 +12,7 @@ function draw() {
   const el = host.value!
   const canvas = am5.Root.new(el)
   root = canvas
+  canvas.utc = true
   canvas.numberFormatter.set('smallNumberThreshold', 0)
   const css = getComputedStyle(el)
   const muted = am5.color(css.getPropertyValue('--muted').trim())
@@ -23,10 +24,16 @@ function draw() {
   const x = xy.AxisRendererX.new(canvas, { minGridDistance: 62 })
   x.grid.template.set('visible', false)
   x.labels.template.setAll({ fill: muted, fontSize: 12, paddingTop: 9, oversizedBehavior: 'hide' })
-  const categories = chart.xAxes.push(xy.CategoryAxis.new(canvas, {
-    renderer: x, categoryField: 'label', maxDeviation: 0,
-  }))
-  categories.data.setAll(props.points)
+  // Flow columns each represent a calendar bucket. Pace observations can
+  // have uneven spacing around today's cutoff and use the actual UTC date.
+  const timed = props.points[0]?.time !== undefined
+  const categories = timed
+    ? chart.xAxes.push(xy.DateAxis.new(canvas, {
+        renderer: x, maxDeviation: 0, baseInterval: { timeUnit: 'day', count: 1 }, markUnitChange: false,
+        dateFormats: { day: 'MMM d', week: 'MMM d', month: 'MMM yy', year: 'yyyy' },
+      }))
+    : chart.xAxes.push(xy.CategoryAxis.new(canvas, { renderer: x, categoryField: 'label', maxDeviation: 0 }))
+  if (!timed) categories.data.setAll(props.points)
   const y = xy.AxisRendererY.new(canvas, { minGridDistance: 44 })
   y.labels.template.setAll({ fill: muted, fontSize: 12, paddingRight: 9 })
   y.grid.template.setAll({ stroke: grid, strokeOpacity: 0.35, strokeDasharray: [3, 4] })
@@ -43,7 +50,8 @@ function draw() {
       labelText: '{range}\n' + name + '  {amount}', pointerOrientation: 'horizontal',
     })
     const options = {
-      name, xAxis: categories, yAxis: values, categoryXField: 'label', valueYField: 'value',
+      name, xAxis: categories, yAxis: values, valueYField: 'value',
+      ...(timed ? { valueXField: 'time' } : { categoryXField: 'label' }),
       fill: paint, stroke: paint, tooltip,
     }
     const series = style === 'bar'
@@ -64,7 +72,7 @@ function draw() {
     series.data.setAll(props.points.map((point, index) => {
       const value = point.values[i]
       return {
-        index, label: point.label, range: point.range,
+        index, time: point.time, label: point.label, range: point.range,
         // Only chart coordinates use floating point.
         value: value == null ? undefined : Number(value) / 100,
         amount: value == null ? '' : cash(fromCents(value), props.currency),
