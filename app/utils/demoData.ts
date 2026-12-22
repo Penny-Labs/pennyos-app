@@ -1,6 +1,8 @@
-import type { FlowRecord } from './reports'
+import type { CashFlowInterval, FlowRecord } from './reports'
 import type { RecurringItem } from './schedule'
 import { addDays } from './schedule.ts'
+import { cents } from './ledger.ts'
+import { fromCents } from './charts.ts'
 
 // Only the standalone demo uses these fictional records. IDs deliberately
 // differ from the database identifiers used in authenticated workspaces.
@@ -38,6 +40,20 @@ export function demoActivity(today: string): FlowRecord[] {
       contribution: expense ? amount.slice(1) : amount, treatment: expense ? 'spending' : 'income', gain: null,
     }
   })
+}
+
+export function demoHistory(records: FlowRecord[], today: string): CashFlowInterval[] {
+  const days = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29))
+  const amounts = new Map(days.map(date => [date, { income: 0n, spending: 0n }]))
+  for (const row of records) {
+    const day = amounts.get(row.entry.date)
+    if (day && (row.treatment === 'income' || row.treatment === 'spending')) {
+      day[row.treatment] += cents(row.contribution!)
+    }
+  }
+  return Array.from(amounts, ([date, day]) => ({
+    from: date, through: date, income: fromCents(day.income), spending: fromCents(day.spending),
+  }))
 }
 
 export function demoSchedule(today: string): RecurringItem[] {

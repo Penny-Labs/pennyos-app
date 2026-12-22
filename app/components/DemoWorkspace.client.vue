@@ -26,6 +26,7 @@ const heading = ref<HTMLElement>()
 const links = computed(() => flowLinks(records.value))
 const purchases = computed(() => purchaseLinks(records.value))
 const summary = computed(() => flowSummary(records.value))
+const history = computed(() => demoHistory(records.value, today))
 const fmt = (n: bigint) => cash(fromCents(n))
 const byCategory = computed(() => spendingBy(records.value, r => r.entry.category))
 const target = computed(() => amountInput(limit.value))
@@ -121,7 +122,10 @@ function reset() {
             </div>
             <small>Choose an account to change its balance and see net worth update. Checking and savings also set your starting cash in Forecast.</small>
           </section>
-          <SpendingTrend v-if="byCategory.length" :records="records" :monthly="false" currency="USD" />
+          <section v-if="links.length" class="panel stack">
+            <h2>Cash flow over time</h2>
+            <CashTimeline :history="history" />
+          </section>
         </div>
         <LazySpendingFlow v-if="links.length" :links="links" :purchases="page === 'insights' ? purchases : undefined" currency="USD" />
         <div class="columns">

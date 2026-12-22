@@ -121,8 +121,16 @@ interface ValueChange {
   components: AccountAmount[]
 }
 
+export interface CashFlowInterval {
+  from: string
+  through: string
+  income: string
+  spending: string
+}
+
 export interface Overview extends BalanceSheet {
   flow: FlowTotals
+  cashFlowHistory?: CashFlowInterval[]
   recent: FlowRecord[]
   categories: ActivityReport['categories']
 }

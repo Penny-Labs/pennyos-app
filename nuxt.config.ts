@@ -23,7 +23,8 @@ export default defineNuxtConfig({
       if (workspace?.dynamicImports) {
         workspace.dynamicImports = workspace.dynamicImports.filter(path =>
           path !== 'components/MoneyChart.client.vue' && path !== 'components/HoldingChart.client.vue'
-          && path !== 'components/SpendingFlow.client.vue' && !path.includes('banks/us.txt'))
+          && path !== 'components/SpendingFlow.client.vue' && path !== 'components/TimelinePlot.client.vue'
+          && !path.includes('banks/us.txt'))
       }
     },
   },

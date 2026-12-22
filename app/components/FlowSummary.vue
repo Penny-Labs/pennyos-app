@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { FlowTotals } from '~/utils/reports'
+import type { CashFlowInterval, FlowTotals } from '~/utils/reports'
 
-const props = defineProps<{ totals: FlowTotals }>()
+const props = defineProps<{ totals: FlowTotals, history?: CashFlowInterval[] }>()
 defineEmits<{ show: [group: string] }>()
 const book = useBook()
 const warning = computed(() => activityWarnings(props.totals))
@@ -18,7 +18,11 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
       <h2 id="flow-title">Income and spending</h2>
       <span class="muted">USD</span>
     </div>
-    <template v-if="classified">
+    <CashTimeline
+      v-if="classified && history && history.length > 1" :history="history" :totals="totals"
+      @show="$emit('show', $event)" @range="(from, through) => book.go('activity', { from, through, group: 'net' })"
+    />
+    <template v-else-if="classified">
       <div v-for="key in keys" :key="key">
         <div class="row">
           <Button v-if="key === 'income' ? totals.incomeCount : totals.spendingCount" class="link" :label="treatments[key]" @click="$emit('show', key)" />
@@ -36,7 +40,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
       </div>
     </template>
     <p v-else-if="totals.records">No transactions count toward income or spending yet.</p>
-    <small v-if="totals.records">{{ countLabel(totals.records, 'included record') }} · Latest activity {{ totals.latest }}</small>
+    <small v-if="totals.records">{{ countLabel(totals.records, 'included record') }} · Latest activity <time :datetime="totals.latest">{{ totals.latest }}</time></small>
     <p v-else>No included USD activity in this period. <WorkspaceLink :to="book.link('imports')">Import a statement</WorkspaceLink></p>
     <div v-if="warning" class="notice">
       <p>Partial coverage · {{ warning }}</p>
@@ -45,7 +49,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
         <Button v-if="totals.unmatched" class="link" label="Review unmatched movements" @click="$emit('show', 'unmatched')" />
       </div>
     </div>
-    <small v-if="totals.records">Based on recorded activity. Transfers and investment sales stay separate.</small>
+    <small v-if="totals.records && !history">Based on recorded activity. Transfers and investment sales stay separate.</small>
     <slot />
   </section>
 </template>
@@ -54,6 +58,7 @@ const scale = computed(() => Math.max(...keys.map(key => Math.abs(Number(props.t
 .penny .flow { gap: var(--gap); }
 .bar { height: 9px; border-radius: 4px; overflow: hidden; background: var(--line); }
 .bar div { height: 100%; }
+time { white-space: nowrap; }
 .income { background: var(--green); }
-.spending { background: var(--muted); }
+.spending { background: v-bind(expenseColor); }
 </style>

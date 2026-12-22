@@ -71,18 +71,27 @@ const coverage = computed(() => {
         <small v-if="omitted.length">{{ countLabel(omitted.length, 'account') }} counted indirectly or excluded</small>
       </div>
     </section>
-    <CashOutlook v-if="overview" :report="overview" />
-    <div v-if="overview" class="columns" :class="{ panels: snapshot.length < 4 || !overview.flow.records }">
-      <AccountList v-if="snapshot.length" :snapshot="snapshot" />
-      <section v-else class="panel stack">
-        <h2>Account balances</h2>
-        <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
-        <WorkspaceLink :to="book.link('net-worth')">Review accounts</WorkspaceLink>
-      </section>
-      <FlowSummary :totals="overview.flow" @show="book.go('activity', { group: $event })">
-        <BudgetSnapshot v-if="report.period.accountIds.length === book.accounts.value.length" :period="report.period" :spent="overview.flow.spending" />
-      </FlowSummary>
-    </div>
+    <template v-if="overview">
+      <div :class="{ 'columns highlights': spending.length }">
+        <FlowSummary :totals="overview.flow" :history="overview.cashFlowHistory" @show="book.go('activity', { group: $event })">
+          <BudgetSnapshot v-if="report.period.accountIds.length === book.accounts.value.length" :period="report.period" :spent="overview.flow.spending" />
+        </FlowSummary>
+        <DistributionRing v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
+          <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
+        </DistributionRing>
+      </div>
+      <LazySpendingFlow v-if="links.length" :links="links" :currency="report.period.currency" />
+      <CashOutlook :report="overview" />
+      <div :class="{ 'columns panels': overview.recent.length }">
+        <AccountList v-if="snapshot.length" :snapshot="snapshot" />
+        <section v-else class="panel stack">
+          <h2>Account balances</h2>
+          <p>No accounts contribute to this USD total. Review inclusion and currency in the breakdown.</p>
+          <WorkspaceLink :to="book.link('net-worth')">Review accounts</WorkspaceLink>
+        </section>
+        <RecentTransactions v-if="overview.recent.length" :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
+      </div>
+    </template>
     <PortfolioAccounts v-else-if="isPortfolio" :investments="investments" :period="report.period" />
     <template v-else>
       <div class="actions switch-view" role="group" aria-label="Net worth reports">
@@ -95,19 +104,15 @@ const coverage = computed(() => {
       </div>
       <NetWorthBreakdown v-if="!statement" :composition="composition" />
     </template>
-    <LazySpendingFlow v-if="links.length" :links="links" :currency="report.period.currency" />
-    <div v-if="overview?.recent.length" :class="{ 'columns panels': spending.length }">
-      <RecentTransactions :records="overview.recent" :unreviewed="overview.flow.unreviewed" :period="report.period" @saved="$emit('saved', $event)" />
-      <DistributionRing v-if="spending.length" :items="spending" interactive title="Spending by category" @select="book.go('transactions', { category: $event, status: 'spending' })">
-        <WorkspaceLink :to="book.link('insights')">View insights</WorkspaceLink>
-      </DistributionRing>
-    </div>
     <BalanceStatement v-if="statement" :report="report" :portfolio="isPortfolio" />
     <SnapshotHistory v-else-if="value.expected" :report="report" :portfolio="isPortfolio" />
   </template>
 </template>
 
 <style scoped>
+@media (min-width: 1100px) {
+  .penny .columns.highlights { grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); }
+}
 .penny .position { background: var(--raised); padding: 28px 32px; }
 .figures { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items: center; }
 .paired { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
