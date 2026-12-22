@@ -13,6 +13,7 @@ const step = ref<Step>('login')
 const heading = ref<HTMLElement>()
 const email = ref('')
 const password = ref('')
+const remember = ref(false)
 const workspaceName = ref('Personal')
 const code = ref('')
 const token = ref('')
@@ -27,6 +28,7 @@ function change(next: Step, grant = '') {
   error.value = ''
   notice.value = ''
   password.value = ''
+  if (next === 'login') remember.value = false
   token.value = grant
   code.value = ''
   if (next !== 'authenticator') setup.value = undefined
@@ -40,7 +42,7 @@ async function submit(verification?: string, passkey = false) {
   error.value = ''
   try {
     if (passkey) {
-      await usePasskey('login')
+      await usePasskey('login', remember.value)
       emit('signedIn')
       return
     }
@@ -71,7 +73,7 @@ async function submit(verification?: string, passkey = false) {
         break
       }
       case 'mfa':
-        await api('auth/password/finish', { body: { token: token.value, code: code.value } })
+        await api('auth/password/finish', { body: { token: token.value, code: code.value, remember: remember.value } })
         emit('signedIn')
         break
     }
@@ -111,18 +113,14 @@ function finishSetup() {
         <label v-if="step === 'enroll'">Workspace name
           <input v-model.trim="workspaceName" maxlength="80" required>
         </label>
-        <label>New password
-          <input v-model="password" type="password" autocomplete="new-password" minlength="15" maxlength="512" required>
-          <small>Use at least 15 characters.</small>
-        </label>
+        <PasswordInput v-model="password" creating />
       </template>
       <template v-else>
         <label>Email
           <input v-model.trim="email" type="email" autocomplete="username" required>
         </label>
-        <label>Password
-          <input v-model="password" type="password" autocomplete="current-password" required>
-        </label>
+        <PasswordInput v-model="password" />
+        <label v-if="step === 'login'" class="check"><input v-model="remember" type="checkbox" :disabled="busy"> Keep me signed in for up to 12 hours</label>
         <label v-if="step === 'recover'">Recovery code
           <input v-model.trim="code" type="password" autocomplete="off" required>
         </label>

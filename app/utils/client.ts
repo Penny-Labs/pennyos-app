@@ -100,7 +100,7 @@ export function messageFor(error: unknown) {
 
 type PasskeyOptions<T> = { token: string, options: { publicKey: T } }
 
-export async function usePasskey(action: 'login' | 'enroll' | 'verify') {
+export async function usePasskey(action: 'login' | 'enroll' | 'verify', remember = false) {
   if (!window.PublicKeyCredential || !PublicKeyCredential.parseRequestOptionsFromJSON
     || !PublicKeyCredential.parseCreationOptionsFromJSON) throw new Error('passkey_unsupported')
   const prefix = action === 'verify' ? 'auth/reauth/passkey/' : 'auth/passkeys/' + action + '/'
@@ -122,5 +122,5 @@ export async function usePasskey(action: 'login' | 'enroll' | 'verify') {
     })
   }
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Cancelled', 'NotAllowedError')
-  await api(prefix + 'finish', { body: { token, credential: credential.toJSON() } })
+  await api(prefix + 'finish', { body: { token, credential: credential.toJSON(), remember: action === 'login' ? remember : undefined } })
 }
