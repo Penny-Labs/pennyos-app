@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AlertState } from '~/utils/alerts'
 import type { Overview } from '~/utils/reports'
 import type { RecurringSeries, Schedule, Due } from '~/utils/schedule'
 
@@ -34,7 +35,13 @@ async function load() {
     const active = data.items.filter(i => i.status === 'active' && (i.accountId ? report.period.accountIds.includes(i.accountId) : all))
     const patterns = active.some(item => item.accountId) ? await book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true' }) : []
     items.value = upcoming(effectiveSchedule(active, patterns), today, until)
-    flags.value = balanceWarnings(valued, data.thresholds).map(a => a.name)
+    const warnings = balanceWarnings(valued, data.thresholds)
+    if (warnings.length) {
+      const state = await book.request<AlertState>('alert-state')
+      const keys = await Promise.all(warnings.map(a => alertKey(balanceEvent(a, data.thresholds))))
+      flags.value = warnings.filter((_, i) => !alertHidden(state, keys[i]!, today)).map(a => a.name)
+    }
+    else flags.value = []
   }
   catch { failed.value = true }
   finally { loading.value = false }

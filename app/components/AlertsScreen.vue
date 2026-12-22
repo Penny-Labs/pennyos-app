@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RecurringSeries, Schedule, SaveSchedule } from '~/utils/schedule'
+import type { LocalAlert } from '~/utils/alerts'
 import type { ActivityReport } from '~/utils/reports'
 import type { CreditHistory } from '~/utils/credit'
 import type { FinancialPlan } from '~/utils/planning'
@@ -13,7 +14,6 @@ const form = ref({ ...props.data.thresholds })
 const reports = shallowRef<{ current: ActivityReport, budgets: { name: string, used: number, id: string, period: string }[] }>()
 const failure = ref('')
 const credit = ref<string[]>([])
-type Notice = { text: string, action: string, to: ReturnType<typeof book.link> }
 
 async function load() {
   failure.value = ''
@@ -42,10 +42,11 @@ async function load() {
 }
 
 const alerts = computed(() => {
-  const list: Notice[] = credit.value.map(text => ({ text, action: 'Review scores', to: book.link('credit') }))
+  const list: LocalAlert[] = credit.value.map(text => ({ event: ['credit', text], text, action: 'Review scores', to: book.link('credit') }))
   const limits = props.data.thresholds
   for (const a of balanceWarnings(book.accounts.value, limits)) {
     list.push({
+      event: balanceEvent(a, limits),
       text: a.name + ' · ' + cash(a.balance) + (a.kind === 'bank' ? ' below your cash minimum' : ' over your card limit') + ' as of ' + a.effective,
       action: 'Review balance', to: book.link('accounts', { record: a.id }),
     })
@@ -56,17 +57,20 @@ const alerts = computed(() => {
     const due = nextDue(item, today)
     const to = book.link('recurring', { item: item.id })
     if (last && last.amount !== item.amount) list.push({
+      event: ['price', item.id, last.date, last.amount, item.amount],
       text: item.name + ' · ' + cash(last.amount, item.currency) + ' on ' + last.date + ' vs. ' + cash(item.amount, item.currency) + ' scheduled',
       action: 'Review amount', to,
     })
     if (due && due <= addDays(today, item.reminder)) list.push({
+      event: ['due', item.id, item.amount, item.currency, due],
       text: item.name + ' · ' + cash(item.amount, item.currency) + ' due ' + due, action: 'View schedule', to,
     })
-    if (item.review) list.push({ text: item.name + ' · ' + reviews[item.review], action: 'Follow up', to })
+    if (item.review) list.push({ event: ['review', item.id, item.review, item.amount, due], text: item.name + ' · ' + reviews[item.review], action: 'Follow up', to })
   }
   if (reports.value) {
     for (const b of reports.value.budgets) {
       if (b.used >= 80) list.push({
+        event: ['budget', b.id, b.period, b.used >= 100 ? 100 : 80],
         text: b.name + ' · ' + b.used + '% of the spending target used', action: 'Review budget', to: book.link('budgets', { budget: b.id, period: b.period }),
       })
     }
@@ -75,6 +79,7 @@ const alerts = computed(() => {
       for (const r of reports.value.current.records) {
         if (r.treatment !== 'spending' || r.entry.kind !== 'expense' || cents(r.contribution!) < limit) continue
         list.push({
+          event: ['expense', r.id, r.revision, r.entry.date, r.contribution, limits.largeExpense],
           text: r.entry.description + ' · ' + cash(r.split ? r.contribution : r.entry.amount) + ' on ' + r.entry.date, action: 'View expense',
           to: book.link('transactions', { accounts: r.accountId, from: r.entry.date, through: r.entry.date, entry: r.id }),
         })
@@ -100,11 +105,7 @@ onMounted(load)
       <h2>Needs attention</h2>
       <div v-if="failure" role="alert"><p class="error">{{ failure }}</p><button class="link" @click="load">Retry</button></div>
       <p v-else-if="!reports" role="status">Checking recent activity and budgets…</p>
-      <p v-else-if="!alerts.length">No alerts for your current settings.</p>
-      <div v-for="(alert, i) in alerts" :key="i" class="row entry">
-        <div>{{ alert.text }}</div>
-        <WorkspaceLink :to="alert.to">{{ alert.action }}</WorkspaceLink>
-      </div>
+      <AlertList v-if="reports || failure" :alerts="alerts" :complete="!!reports && !failure" />
       <small>Checked when you open or refresh this page. Reminders and alerts stay in the app.</small>
     </section>
     <form class="panel form" @submit.prevent="apply">
