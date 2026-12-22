@@ -8,7 +8,13 @@ const book = useBook()
 const dialog = ref<HTMLDialogElement>()
 const transaction = ref<Transaction>()
 const correction = ref<Classification>()
-const busy = ref(false)
+const changed = ref(false)
+const basisConflict = computed(() => !!transaction.value?.entry.basis && correction.value?.kind !== 'sale')
+const loading = ref(false)
+const saving = ref(false)
+const busy = computed(() => loading.value || saving.value)
+const read = new AbortController()
+onScopeDispose(() => read.abort())
 const creatingRule = ref(false)
 const error = ref('')
 const path = 'transactions/' + props.id
@@ -24,31 +30,43 @@ function ruleSaved(message: string, applied: boolean) {
 }
 
 async function load() {
+  if (busy.value) return
+  loading.value = true
   error.value = ''
   try {
-    transaction.value = await book.request<Transaction>(path)
+    transaction.value = await book.request<Transaction>(path, undefined, undefined, {}, read.signal)
     const { kind, category, reference } = transaction.value.entry
     correction.value = { kind, category, reference }
-  }
-  catch (e) {
-    error.value = messageFor(e)
-  }
-}
-
-async function save(reset = false) {
-  if (busy.value) return
-  busy.value = true
-  error.value = ''
-  try {
-    await book.request(path + '/classification', reset ? { reset: true } : { correction: correction.value }, 'PUT')
-    emit('saved')
-    dialog.value?.close()
+    changed.value = false
+    ruleMessage.value = ''
   }
   catch (e) {
     error.value = messageFor(e)
   }
   finally {
-    busy.value = false
+    loading.value = false
+  }
+}
+
+async function save(reset = false) {
+  if (busy.value || !transaction.value || changed.value) return
+  saving.value = true
+  error.value = ''
+  try {
+    const { revision, corrected, entry: { kind, category, reference } } = transaction.value
+    const previous = { revision, corrected, kind, category, reference }
+    await book.request(path + '/classification', {
+      previous, ...(reset ? { reset: true } : { correction: correction.value }),
+    }, 'PUT')
+    emit('saved')
+    dialog.value?.close()
+  }
+  catch (e) {
+    changed.value = e instanceof ApiError && e.code === 'transaction_changed'
+    error.value = messageFor(e)
+  }
+  finally {
+    saving.value = false
   }
 }
 
@@ -59,10 +77,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="transaction-title" @close="$emit('close')" @cancel="busy && $event.preventDefault()">
+  <dialog ref="dialog" aria-labelledby="transaction-title" @close="$emit('close')" @cancel="saving && $event.preventDefault()">
     <div class="stack">
       <h2 id="transaction-title">Transaction details</h2>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
+      <Button v-if="changed" class="secondary" label="Load latest transaction" :disabled="busy" @click="load" />
       <template v-if="transaction && correction">
         <p>
           <strong>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }}</strong>
@@ -74,16 +93,20 @@ onMounted(() => {
             v-if="transferSuggestion(transaction.entry) && correction.kind === 'unclassified'"
             type="button" class="link" label="Mark as transfer" @click="correction.kind = 'transfer'"
           />
-          <ClassificationFields v-model="correction" :account-id="transaction.accountId" :sale-only="!!transaction.entry.basis" />
+          <div v-if="basisConflict" class="notice stack">
+            <p>The latest statement reports a sale with cost basis. Your earlier {{ actions[correction.kind] }} correction is still saved. This transaction stays out of income and spending while you review it.</p>
+            <Button type="button" class="secondary" label="Use sale and keep category" @click="correction.kind = 'sale'" />
+          </div>
+          <ClassificationFields v-else v-model="correction" :account-id="transaction.accountId" :sale-only="!!transaction.entry.basis" />
           <p class="muted">Your correction stays in place when the source updates.</p>
           <p v-if="ruleMessage" role="status" class="notice">{{ ruleMessage }}</p>
-          <Button label="Save correction" type="submit" :disabled="busy" />
+          <Button v-if="!basisConflict" label="Save correction" type="submit" :disabled="busy || changed" />
           <Button
-            v-if="!importId || transaction.importId === importId"
+            v-if="!basisConflict && !changed && (!importId || transaction.importId === importId)"
             type="button" label="Create rule" class="secondary" :disabled="busy" @click="creatingRule = true"
           />
-          <small v-else>This import didn’t write the latest revision. Use Transaction rules to review the account’s full history.</small>
-          <Button v-if="transaction.corrected || transaction.rule" label="Restore latest source" class="secondary" :disabled="busy" @click="save(true)" />
+          <small v-else-if="importId && transaction.importId !== importId">This import didn’t write the latest revision. Use Transaction rules to review the account’s full history.</small>
+          <Button v-if="transaction.corrected || transaction.rule" label="Restore latest source" class="secondary" :disabled="busy || changed" @click="save(true)" />
         </form>
         <RuleEditor
           v-if="creatingRule" :account-id="transaction.accountId" :import-id="importId"
@@ -100,7 +123,7 @@ onMounted(() => {
       </template>
       <Button v-else-if="error" class="secondary" label="Retry" @click="load" />
       <p v-else role="status">Loading transaction…</p>
-      <Button class="link" label="Close" :disabled="busy" @click="dialog?.close()" />
+      <Button class="link" label="Close" :disabled="saving" @click="dialog?.close()" />
     </div>
   </dialog>
 </template>

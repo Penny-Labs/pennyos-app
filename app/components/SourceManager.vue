@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
-import type { AccountDetail, SourceField } from '~/utils/finance'
+import type { AccountDetail, AccountSource, SourceField } from '~/utils/finance'
 
 const props = defineProps<{ account: AccountDetail }>()
 const emit = defineEmits<{ saved: [detail: AccountDetail, message: string] }>()
@@ -13,6 +13,25 @@ const fields = ref<SourceField[]>([])
 const available = computed(() => Array.from(new Set(props.account.sources.flatMap(s => s.fields))))
 const error = ref('')
 const busy = ref(false)
+const declining = ref<AccountSource>()
+
+async function decline() {
+  if (busy.value || !declining.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await book.request<AccountDetail>(path + '/' + declining.value.id, undefined, 'DELETE')
+    emit('saved', result, 'Match declined. You can now use the reference on another account.')
+    editing.value = ''
+    declining.value = undefined
+  }
+  catch (e) {
+    error.value = messageFor(e)
+  }
+  finally {
+    busy.value = false
+  }
+}
 
 async function save(id?: string) {
   if (busy.value) return
@@ -24,8 +43,10 @@ async function save(id?: string) {
       : await book.request<AccountDetail>(path, { label: label.value, reference: reference.value })
     emit('saved', result, id ? 'Source selection saved.' : 'Source added. Confirm the match before using it.')
     editing.value = ''
-    label.value = ''
-    reference.value = ''
+    if (!id) {
+      label.value = ''
+      reference.value = ''
+    }
   }
   catch (e) {
     error.value = e instanceof ApiError && e.status === 409
@@ -48,10 +69,12 @@ async function save(id?: string) {
           <small v-if="source.reference !== account.id">{{ source.reference }}</small>
           <p>{{ source.fields.length ? 'Supplies ' + source.fields.join(', ') : 'No fields selected' }}</p>
         </div>
-        <Button
-          v-if="!source.verified || available.some(field => !source.fields.includes(field))"
-          class="secondary" :label="source.verified ? 'Choose fields' : 'Review match'"
-          @click="editing = source.id; fields = []; error = ''" />
+        <div v-if="!source.verified || available.some(field => !source.fields.includes(field))" class="actions">
+          <Button
+            class="secondary" :label="source.verified ? 'Choose fields' : 'Review match'" :disabled="busy"
+            @click="editing = source.id; fields = []; error = ''" />
+          <Button v-if="!source.verified" class="link danger" label="Decline match" :disabled="busy" @click="declining = source; error = ''" />
+        </div>
       </div>
       <form v-if="editing === source.id" class="form" @submit.prevent="save(source.id)">
         <p>Confirm this is the same account. Moving a field keeps its history. Its current value may become unknown until you enter a new statement.</p>
@@ -73,6 +96,12 @@ async function save(id?: string) {
         <Button label="Add unconfirmed source" type="submit" :disabled="busy" />
       </form>
     </details>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="error && !declining" class="error" role="alert">{{ error }}</p>
+    <ConfirmRemoval
+      v-if="declining" :title="'Decline match for ' + declining.label + '?'" action="Decline match"
+      :busy="busy" :error="error" @cancel="declining = undefined; error = ''" @confirm="decline"
+    >
+      <p>Remove the proposed match for {{ declining.reference }} from {{ account.name }}. Verified sources and financial records stay unchanged.</p>
+    </ConfirmRemoval>
   </section>
 </template>

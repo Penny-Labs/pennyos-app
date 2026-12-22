@@ -4,7 +4,7 @@ import { checkWidths, finance } from './finance'
 
 test('reconcile transfers, card debt and investment results and update totals after a correction', async ({ page }) => {
   await enroll(page)
-  const { account, rows, path } = await finance(page)
+  const { account, rows, path, send } = await finance(page)
   const bank = await account('Checking', 'bank', '1250')
   const reserves = await account('Savings', 'bank', '500')
   const card = await account('Rewards card', 'card', '25')
@@ -54,7 +54,20 @@ test('reconcile transfers, card debt and investment results and update totals af
   await dialog.getByRole('button', { name: 'Save correction' }).click()
   await expect(dialog.getByRole('alert')).toContainText('changed')
   await expect(flow.getByText('$100.00', { exact: true })).toBeVisible()
+  let resume!: () => void
+  const hold = new Promise<void>((resolve) => { resume = resolve })
+  await page.route('**/finance/activity?*', async (route) => {
+    await hold
+    await route.continue()
+  }, { times: 1 })
   await dialog.getByRole('button', { name: 'Save correction' }).click()
+  try {
+    await expect(page.getByText('Updating report…')).toBeVisible()
+    await expect(flow).toBeHidden()
+  }
+  finally {
+    resume()
+  }
   await expect(flow.getByText('$0.00', { exact: true })).toBeVisible()
   await expect(flow.getByText('1 to classify or review', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Dates and accounts' }).press('Enter')
@@ -69,4 +82,46 @@ test('reconcile transfers, card debt and investment results and update totals af
   await navigate(page, 'Activity')
   await expect(records.getByText('Missing counterpart')).toBeVisible()
   await expect(page).toHaveURL(new RegExp('accounts=' + bank.id))
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/finance/transactions/*?*', async (route) => {
+    await pending
+    await route.continue()
+  }, { times: 1 })
+  await records.getByRole('button', { name: 'Payday', exact: true }).press('Enter')
+  try {
+    await expect(dialog.getByText('Loading transaction…')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  }
+  finally {
+    release()
+  }
+  await records.getByRole('button', { name: 'Payday', exact: true }).click()
+  await dialog.getByLabel('Category').fill('Draft')
+  // Another editor saves while the original form stays open.
+  await rows(bank, 'a,2026-04-01,Payday,1501,USD,income,Updated,,')
+  await dialog.getByRole('button', { name: 'Save correction' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('transaction changed')
+  await expect(dialog.getByLabel('Category')).toHaveValue('Draft')
+  await dialog.getByRole('button', { name: 'Load latest transaction' }).click()
+  await expect(dialog.getByLabel('Category')).toHaveValue('Updated')
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  const deposit = await send<{ id: string }>('finance/accounts/' + fund.id + '/transactions', {
+    date: '2026-04-06', amount: '100', description: 'Deposit', externalId: 'revise', currency: 'USD', kind: 'unclassified',
+  })
+  await send('finance/transactions/' + deposit.id + '/classification', {
+    correction: { kind: 'income', category: 'Returns', reference: '' },
+  }, '', 'PUT')
+  await rows(fund, 'revise,2026-04-06,Completed sale,100,USD,sale,,,85')
+  await page.goto(path('activity', '&accounts=' + fund.id))
+  await records.getByRole('button', { name: 'Completed sale' }).click()
+  await expect(dialog.getByText(/latest statement reports a sale/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Use sale and keep category' }).click()
+  await expect(dialog.getByLabel('Category')).toHaveValue('Returns')
+  await dialog.getByRole('button', { name: 'Save correction' }).click()
+  await expect(page.getByRole('region', { name: 'Investment activity' })).toContainText('$475.00')
+  await expect(page.getByRole('region', { name: 'Investment activity' })).toContainText('$90.00')
+  await expect(flow.getByText('$10.00', { exact: true })).toBeVisible()
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import type { FlowRecord } from '~/utils/reports'
+import type { Transaction } from '~/utils/activity'
 
 const props = defineProps<{ records: FlowRecord[] }>()
 defineEmits<{ saved: [message?: string] }>()
@@ -35,6 +36,10 @@ const byId = computed(() => new Map(props.records.map(record => [record.id, reco
 const counterpart = computed(() => byId.value.get(selected.value?.counterpart ?? ''))
 const offset = ref(0)
 const limit = 20
+function outdated(row: FlowRecord, latest: Transaction) {
+  return row.revision !== latest.revision || row.entry.kind !== latest.entry.kind
+    || row.entry.category !== latest.entry.category || row.entry.reference !== latest.entry.reference
+}
 const matches = computed(() => {
   const term = search.value.trim().toLowerCase()
   return props.records.filter((item) => {
@@ -122,7 +127,7 @@ defineExpose({ show })
     </div>
     <TransactionDetail v-if="selected" :id="selected.id" :key="selected.id" @close="selected = undefined" @saved="$emit('saved', $event)">
       <template #default="{ transaction }">
-        <small v-if="transaction.revision !== selected.revision">This source changed. Reload the report to see updated totals.</small>
+        <small v-if="outdated(selected, transaction)">This transaction changed. Reload the report to see updated totals.</small>
         <div v-else class="notice">
           <p>{{ account(selected.accountId).name }} · {{ treatments[selected.treatment] }}</p>
           <small v-if="selected.match">Outside income and spending. Only equal and opposite entries on different accounts can match.</small>

@@ -5,7 +5,12 @@ import type { AccountDetail } from '~/utils/finance'
 const props = defineProps<{ account: AccountDetail }>()
 const emit = defineEmits<{ saved: [detail: AccountDetail, message: string] }>()
 const book = useBook()
-const source = ref(props.account.sources.find(s => s.fields.includes('holdings'))?.id)
+const holdingsSource = computed(() => props.account.sources.find(s => s.fields.includes('holdings'))?.id)
+const basisSource = computed(() => props.account.sources.find(s => s.fields.includes('basis'))?.id)
+const source = ref(holdingsSource.value)
+watch(holdingsSource, (current, previous) => {
+  if (source.value === previous) source.value = current
+})
 const date = ref(todayUTC())
 const error = ref('')
 const busy = ref(false)
@@ -54,11 +59,15 @@ async function save() {
         <div class="columns">
           <label v-if="account.sources.filter(s => s.verified).length > 1">Statement source
             <select v-model="source">
-              <option v-for="s in account.sources.filter(s => s.verified)" :key="s.id" :value="s.id">{{ s.label }}</option>
+              <option v-for="s in account.sources.filter(s => s.verified)" :key="s.id" :value="s.id">{{ s.label }}{{ s.id === holdingsSource ? ' · Holdings' : '' }}{{ s.id === basisSource ? ' · Basis' : '' }}</option>
             </select>
           </label>
           <label>Statement date<input v-model="date" type="date" required :max="todayUTC()"></label>
         </div>
+        <small v-if="source !== holdingsSource && source !== basisSource" class="notice">This statement will be saved for reference only. It supplies neither holdings nor cost basis.</small>
+        <small v-else-if="holdingsSource !== basisSource" class="notice">
+          This source supplies {{ source === basisSource ? 'cost basis' : 'holdings' }}. The two sources must agree on date, symbol and quantity to show basis.
+        </small>
         <Button v-if="account.positions?.length" class="secondary" label="Start from current holdings" @click="copyPositions" />
         <fieldset v-for="(row, i) in rows" :key="i">
           <legend>Position {{ i + 1 }}</legend>

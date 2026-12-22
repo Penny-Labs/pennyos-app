@@ -9,7 +9,11 @@ const error = ref('')
 const status = ref('')
 const date = ref(todayUTC())
 const amount = ref('')
-const source = ref(props.account.valueSource)
+const balanceSource = computed(() => (item.value ?? props.account).sources.find(s => s.fields.includes('balance'))!.id)
+const source = ref(balanceSource.value)
+watch(balanceSource, (current, previous) => {
+  if (source.value === previous) source.value = current
+})
 const busy = ref(false)
 const path = 'accounts/' + props.account.id
 const parent = computed(() => book.accounts.value.find(a => a.id === item.value?.embeddedIn))
@@ -27,7 +31,6 @@ async function load() {
 function updated(detail: AccountDetail, message: string) {
   item.value = detail
   status.value = message
-  source.value = detail.valueSource
   error.value = ''
 }
 
@@ -40,7 +43,9 @@ async function save() {
     const detail = await book.request<AccountDetail>(path + '/valuations', {
       sourceId: source.value, date: date.value, amount: amount.value || null,
     })
-    updated(detail, 'Valuation recorded. The latest date from the selected source supplies the balance.')
+    updated(detail, detail.method === 'components' || source.value !== detail.valueSource
+      ? 'Valuation recorded for reference. It does not supply the account balance.'
+      : 'Valuation recorded. The latest date from the selected source supplies the balance.')
     amount.value = ''
   }
   catch (e) {

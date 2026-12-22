@@ -104,12 +104,22 @@ test('partial and stale observations, excluded foreign currency and embedded deb
 
 test('a joint account appears once and selecting the business replaces the stake', async ({ page }) => {
   await enroll(page)
-  const { account, send, path } = await finance(page)
+  const { account, send, path, rows } = await finance(page)
   for (const feature of ['household', 'business']) await send('features/' + feature, { previous: false, enabled: true }, '', 'PUT')
   const business = await send<{ id: string }>('finance/businesses', { name: 'Studio', ownershipPercent: null })
-  await account('Operating account', 'bank', '8700', { owner: 'business', businessId: business.id }, 'views=' + business.id)
+  const studio = await account('Operating account', 'bank', '8700', { owner: 'business', businessId: business.id }, 'views=' + business.id)
   await account('My stake', 'ownership', '1200', { businessId: business.id })
-  await account('Joint account', 'bank', '600', { owner: 'joint' })
+  const joint = await account('Joint account', 'bank', '600', { owner: 'joint' })
+  await rows(joint, [
+    'fund,2026-04-01,Fund Studio,-125,USD,owner_contribution,,funds,',
+    'draw,2026-04-05,Draw received,65,USD,owner_withdrawal,,draw,',
+    'food,2026-04-09,Market,-42,USD,expense,,,',
+  ].join('\n'))
+  await rows(studio, [
+    'cash,2026-04-01,Capital received,125,USD,owner_contribution,,funds,',
+    'paid,2026-04-05,Draw paid,-65,USD,owner_withdrawal,,draw,',
+    'client,2026-04-18,Client work,300,USD,income,,,',
+  ].join('\n'), 'views=' + business.id)
   await page.goto(path('net-worth', '&views=personal,household,' + business.id))
   const table = page.getByRole('table', { name: /Account values and contributions/ })
   await expect(table.getByRole('row', { name: /My stake/ })).toContainText('Replaced by selected business accounts')
@@ -122,4 +132,20 @@ test('a joint account appears once and selecting the business replaces the stake
   await dialog.getByRole('button', { name: 'Apply views' }).click()
   await expect(page.getByText('$1,800.00', { exact: true }).first()).toBeVisible()
   await expect(table.getByText('Operating account')).toHaveCount(0)
+  await navigate(page, 'Activity')
+  const flow = page.getByRole('region', { name: 'Income and spending' })
+  const records = page.getByRole('region', { name: 'Supporting records' })
+  await expect(flow.getByText('-$42.00', { exact: true })).toBeVisible()
+  await expect(records.getByText('Missing counterpart')).toHaveCount(2)
+  await expect(records).not.toContainText('Operating account')
+  await page.getByRole('button', { name: 'Personal + Household', exact: true }).press('Enter')
+  await dialog.getByRole('checkbox', { name: 'Studio' }).check()
+  await dialog.getByRole('button', { name: 'Apply views' }).press('Enter')
+  await expect(flow.getByText('+$258.00', { exact: true })).toBeVisible()
+  await expect(records.locator('tbody tr')).toHaveCount(6)
+  await expect(records.getByText('Matched', { exact: true })).toHaveCount(4)
+  await expect(records.getByRole('row', { name: /Draw received/ })).toContainText('Owner withdrawal')
+  await expect(records.getByRole('row', { name: /Fund Studio/ })).toContainText('Owner contribution')
+  await records.getByRole('button', { name: 'Fund Studio' }).press('Enter')
+  await expect(dialog).toContainText('Matched to Operating account · $125.00 USD')
 })

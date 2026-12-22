@@ -6,6 +6,7 @@ const props = defineProps<{ page: string }>()
 const book = useBook()
 const query = useRoute().query
 const data = shallowRef<ActivityReport | Overview>()
+const refreshing = ref(false)
 const error = ref('')
 const saved = ref('')
 const filters: Record<string, string> = {}
@@ -15,6 +16,7 @@ for (const key of ['from', 'through', 'accounts']) {
 
 async function load() {
   error.value = ''
+  refreshing.value = !!data.value
   try {
     const path = props.page === 'activity' ? 'activity' : 'overview'
     const result = await book.request<ActivityReport | Overview>(path, undefined, undefined, filters)
@@ -26,6 +28,9 @@ async function load() {
   }
   catch (e) {
     error.value = messageFor(e)
+  }
+  finally {
+    refreshing.value = false
   }
 }
 
@@ -41,10 +46,11 @@ onMounted(load)
       <WorkspaceLink :to="book.link(props.page, { from: undefined, through: undefined, accounts: undefined })">Reset filters</WorkspaceLink>
     </div>
   </div>
-  <p v-else-if="!data" role="status">Loading report…</p>
-  <template v-else>
+  <p v-else-if="!data || refreshing" role="status">{{ refreshing ? 'Updating report…' : 'Loading report…' }}</p>
+  <!-- Retain the drill-down filters, but hide obsolete totals until the API confirms the new values. -->
+  <div v-if="data && !error" v-show="!refreshing" class="stack">
     <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" />
     <ActivityScreen v-if="'totals' in data" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
     <OverviewScreen v-else :report="data" :page="page" />
-  </template>
+  </div>
 </template>
