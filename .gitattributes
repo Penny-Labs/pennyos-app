@@ -1,2 +1,3 @@
 # Keep the minified SVGator export byte-for-byte.
 app/assets/brand/PennyLogoAnimated.svg binary
+public/brand/PennyLogo.svg binary

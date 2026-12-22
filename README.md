@@ -26,7 +26,7 @@ The UI loads [amCharts 5 for Vue](https://docs.amcharts.com/v5/getting-started/i
 
 ## PennyOS artwork
 
-[PennyOS marks](public/brand) include the transparent white and green mark for dark screens, the black and green print variant and both original robot icons. [The web manifest](public/site.webmanifest) and the page head use the archived home screen and browser icons. The [animated SVG](app/assets/brand/PennyLogoAnimated.svg) is kept as source. It contains its own animation player, so the app does not serve or execute it.
+[PennyOS marks](public/brand) include the static vector from the archived logo component, the transparent white and green PNG for dark screens, the black and green print variant and both original robot icons. [The web manifest](public/site.webmanifest) and the page head use the archived home screen and browser icons. The [animated SVG](app/assets/brand/PennyLogoAnimated.svg) is kept as source. It contains its own animation player, so the app does not serve or execute it.
 
 ## Run locally
 
