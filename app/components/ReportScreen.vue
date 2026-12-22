@@ -15,11 +15,13 @@ for (const key of ['from', 'through', 'accounts']) {
   if (query[key]) filters[key] = String(query[key])
 }
 
+if (['transactions', 'insights'].includes(props.page) && typeof query.currency === 'string') filters.currency = query.currency
+
 async function load() {
   error.value = ''
   refreshing.value = !!data.value
   try {
-    const path = ['activity', 'transactions'].includes(props.page) ? 'activity' : 'overview'
+    const path = ['activity', 'transactions', 'insights'].includes(props.page) ? 'activity' : 'overview'
     const result = await book.request<ActivityReport | Overview>(path, undefined, undefined, filters)
     if (result.period.accountIds.some(id => !book.byId.value.has(id))) {
       error.value = 'Your account list changed. Reload the page to update it.'
@@ -53,7 +55,8 @@ onMounted(load)
   <div v-if="data && !error" v-show="!refreshing" class="stack">
     <ReportFilters v-if="book.accounts.value.length" :page="page" :period="data.period" @refresh="load" />
     <template v-if="'totals' in data">
-      <TransactionsScreen v-if="page === 'transactions'" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+      <InsightsScreen v-if="page === 'insights'" :key="version" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
+      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
       <ActivityScreen v-else :report="data" @saved="saved = $event || 'Classification saved.'; load()" />
     </template>
     <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="saved = $event || 'Classification saved.'; load()" />

@@ -25,7 +25,7 @@ function open() {
 function apply() {
   dialog.value?.close()
   book.go(props.page, {
-    from: start.value, through: end.value,
+    from: start.value, through: end.value, currency: props.period.currency === 'USD' ? undefined : props.period.currency,
     accounts: chosen.value.length === book.accounts.value.length ? undefined : chosen.value.join(','),
   })
 }

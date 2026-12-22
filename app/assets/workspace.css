@@ -65,6 +65,7 @@
 .penny .switch-view { gap: 4px; padding: 4px; background: var(--ground); border-radius: 10px; width: fit-content; max-width: 100%; }
 .penny .switch-view button.secondary { color: var(--muted); padding: 6px 12px; border-color: transparent; }
 .penny .switch-view button[aria-pressed=true] { background: var(--raised); color: var(--text); }
+.penny .toolbar label.check { display: flex; }
 .penny .switch-view button.secondary:hover { background: var(--panel); color: var(--text); }
 .penny button.link { color: var(--focus); background: transparent; padding: 0 4px; }
 .penny button.link:hover:not(:disabled) { color: var(--text); text-decoration: underline; background: transparent; }

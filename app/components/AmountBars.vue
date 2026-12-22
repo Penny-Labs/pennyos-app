@@ -2,6 +2,7 @@
 const props = defineProps<{
   title: string
   items: Array<{ name: string, amount: bigint, count?: number, hint?: string }>
+  currency?: string
   limit?: number
   interactive?: boolean
 }>()
@@ -18,7 +19,7 @@ const peak = computed(() => props.items.reduce((top, item) => magnitude(item.amo
       <div class="row">
         <button v-if="interactive" type="button" class="link" @click="$emit('select', item.name)">{{ item.name || 'Uncategorized' }}</button>
         <span v-else>{{ item.name || 'Uncategorized' }}</span>
-        <strong>{{ cash(fromCents(item.amount)) }}</strong>
+        <strong>{{ cash(fromCents(item.amount), currency) }}</strong>
       </div>
       <div class="track" aria-hidden="true"><span :style="{ width: ratio(magnitude(item.amount), peak) + '%' }" /></div>
       <small v-if="item.hint">{{ item.hint }}</small>

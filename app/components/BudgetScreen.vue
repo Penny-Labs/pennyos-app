@@ -173,6 +173,7 @@ async function apply() {
           <div v-for="a in period.allocations" :key="a.category" class="row"><span>{{ a.category }}</span><strong>{{ cash(a.amount, budget.currency) }}</strong></div>
         </template>
       </section>
+      <WorkspaceLink v-if="report" :to="book.link('insights', { budget: budget.id, from: period.from, through: report.period.through, currency: budget.currency, accounts: undefined })">View spending insights</WorkspaceLink>
       <BudgetPerformance v-if="report" :report="report" :period="period" :categories="plan.categories" />
       <div v-else-if="failure" class="actions"><p class="error" role="alert">{{ failure }}</p><button class="secondary" @click="requestId++">Retry actuals</button></div>
       <p v-else-if="period.from <= today" role="status">Loading actuals…</p>

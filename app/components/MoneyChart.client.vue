@@ -3,7 +3,7 @@ import * as am5 from '@amcharts/amcharts5'
 import * as xy from '@amcharts/amcharts5/xy'
 import type { ChartPoint } from '~/utils/charts'
 
-const props = defineProps<{ points: ChartPoint[], monthly?: boolean, activity?: boolean, label: string }>()
+const props = defineProps<{ points: ChartPoint[], monthly?: boolean, activity?: boolean, label: string, currency?: string }>()
 const emit = defineEmits<{ select: [date: string] }>()
 const scale = computed(() => priceScale(props.activity ? [] : props.points))
 const el = ref<HTMLDivElement>()
@@ -43,7 +43,7 @@ function draw(host: HTMLDivElement) {
     date: p.date, time: Date.parse(p.date),
     label: props.monthly ? p.date.slice(0, 7) : p.date,
     amount: p.value === null ? undefined : scale.value.coordinate(p.value),
-    display: cash(p.value), out: Number(p.out ?? 0), outDisplay: cash(p.out ?? '0.00'),
+    display: cash(p.value, props.currency), out: Number(p.out ?? 0), outDisplay: cash(p.out ?? '0.00'),
   }))
   if (props.activity) {
     for (const key of ['amount', 'out'] as const) {
@@ -84,7 +84,7 @@ onBeforeUnmount(() => root?.dispose())
 </script>
 
 <template>
-  <small v-if="scale.offset">Vertical axis · Change in USD from {{ cash(scale.offset) }}</small>
+  <small v-if="scale.offset">Vertical axis · Change in {{ currency ?? 'USD' }} from {{ cash(scale.offset, currency) }}</small>
   <div ref="el" role="group" :aria-label="label" class="money-chart" />
 </template>
 

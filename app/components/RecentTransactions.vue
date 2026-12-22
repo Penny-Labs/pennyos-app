@@ -20,7 +20,7 @@ function sort(key: LedgerOrder) {
   <section class="panel stack recent" aria-label="Recent transactions">
     <div class="row">
       <h2>Recent transactions</h2>
-      <WorkspaceLink :to="book.link('transactions', { from: period.from, through: period.through, accounts: period.accountIds.join(',') || undefined })">View all</WorkspaceLink>
+      <WorkspaceLink :to="book.link('transactions', { from: period.from, through: period.through, currency: period.currency, accounts: period.accountIds.length === book.accounts.value.length ? undefined : period.accountIds.join(',') })">View all</WorkspaceLink>
     </div>
     <table>
       <caption class="sr-only">Latest entries for these dates</caption>

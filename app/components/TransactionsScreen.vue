@@ -15,8 +15,8 @@ const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.map(r => r.entry.category))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
-const defaults = { search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
-const filters = reactive({ ...defaults, tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
+const defaults = { merchant: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
+const filters = reactive({ ...defaults, merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
 const filtered = computed(() => Object.keys(defaults).some(k => filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
 const minimum = computed(() => amountInput(filters.minimum))
@@ -35,6 +35,7 @@ const matches = computed(() => {
   const search = filters.search.trim().toLowerCase()
   return records.value.filter((row) => {
     const entry = row.entry
+    if (filters.merchant && entry.description !== filters.merchant) return false
     if (filters.category !== null && filters.category !== entry.category) return false
     if (filters.account && row.accountId !== filters.account) return false
     if (filters.status === 'tax' ? !row.details.taxDeductible : filters.status && row.treatment !== filters.status) return false
@@ -50,9 +51,9 @@ const selectedOnPage = computed(() => rows.value.filter(item => selected.value.h
 const metrics = computed(() => {
   const totals = flowSummary(matches.value)
   return [
-    { label: 'Spent', value: cash(fromCents(totals.spending)) },
-    { label: 'Income', value: cash(fromCents(totals.income)) },
-    { label: 'Net flow', value: signedCash(fromCents(totals.net)) },
+    { label: 'Spent', value: cash(fromCents(totals.spending), props.report.period.currency) },
+    { label: 'Income', value: cash(fromCents(totals.income), props.report.period.currency) },
+    { label: 'Net flow', value: (totals.net > 0n ? '+' : '') + cash(fromCents(totals.net), props.report.period.currency) },
     { label: 'Pending', value: String(totals.pending) },
   ]
 })
@@ -139,8 +140,9 @@ function status(row: FlowRecord) {
         <label class="bound">Max amount<input v-model.trim="filters.maximum" inputmode="decimal" placeholder="Any"></label>
         <button v-if="filtered" type="button" class="link" @click="Object.assign(filters, defaults)">Reset filters</button>
       </div>
+      <p v-if="filters.merchant">Merchant · {{ filters.merchant }}</p>
       <p v-if="invalid" role="alert" class="error">Use positive limits with up to two decimal places. The minimum must be at most the maximum.</p>
-      <small v-else>Totals include classified USD activity matching these filters. Amount limits compare absolute values in the original currency.</small>
+      <small v-else>Totals include classified {{ report.period.currency }} activity matching these filters. Amount limits compare absolute values in the original currency.</small>
       <template v-if="matches.length">
         <div class="actions mobile-order">
           <label>Sort by
@@ -184,8 +186,8 @@ function status(row: FlowRecord) {
       <p v-else-if="!invalid" role="status">No transactions match. Clear a filter or expand the date range.</p>
     </section>
     <div v-if="spending.length" class="columns panels">
-      <AmountBars title="Spending by category" interactive :items="spending" @select="filters.category = $event" />
-      <SpendingTrend :records="matches" :monthly="monthly" />
+      <AmountBars title="Spending by category" interactive :items="spending" :currency="report.period.currency" @select="filters.category = $event" />
+      <SpendingTrend :records="matches" :monthly="monthly" :currency="report.period.currency" />
     </div>
     <TransactionDetail v-if="active" :id="active" @close="closeEntry" @saved="$emit('saved', $event)" />
   </template>

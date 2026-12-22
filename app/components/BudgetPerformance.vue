@@ -15,7 +15,7 @@ const book = useBook()
   <section class="panel stack" aria-label="Budget performance">
     <div class="row">
       <h2>Budget performance</h2>
-      <WorkspaceLink :to="book.link('transactions', { from: report.period.from, through: report.period.through, accounts: undefined })">View transactions</WorkspaceLink>
+      <WorkspaceLink :to="book.link('transactions', { from: report.period.from, through: report.period.through, currency: report.period.currency, accounts: undefined })">View transactions</WorkspaceLink>
     </div>
     <p v-if="totals.unsupportedFx || totals.excluded || totals.uncertain || totals.pending || totals.ignored" class="notice">{{ activityWarnings(totals) }}. These entries don’t count toward this budget.</p>
     <small>{{ report.period.from }} – {{ report.period.through }} · All included {{ report.period.currency }} accounts · Expenses less refunds</small>

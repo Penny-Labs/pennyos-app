@@ -124,3 +124,9 @@ Open **Recurring** after importing statements. Review suggested matches and pric
 Set a reminder and a follow-up to track a trial, cancellation or rate review. PennyOS only tracks what you record. You still need to contact the provider to change a subscription or pay a bill.
 
 Use **Savings goals** to compare your target against a manually recorded amount or the full dated balance of a bank account. Monthly amounts are plans. PennyOS never moves the money. **Alerts** checks the selected view for scheduled items, price changes, budget progress and the balance and expense thresholds you set. Alerts refresh when you open the screen or choose **Refresh**. They are visible inside the app.
+
+## Understand spending changes
+
+Open **Insights** to compare a month with the previous month. Custom date ranges use the preceding range of the same length. Click a category or merchant to inspect the matching transactions. Clear **Include bills** to set aside utilities, subscriptions, bills and matches from the recurring schedule. The flow diagram shows where classified income went, including any shortfall. Open its table for exact amounts.
+
+Choose a budget period to compare its plan with actual activity. During a period, the projection extends the daily spending rate so far to the end date. It is an estimate and does not predict the timing of large bills.
