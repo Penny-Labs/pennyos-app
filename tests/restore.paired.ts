@@ -52,6 +52,15 @@ test('restore to a second database and sign in with the original authenticator a
     }],
   }
   await send('finance/planning', { version: 0, ...plan }, '', 'PUT')
+  const targets = { targets: [{ symbol: 'CASH', percent: '100.00' }] }
+  await send('finance/portfolio-targets', { version: 0, ...targets }, '', 'PUT')
+  const draft = await send<{ id: string }>(listPath, {
+    externalId: 'manual', amount: '-12', date: '2026-04-03', description: 'Entered twice', kind: 'expense', currency: 'USD',
+  })
+  const manual = 'finance/transactions/' + draft.id
+  const snapshot = await page.request.get(root + '/' + manual, { headers: { 'X-PennyOS': '1' } })
+  const priorRemoval = await snapshot.json() as Transaction
+  await send(manual + '/removal', { removed: true, reviewKey: priorRemoval.reviewKey }, '', 'PUT')
   const credit = { scores: [{ date: '2026-04-20', score: 700, source: 'Example', model: 'A' }], reviewOn: '2026-07-20', dropThreshold: 10 }
   await send('finance/credit', { version: 0, ...credit }, '', 'PUT')
   const schedule = {
@@ -102,9 +111,12 @@ test('restore to a second database and sign in with the original authenticator a
     expect(response.status(), path).toBe(200)
     return response.json()
   }
-  for (const [path, data] of Object.entries({ planning: plan, schedule, credit })) {
+  for (const [path, data] of Object.entries({ planning: plan, schedule, credit, 'portfolio-targets': targets })) {
     expect(await read('finance/' + path)).toMatchObject({ version: 1, ...data })
   }
+  expect(await read('finance/transactions/removed?from=2026-04-01&through=2026-04-30')).toMatchObject([
+    { id: draft.id, entry: { description: 'Entered twice' } },
+  ])
   expect(await read(mappings + '?sourceId=' + sourceId)).toMatchObject({ version: 1, items: [{ name: 'Everyday', mapping }] })
   expect(await read('finance/budget-history?from=2026-04-01&through=2026-04-30')).toMatchObject({
     spending: '30.00', categories: parts,
