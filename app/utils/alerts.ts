@@ -1,6 +1,11 @@
 import type { Account, Book } from './finance'
 import type { Schedule } from './schedule'
 
+export type ExpenseAlerts = {
+  scheduleVersion: number
+  expenses: { id: string, accountId: string, revision: number, date: string, description: string, contribution: string }[]
+}
+
 export type AlertState = { version: number, hidden: Record<string, string> }
 export type AlertEvent = (string | number | null)[]
 export type LocalAlert = { event: AlertEvent, text: string, action: string, to: ReturnType<Book['link']> }

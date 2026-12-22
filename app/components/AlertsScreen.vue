@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import type { RecurringSeries, Schedule, SaveSchedule } from '~/utils/schedule'
-import type { LocalAlert } from '~/utils/alerts'
+import type { ExpenseAlerts, LocalAlert } from '~/utils/alerts'
 import type { BudgetHistory } from '~/utils/budgetHistory'
-import type { ActivityReport } from '~/utils/reports'
 import type { CreditHistory } from '~/utils/credit'
 import type { FinancialPlan } from '~/utils/planning'
 
 const props = defineProps<{ data: Schedule, series: RecurringSeries[], busy: boolean, stale: boolean, save: SaveSchedule }>()
 const book = useBook()
 const today = todayUTC()
-const since = addDays(today, -29)
 const thresholds = { minimumCash: 'Bank balance below', maximumCard: 'Credit card balance above', largeExpense: 'Single expense from' } as const
 const form = ref({ ...props.data.thresholds })
-const reports = shallowRef<{ current: ActivityReport, budgets: { name: string, used: number, id: string, period: string }[] }>()
+const reports = shallowRef<{ expenses: ExpenseAlerts['expenses'], budgets: { name: string, used: number, id: string, period: string }[] }>()
 const failure = ref('')
 const credit = ref<string[]>([])
 
@@ -21,9 +19,13 @@ async function load() {
   try {
     const [plan, current, scores] = await Promise.all([
       book.request<FinancialPlan>('planning'),
-      book.request<ActivityReport>('activity', undefined, undefined, { from: since }),
+      props.data.thresholds.largeExpense ? book.request<ExpenseAlerts>('expense-alerts') : undefined,
       book.views === 'personal' ? book.request<CreditHistory>('credit') : null,
     ])
+    if (current && current.scheduleVersion !== props.data.version) {
+      failure.value = 'Alert settings changed. Choose Refresh to load the latest limits.'
+      return
+    }
     credit.value = scores ? creditAlerts(scores, today) : []
     const budgets = []
     const periods = new Map<string, BudgetHistory>()
@@ -35,7 +37,7 @@ async function load() {
       periods.set(key, activity)
       budgets.push({ name: b.name, used: ratio(cents(activity.spending), cents(p.target)), id: b.id, period: p.from })
     }
-    reports.value = { current, budgets }
+    reports.value = { expenses: current?.expenses ?? [], budgets }
   }
   catch (e) {
     failure.value = messageFor(e)
@@ -75,16 +77,12 @@ const alerts = computed(() => {
         text: b.name + ' · ' + b.used + '% of the spending target used', action: 'Review budget', to: book.link('budgets', { budget: b.id, period: b.period }),
       })
     }
-    if (limits.largeExpense) {
-      const limit = cents(limits.largeExpense)
-      for (const r of reports.value.current.records) {
-        if (r.treatment !== 'spending' || r.entry.kind !== 'expense' || cents(r.contribution!) < limit) continue
-        list.push({
-          event: ['expense', r.id, r.revision, r.entry.date, r.contribution, limits.largeExpense],
-          text: r.entry.description + ' · ' + cash(r.split ? r.contribution : r.entry.amount) + ' on ' + r.entry.date, action: 'View expense',
-          to: book.link('transactions', { accounts: r.accountId, from: r.entry.date, through: r.entry.date, entry: r.id }),
-        })
-      }
+    for (const r of reports.value.expenses) {
+      list.push({
+        event: ['expense', r.id, r.revision, r.date, r.contribution, limits.largeExpense],
+        text: r.description + ' · ' + cash(r.contribution) + ' spent on ' + r.date, action: 'View expense',
+        to: book.link('transactions', { accounts: r.accountId, from: r.date, through: r.date, entry: r.id }),
+      })
     }
   }
   return list
@@ -95,7 +93,7 @@ async function apply() {
   for (const key of Object.keys(thresholds) as (keyof typeof thresholds)[]) {
     if (settings[key] === '') settings[key] = null
   }
-  if (await props.save({ ...props.data, thresholds: settings })) form.value = settings
+  await props.save({ ...props.data, thresholds: settings })
 }
 onMounted(load)
 </script>
@@ -115,7 +113,7 @@ onMounted(load)
       <label v-for="(label, key) in thresholds" :key="key">{{ label }}
         <input v-model.trim="form[key]" inputmode="decimal" pattern="[0-9]{1,16}([.][0-9]{1,2})?" placeholder="Off">
       </label>
-      <small>Large expenses cover the last 30 days. Active budgets appear at 80% of target. Adjust due-date reminders on each recurring item.</small>
+      <small>Large expenses use the posted share counted in spending over the last 30 days. Active budgets appear at 80% of target. Adjust due-date reminders on each recurring item.</small>
       <button type="submit" :disabled="busy || stale">Save alerts</button>
     </form>
   </div>

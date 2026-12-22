@@ -33,7 +33,7 @@ async function load() {
   try {
     const data = await book.request<Schedule>('schedule')
     const active = data.items.filter(i => i.status === 'active' && (i.accountId ? report.period.accountIds.includes(i.accountId) : all))
-    const patterns = active.some(item => item.accountId) ? await book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true' }) : []
+    const patterns = active.some(item => item.accountId) ? await book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true', suggestions: 'false' }) : []
     items.value = upcoming(effectiveSchedule(active, patterns), today, until)
     const warnings = balanceWarnings(valued, data.thresholds)
     if (warnings.length) {

@@ -40,3 +40,44 @@ test('dismiss, snooze and restore a local alert while a new balance gets indepen
   await page.goto(over.href)
   await expect(page.getByRole('link', { name: /Review balance alerts/ })).toBeVisible()
 })
+
+test('expense alerts check only matching local purchases and update after each saved limit', async ({ page }) => {
+  await enroll(page)
+  const { account, rows, path } = await finance(page)
+  const bank = await account('Daily account', 'bank', '350')
+  const today = new Date().toISOString().slice(0, 10)
+  await rows(bank, [
+    'a,' + today + ',Repair,-160.25,USD,expense,Home,,',
+    'b,' + today + ',Corner store,-25,USD,expense,Shopping,,',
+    'c,' + today + ',Refund,200,USD,refund,Shopping,,',
+  ].join('\n'))
+  const reports: string[] = []
+  page.on('request', request => {
+    const name = new URL(request.url()).pathname.split('/').at(-1)!
+    if (['activity', 'expense-alerts'].includes(name)) reports.push(name)
+  })
+  await page.goto(path('alerts'))
+  const none = page.getByText('No alerts for your current settings.')
+  const review = page.getByRole('link', { name: 'View expense' })
+  const change = async (amount: string) => {
+    await page.getByLabel('Single expense from').fill(amount)
+    const saved = page.waitForResponse(r => r.url().includes('/finance/schedule') && r.request().method() === 'PUT')
+    await page.getByRole('button', { name: 'Save alerts' }).click()
+    expect((await saved).ok()).toBeTruthy()
+  }
+  await expect(none).toBeVisible()
+  expect(reports).toEqual([])
+  await change('160.25')
+  await expect(review).toHaveCount(1)
+  await expect(page.getByText('Repair · $160.25 spent on ' + today)).toBeVisible()
+  await change('160.26')
+  await expect(none).toBeVisible()
+  await change('25')
+  await expect(review).toHaveCount(2)
+  await change('')
+  await expect(none).toBeVisible()
+  expect(reports).toEqual(['expense-alerts', 'expense-alerts', 'expense-alerts'])
+  await change('150')
+  await review.click()
+  await expect(page.getByRole('dialog')).toContainText('Repair')
+})

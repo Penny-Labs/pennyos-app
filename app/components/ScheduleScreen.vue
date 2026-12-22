@@ -17,7 +17,7 @@ async function refresh() {
   series.value = undefined
   try {
     const [patterns, accounts, entry] = await Promise.all([
-      props.page === 'goals' ? [] : book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true' }),
+      props.page === 'goals' ? [] : book.request<RecurringSeries[]>('recurring', undefined, undefined, { tracked: 'true', suggestions: String(props.page === 'recurring') }),
       book.request<Account[]>('accounts'),
       props.page === 'recurring' && typeof from === 'string'
         ? book.request<Transaction>('transactions/' + encodeURIComponent(from)) : undefined,
@@ -65,6 +65,6 @@ onMounted(refresh)
       v-else-if="page === 'goals'" :data="data" :busy="busy" :stale="stale"
       :save="apply" :error="error" @begin="clear"
     />
-    <AlertsScreen v-else :data="data" :series="series" :busy="busy" :stale="stale" :save="apply" />
+    <AlertsScreen v-else :key="data.version" :data="data" :series="series" :busy="busy" :stale="stale" :save="apply" />
   </template>
 </template>

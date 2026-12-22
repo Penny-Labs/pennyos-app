@@ -27,7 +27,11 @@ test('detect a bill, review a price change and manage the calendar', async ({ pa
   await checkWidths(page, 'calendar')
   await click('Next month')
   await expect(calendar.getByRole('button', { name: 'City pool', exact: true })).toBeVisible()
+  const savedHistory = page.waitForRequest(r => r.url().includes('/finance/recurring?'))
   await navigate(page, 'Alerts')
+  const query = new URL((await savedHistory).url()).searchParams
+  expect(query.get('tracked')).toBe('true')
+  expect(query.get('suggestions')).toBe('false')
   await page.getByRole('link', { name: 'Follow up' }).click()
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('City pool')
   await dialog.getByRole('combobox', { name: 'Status' }).selectOption('cancelled')
