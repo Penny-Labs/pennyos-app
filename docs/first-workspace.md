@@ -84,6 +84,10 @@ Choose **Combine conditions** to match several fields. For example, require an a
 
 Save as **Draft** to keep working without applying the rule. Active rules run from the lowest priority number up. A match normally stops the search. Turn on **Continue to later rules after a match** to let later matches add tags and fill actions that were left blank. Your own tags override suggestions, even if you clear them. Choose **Use rule tags** when editing a transaction to follow suggestions again.
 
+## Archive an account
+
+Open an account and expand **Edit account**. Choose **Archive account** and confirm. Its activity, rules and imports leave the active lists, including older reporting periods. Restore the account in **Accounts → Archived accounts** to bring back the same records. Unlink any attached debt, scheduled items and savings goals before archiving. To keep an account visible while omitting its totals, edit its inclusion setting instead.
+
 ## Read the charts
 
 - **Activity** shows recorded USD money in and out by day, or by month for periods longer than 62 days. Transfers and unclassified entries are included here. **Income and spending** only includes transactions that qualify for those totals. Choose a chart column, a date in the table or a category to inspect the supporting records.

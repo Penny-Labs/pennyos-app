@@ -83,6 +83,7 @@ onMounted(load)
         <summary>Edit account</summary>
         <small>Account ID <code>{{ item.id }}</code></small>
         <AccountEditor :account="item" />
+        <AccountArchive :account="item" :disabled="busy" />
       </details>
     </section>
     <p v-if="status" role="status" class="notice">{{ status }}</p>

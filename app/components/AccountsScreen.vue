@@ -70,6 +70,7 @@ onMounted(() => { if (book.accounts.value.length) void load() })
   </template>
   <BalanceGroups v-if="group && data" :composition="data.composition" expanded />
   <AccountList v-else />
+  <AccountArchive />
   <div v-if="groups.length || history.length" :class="{ 'columns panels': groups.length && history.length }">
     <AmountBars v-if="groups.length" :items="groups" :title="debt ? 'Debt by type' : 'Asset distribution'">
       <button v-if="has('debt') && has('asset')" class="link" @click="debt = !debt">{{ debt ? 'Show assets' : 'Show debt' }}</button>

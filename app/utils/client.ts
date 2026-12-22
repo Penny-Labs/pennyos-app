@@ -82,6 +82,8 @@ const errors: Record<string, string> = {
   invalid_quantity: 'Enter a quantity above zero with up to eight decimal places.',
   invalid_source: 'Provide both a source name and a non-secret reference.',
   invalid_embedded_debt: 'Choose a reported asset with the same owner and currency.',
+  archive_linked_debt: 'Remove the link between the debt and its asset before archiving either account.',
+  archive_linked_plan: 'Unlink this account from recurring items and savings goals first. Check combined views as well.',
   unlink_debt_first: 'Remove linked debt before changing ownership or valuation method.',
   context_disabled: 'This view is unavailable. Choose an enabled view in the current workspace.',
   unverified_source: 'Check the source match before entering values.',
