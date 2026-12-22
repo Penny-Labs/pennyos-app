@@ -146,7 +146,7 @@ onMounted(() => title.value?.focus())
     <div class="row">
       <div>
         <h2 ref="title" tabindex="-1">Review columns</h2>
-        <small>{{ file.name }} · {{ encodingLabel }} · {{ account.name }} · {{ account.currency }} · {{ source.label }}</small>
+        <small>{{ file.name }} · {{ encodingLabel }} · {{ accountLabel(account) }} · {{ account.currency }} · {{ source.label }}</small>
       </div>
       <Button type="button" class="link" label="Change file or account" :disabled="busy" @click="$emit('changeFile')" />
     </div>
@@ -188,7 +188,7 @@ onMounted(() => title.value?.focus())
             <template v-if="inspection.failed > inspection.samples.length">Showing the first {{ inspection.samples.length }} of {{ inspection.failed }} errors.</template>
           </p>
           <p v-else role="status">
-            {{ inspection.total }} {{ inspection.total === 1 ? 'transaction' : 'transactions' }} for {{ account.name }}.
+            {{ inspection.total }} {{ inspection.total === 1 ? 'transaction' : 'transactions' }} for {{ accountLabel(account) }}.
             <template v-if="inspection.skipped">{{ inspection.skipped }} from other accounts left out.</template>
             <template v-if="inspection.total > inspection.samples.length">Showing the first {{ inspection.samples.length }}.</template>
           </p>

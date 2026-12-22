@@ -27,7 +27,7 @@ const review = shallowRef<RuleReview>()
 const results = ref<HTMLElement>()
 const busy = ref(false)
 const error = ref('')
-const scope = computed(() => props.preview ? 'this preview' : props.importId ? 'this import' : 'the full history of ' + account.value.name)
+const scope = computed(() => props.preview ? 'this preview' : props.importId ? 'this import' : 'the full history of ' + accountLabel(account.value))
 const draft = computed(() => ({
   accountId: accountId.value, version: props.rule?.version, importId: props.importId,
   definition: {
@@ -88,9 +88,9 @@ onMounted(() => dialog.value?.showModal())
       </div>
       <fieldset class="form" :disabled="busy">
         <label v-if="!rule && !props.accountId && accounts.length > 1">Account
-          <select v-model="accountId"><option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }} · {{ a.currency }}</option></select>
+          <select v-model="accountId"><option v-for="a in accounts" :key="a.id" :value="a.id">{{ accountLabel(a) }} · {{ a.currency }}</option></select>
         </label>
-        <p v-else class="muted">{{ account.name }} · {{ account.currency }}</p>
+        <p v-else class="muted">{{ accountLabel(account) }} · {{ account.currency }}</p>
         <small v-if="rule && importId">Editing this rule updates it for the account. Test it below to review this statement first.</small>
         <label>Rule name<input v-model.trim="form.name" required maxlength="100" placeholder="Weekly groceries"></label>
         <RuleConditions v-if="form.conditions" v-model="form.conditions" :level="1" />

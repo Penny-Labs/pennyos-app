@@ -12,7 +12,7 @@ function closeEntry() {
   active.value = ''
   if (query.entry) void router.replace({ query: { ...query, entry: undefined } })
 }
-const accountName = (id: string) => book.byId.value.get(id)!.name
+const { accountName } = book
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.flatMap(transactionCategories))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
@@ -78,7 +78,7 @@ const matches = computed(() => {
     if (filters.tag && !transactionTags(row).includes(filters.tag)) return false
     if (minimum.value !== null && magnitude(cents(entry.amount)) < minimum.value) return false
     if (maximum.value !== null && magnitude(cents(entry.amount)) > maximum.value) return false
-    return matchesQuery(row, search)
+    return matchesQuery(row, search) || accountName(row.accountId).toLowerCase().includes(search)
   })
 })
 const portions = computed(() => includedParts(matches.value))

@@ -25,7 +25,7 @@ onBeforeUnmount(() => dialog.value?.close())
           <WorkspaceLink :to="book.link('transactions', { from: row.entry.date, through: row.entry.date, accounts: row.accountId, currency: row.entry.currency, entry: row.id })">
             {{ row.entry.description }}
           </WorkspaceLink>
-          <small>{{ row.entry.date }} · {{ book.byId.value.get(row.accountId)?.name }} · {{ categoryLabel(row) }}{{ row.portion ? ' · Part ' + row.portion : '' }}</small>
+          <small>{{ row.entry.date }} · {{ book.accountName(row.accountId) }} · {{ categoryLabel(row) }}{{ row.portion ? ' · Part ' + row.portion : '' }}</small>
         </div>
         <strong>{{ cash(row.contribution, row.entry.currency) }}</strong>
       </div>

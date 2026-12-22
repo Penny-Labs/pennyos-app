@@ -13,7 +13,7 @@ const chosen = ref<string[]>([])
 const summary = computed(() => {
   const ids = props.period.accountIds
   if (ids.length === book.accounts.value.length) return 'All accounts'
-  return ids.length === 1 ? book.byId.value.get(ids[0]!)?.name : ids.length + ' accounts'
+  return ids.length === 1 ? book.accountName(ids[0]!) : ids.length + ' accounts'
 })
 
 function open() {
@@ -80,7 +80,7 @@ function lastMonth() {
           </div>
           <label v-for="item in book.accounts.value" :key="item.id" class="check">
             <input v-model="chosen" type="checkbox" :value="item.id">
-            <span>{{ item.name }}<small>{{ book.ownerName(item) }} · {{ item.currency }}{{ item.included ? '' : ' · Excluded from totals' }}</small></span>
+            <span>{{ accountLabel(item) }}<small>{{ book.ownerName(item) }} · {{ item.currency }}{{ item.included ? '' : ' · Excluded from totals' }}</small></span>
           </label>
         </fieldset>
         <div class="actions">

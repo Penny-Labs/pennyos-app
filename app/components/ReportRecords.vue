@@ -46,7 +46,7 @@ const matches = computed(() => {
     if (bucket.value && !item.entry.date.startsWith(bucket.value)) return false
     if (paymentIds.value && !paymentIds.value.includes(item.id)) return false
     if (category.value !== undefined && !transactionCategories(item).includes(category.value)) return false
-    if (term && ![item.entry.description, categoryLabel(item), item.entry.reference, account(item.accountId).name]
+    if (term && ![item.entry.description, categoryLabel(item), item.entry.reference, book.accountName(item.accountId)]
       .some(value => value.toLowerCase().includes(term))) return false
     switch (group.value) {
       case 'all': return true
@@ -107,7 +107,7 @@ defineExpose({ show })
         <tr v-for="row in matches.slice(offset, offset + limit)" :key="row.id">
           <td>
             <Button class="link" :label="row.entry.description" @click="selected = row" />
-            <small>{{ row.entry.date }} · {{ account(row.accountId).name }} · {{ book.ownerName(account(row.accountId)) }}</small>
+            <small>{{ row.entry.date }} · {{ book.accountName(row.accountId) }} · {{ book.ownerName(account(row.accountId)) }}</small>
             <small>{{ actions[row.entry.kind] }} · {{ categoryLabel(row) }}{{ row.corrected ? ' · Corrected' : row.rule ? ' · ' + ruleNames(row.rule) : '' }}</small>
             <TransactionFlags :transaction="row" />
           </td>
@@ -130,10 +130,10 @@ defineExpose({ show })
       <template #default="{ transaction, canNavigate }">
         <small v-if="outdated(selected, transaction)">This transaction changed. Reload the report to see updated totals.</small>
         <div v-else class="notice">
-          <p>{{ account(selected.accountId).name }} · {{ treatments[selected.treatment] }}</p>
+          <p>{{ book.accountName(selected.accountId) }} · {{ treatments[selected.treatment] }}</p>
           <small v-if="selected.match">Outside income and spending. Only equal and opposite entries on different accounts can match.</small>
           <template v-if="counterpart">
-            <p>Matched to {{ account(counterpart.accountId).name }} · {{ cash(counterpart.entry.amount) }} USD</p>
+            <p>Matched to {{ book.accountName(counterpart.accountId) }} · {{ cash(counterpart.entry.amount) }} USD</p>
             <Button v-if="canNavigate" class="link" :label="counterpart.entry.description + ' · ' + counterpart.entry.date" @click="selected = counterpart" />
           </template>
           <p v-else-if="selected.match">No unique counterpart in this selection. Check dates, accounts and the matching reference on both sides.</p>

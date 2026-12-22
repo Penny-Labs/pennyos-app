@@ -63,7 +63,7 @@ function step(change: number) {
     <div v-for="item in rows.slice(0, limit)" :key="item.id" class="row entry">
       <div>
         <strong>{{ item.entry.description }}</strong>
-        <small>{{ book.byId.value.get(item.accountId)?.name }} · {{ item.entry.date }}</small>
+        <small>{{ book.accountName(item.accountId) }} · {{ item.entry.date }}</small>
         <TransactionFlags :transaction="item" />
       </div>
       <div class="actions">

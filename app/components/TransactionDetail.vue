@@ -235,7 +235,7 @@ onMounted(() => {
             v-if="removing" title="Remove this manual entry?" action="Remove entry" :busy="saving" error=""
             @cancel="removing = false" @confirm="removeManual">
             <p>{{ transaction.entry.description }} · {{ cash(transaction.entry.amount, transaction.entry.currency) }} {{ transaction.entry.currency }}</p>
-            <p>{{ book.byId.value.get(transaction.accountId)?.name }} · {{ transaction.entry.date }}</p>
+            <p>{{ book.accountName(transaction.accountId) }} · {{ transaction.entry.date }}</p>
             <p>This removes the entry from activity and budgets. Reported balances and recurring schedules stay the same. You can restore it from Removed manual entries.</p>
           </ConfirmRemoval>
         </div>

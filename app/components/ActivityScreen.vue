@@ -54,12 +54,12 @@ function show(group: string, category?: string, ids?: string[]) {
       <p v-if="debts.some(d => d.omitted || d.stale)" class="notice">Partial or stale debt coverage</p>
       <div v-for="debt in debts" :key="debt.accountId" class="entry">
         <div class="row">
-          <WorkspaceLink :to="book.link('accounts', { record: debt.accountId })">{{ account(debt.accountId).name }}</WorkspaceLink>
+          <WorkspaceLink :to="book.link('accounts', { record: debt.accountId })">{{ book.accountName(debt.accountId) }}</WorkspaceLink>
           <span>{{ cash(debt.owed, account(debt.accountId).currency) }} {{ account(debt.accountId).currency }}</span>
         </div>
         <small>{{ debt.effective || 'No valuation' }}{{ debt.stale ? ' · Stale' : '' }}</small>
         <small v-if="debt.omitted">{{ debt.omitted === 'missing' ? 'Balance unknown' : treatments[debt.omitted] }} · Omitted</small>
-        <small v-if="debt.embeddedIn">Already reflected in {{ account(debt.embeddedIn).name }} when included together.</small>
+        <small v-if="debt.embeddedIn">Already reflected in {{ book.accountName(debt.embeddedIn) }} when included together.</small>
         <Button v-if="debt.payments.length" class="link" :label="'Show payments (' + debt.payments.length + ')'" @click="show('payments', undefined, debt.payments)" />
         <small v-else>No payment entries on this account in the period.</small>
       </div>
@@ -85,7 +85,7 @@ function show(group: string, category?: string, ids?: string[]) {
     <summary>Activity coverage by source ({{ coverage.length }})</summary>
     <p>Recorded dates only. A source is stale if its latest activity is over 30 days before {{ report.period.through }}.</p>
     <div v-for="item in coverage" :key="item.accountId" class="entry">
-      <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ account(item.accountId).name }}</WorkspaceLink>
+      <WorkspaceLink :to="book.link('accounts', { record: item.accountId })">{{ book.accountName(item.accountId) }}</WorkspaceLink>
       · {{ sourceName(account(item.accountId), item.sourceId) }}
       <small>{{ countLabel(item.count, 'record') }} · {{ item.first ? item.first + ' – ' + item.latest : 'No activity' }}{{ item.stale ? ' · Stale' : '' }}</small>
       <small v-if="item.omitted">{{ treatments[item.omitted] }}</small>

@@ -105,7 +105,7 @@ onMounted(load)
           <label>Filter by account
             <select v-model="accountId">
               <option value="">All accounts</option>
-              <option v-for="item in accounts" :key="item.id" :value="item.id">{{ item.name }}</option>
+              <option v-for="item in accounts" :key="item.id" :value="item.id">{{ accountLabel(item) }}</option>
             </select>
           </label>
         </div>
@@ -113,7 +113,7 @@ onMounted(load)
         <div v-for="item in visible" :key="item.id" class="rule-line entry">
           <div>
             <strong>{{ item.definition.name }}</strong>
-            <small>{{ account(item).name }} · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</small>
+            <small>{{ book.accountName(item.accountId) }} · {{ ruleSources[item.definition.source] }} · Priority {{ item.definition.priority }}</small>
             <small :class="{ positive: item.definition.enabled }">{{ state(item) }} · {{ item.definition.continue ? 'Continue' : 'Stop on match' }}</small>
             <small v-if="item.updatedAt">Updated {{ new Date(item.updatedAt).toLocaleDateString() }}</small>
           </div>
@@ -144,7 +144,7 @@ onMounted(load)
     v-if="removing" :title="'Delete ' + removing.definition.name + '?'" action="Delete rule" :error="error"
     :busy="busy" @cancel="removing = undefined; error = ''" @confirm="change(removing, true)"
   >
-    <p>This stops future matches for {{ account(removing).name }}. Saved previews and existing transactions keep their rule results.</p>
+    <p>This stops future matches for {{ book.accountName(removing.accountId) }}. Saved previews and existing transactions keep their rule results.</p>
   </ConfirmRemoval>
 </template>
 

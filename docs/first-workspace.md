@@ -13,6 +13,14 @@ For a quick tour, go to [Demo mode](http://localhost:3000/demo) or choose the de
 
 Use the workspace picker to create another private workspace or switch between them. Each has its own accounts and settings. Workspace names are labels. Naming one “Business” leaves both optional features off.
 
+## Distinguish accounts at different banks
+
+On **Add account**, enter a name such as “Checking” and optionally enter the **Bank or institution**. You can type any bank, credit union, lender or brokerage, or reuse a name from the current view. PennyOS stores the name locally. It never needs your banking credentials.
+
+Two accounts named “Checking” can appear as **Checking · Wells Fargo** and **Checking · Chase**. Search by either name in **Accounts**. Check the full label when choosing the destination for a statement or a transaction rule.
+
+For an existing account, open **Accounts**, select the account and expand **Edit account**. Enter, change or clear the institution and choose **Save account**. This keeps the balance, transaction history and rules attached to the same account.
+
 ## Import a sample statement
 
 Use a new, empty workspace for the numbers below. On a phone, open **Menu** for the navigation links.

@@ -96,11 +96,11 @@ async function changeFile() {
       <p class="muted">Upload a statement to review the columns, categories and duplicates before applying it.</p>
       <label v-if="accounts.length > 1 || !selected">Destination account
         <select v-model="accountId" required :disabled="busy">
-          <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.name }} · {{ account.currency }}</option>
+          <option v-for="account in accounts" :key="account.id" :value="account.id">{{ accountLabel(account) }} · {{ account.currency }}</option>
         </select>
       </label>
       <template v-if="selected && source">
-        <p><strong v-if="accounts.length === 1">{{ selected.name }} · {{ selected.currency }} · </strong>Source · {{ source.label }}</p>
+        <p><strong v-if="accounts.length === 1">{{ accountLabel(selected) }} · {{ selected.currency }} · </strong>Source · {{ source.label }}</p>
         <WorkspaceLink v-if="selected.sources.some(item => item.verified && item.id !== source?.id)" :to="book.link('accounts', { record: selected.id })">Choose a different verified source</WorkspaceLink>
       </template>
       <label>CSV file

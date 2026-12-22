@@ -80,7 +80,7 @@ async function submit() {
         <div class="selected-rows">
           <div v-for="row in rows" :key="row.id">
             {{ row.entry.description }} · {{ cash(row.entry.amount, row.entry.currency) }} {{ row.entry.currency }}
-            <small>{{ row.entry.date }} · {{ book.byId.value.get(row.accountId)?.name }} · {{ categoryLabel(row) }}</small>
+            <small>{{ row.entry.date }} · {{ book.accountName(row.accountId) }} · {{ categoryLabel(row) }}</small>
           </div>
         </div>
         <PageControls v-if="selected.length > 25" v-model:page="page" v-model:size="size" name="Selection" :total="selected.length" />

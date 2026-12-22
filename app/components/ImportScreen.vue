@@ -242,7 +242,7 @@ onMounted(load)
     <section v-if="current && target" class="panel stack" aria-label="Import details">
       <div class="row job-heading">
         <div>
-          <h2>{{ stale ? statuses.stale : statuses[current.status] }} · {{ target.name }}</h2>
+          <h2>{{ stale ? statuses.stale : statuses[current.status] }} · {{ accountLabel(target) }}</h2>
           <small>{{ sourceName(target, current.sourceId) }} · {{ target.currency }} · {{ new Date(current.createdAt).toLocaleString() }}</small>
         </div>
         <div v-if="!uncertain" class="actions">
@@ -339,7 +339,7 @@ onMounted(load)
           <div v-for="job in jobs.slice(0, historySize)" :key="job.id" class="row entry">
             <div>
               <WorkspaceLink :to="book.link('imports', { job: job.id })">
-                {{ book.byId.value.get(job.accountId)?.name }} · {{ statuses[job.status] }}
+                {{ book.accountName(job.accountId) }} · {{ statuses[job.status] }}
               </WorkspaceLink>
               <small>{{ new Date(job.createdAt).toLocaleString() }} · {{ job.status === 'invalid' ? countLabel(job.counts.failed, 'error') : countLabel(job.counts.total, 'row') }}</small>
             </div>
@@ -354,7 +354,7 @@ onMounted(load)
       </StatementUpload>
     </template>
     <ConfirmRemoval
-      v-if="removing" :title="'Delete import for ' + book.byId.value.get(removing.accountId)?.name + '?'"
+      v-if="removing" :title="'Delete import for ' + book.accountName(removing.accountId) + '?'"
       action="Delete import" :busy="busy" :error="error" @cancel="removing = undefined" @confirm="discard(removing)"
     >
       <p>{{ statuses[removing.status] }} · {{ new Date(removing.createdAt).toLocaleString() }}</p>
