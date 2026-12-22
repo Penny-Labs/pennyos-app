@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { enroll } from './enrollment'
 import { checkWidths, finance } from './finance'
@@ -15,6 +16,7 @@ test('spending insights compare prior categories, filter bills and drill down by
     'c,2026-04-08,Market,-22,USD,expense,Food,,',
     'd,2026-04-20,Market,-10,USD,expense,Food,,',
     'e,2026-04-21,Garden,-30,USD,expense,Home,,',
+    'f,2026-04-22,Market,-9,USD,expense,Subscriptions,,',
   ].join('\n'))
   await page.goto(path('insights'))
   await expect(page.getByRole('table', { name: 'Spending changes' }).getByRole('row', { name: /Food/ })).toContainText('-$48.00')
@@ -26,5 +28,16 @@ test('spending insights compare prior categories, filter bills and drill down by
   await expect(page.getByText('$62.00', { exact: true })).toBeVisible()
   await page.getByRole('region', { name: 'Top merchants' }).getByRole('button', { name: 'Market' }).click()
   await expect(page.getByText('2 transactions', { exact: true })).toBeVisible()
+  const exclude = page.getByLabel('Exclude bills and subscriptions')
+  await expect(exclude).toBeChecked()
+  await expect(page.locator('.metric-row dd').first()).toHaveText('$32.00')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export CSV' }).click()
+  const csv = await readFile(await (await download).path(), 'utf8')
+  expect(csv).toContain('"Food"')
+  expect(csv).not.toContain('"Subscriptions"')
+  await exclude.uncheck()
+  await expect(page.getByText('3 transactions', { exact: true })).toBeVisible()
+  await expect(page.locator('.metric-row dd').first()).toHaveText('$41.00')
   expect(errors).toEqual([])
 })

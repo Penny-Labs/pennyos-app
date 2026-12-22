@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import type { Overview, ActivityReport } from '~/utils/reports'
+import type { Schedule } from '~/utils/schedule'
 
 const props = defineProps<{ page: string }>()
 const book = useBook()
 const query = useRoute().query
 const data = shallowRef<ActivityReport | Overview>()
+const billItems = shallowRef<Schedule['items']>()
 const refreshing = ref(false)
 const version = ref(0)
 const error = ref('')
@@ -40,7 +42,11 @@ async function load() {
   refreshing.value = !!data.value
   try {
     const path = ['activity', 'transactions', 'insights'].includes(props.page) ? 'activity' : 'overview'
-    const result = await book.request<ActivityReport | Overview>(path, undefined, undefined, filters)
+    const [result, schedule] = await Promise.all([
+      book.request<ActivityReport | Overview>(path, undefined, undefined, filters),
+      props.page === 'transactions' && query.excludeBills === '1' ? book.request<Schedule>('schedule') : undefined,
+    ])
+    billItems.value = schedule?.items
     if (result.period.accountIds.some(id => !book.byId.value.has(id))) {
       error.value = 'Your account list changed. Reload the page to update it.'
       return
@@ -91,7 +97,7 @@ onMounted(load)
     <NewTransaction v-if="adding" :accounts="eligible" :period="data.period" @saved="record" @cancel="adding = false" />
     <template v-if="'totals' in data">
       <InsightsScreen v-if="page === 'insights'" :key="version" :report="data" @saved="refreshAfterEdit" />
-      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" @reload="saved = ''; load()" @saved="refreshAfterEdit" />
+      <TransactionsScreen v-else-if="page === 'transactions'" :report="data" :bill-items="billItems" @reload="saved = ''; load()" @saved="refreshAfterEdit" />
       <ActivityScreen v-else :report="data" @saved="refreshAfterEdit" />
     </template>
     <OverviewScreen v-else :key="version" :report="data" :page="page" @saved="refreshAfterEdit" />

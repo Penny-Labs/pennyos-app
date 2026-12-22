@@ -56,7 +56,7 @@ const bars = computed(() => [
   ...(period.value ? [{ name: 'Spending target', amount: cents(period.value.target) }] : []),
 ])
 function drill(filters: Record<string, string>) {
-  book.go('transactions', { from, through, currency, status: 'spending', ...filters })
+  book.go('transactions', { from, through, currency, status: 'spending', excludeBills: includeBills.value ? undefined : '1', ...filters })
 }
 
 function showPeriod(id: string, p?: BudgetPeriod) {
@@ -102,7 +102,7 @@ onMounted(load)
     </label>
     <button class="secondary" @click="book.go('insights', monthRange(today, -1))">Last month</button>
     <button class="secondary" @click="book.go('insights', { from: monthRange(today).from, through: today })">This month</button>
-    <label class="check"><input v-model="includeBills" type="checkbox">Include bills</label>
+    <label class="check"><input v-model="includeBills" type="checkbox" :disabled="!schedule">Include bills</label>
     <WorkspaceLink :to="book.link('budgets', { budget: budget?.id, period: period?.from })">Manage budgets</WorkspaceLink>
   </div>
   <p v-if="loading" role="status">Comparing spending…</p>
@@ -145,5 +145,5 @@ onMounted(load)
       <small v-if="end > through">Projection assumes the same daily spending rate for the rest of the period.</small>
     </AmountBars>
   </div>
-  <RecentTransactions v-if="recent.length" :records="recent" :period="report.period" @saved="$emit('saved', $event)" />
+  <RecentTransactions v-if="recent.length" :records="recent" :exclude-bills="!includeBills" :period="report.period" @saved="$emit('saved', $event)" />
 </template>

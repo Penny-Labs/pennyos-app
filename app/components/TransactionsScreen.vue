@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ActivityReport, FlowRecord } from '~/utils/reports'
 import type { LedgerOrder } from '~/utils/ledger'
+import type { RecurringItem } from '~/utils/schedule'
 
-const props = defineProps<{ report: ActivityReport }>()
+const props = defineProps<{ report: ActivityReport, billItems?: RecurringItem[] }>()
 defineEmits<{ saved: [message?: string], reload: [] }>()
 const book = useBook()
 const query = useRoute().query
@@ -15,8 +16,8 @@ const accountName = (id: string) => book.byId.value.get(id)!.name
 const records = computed(() => props.report.records)
 const categories = computed(() => [...new Set(records.value.flatMap(transactionCategories))].sort())
 const tags = computed(() => [...new Set(records.value.flatMap(transactionTags))].sort())
-const defaults = { review: '', merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
-const filters = reactive({ ...defaults, review: query.review === 'open' || query.review === 'done' ? query.review : '', merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
+const defaults = { excludeBills: false, review: '', merchant: '', kind: '', search: '', category: null as string | null, account: '', status: '', minimum: '', maximum: '', tag: '' }
+const filters = reactive({ ...defaults, excludeBills: !!props.billItems, review: query.review === 'open' || query.review === 'done' ? query.review : '', merchant: typeof query.merchant === 'string' ? query.merchant : '', tag: typeof query.tag === 'string' ? query.tag : '', category: typeof query.category === 'string' ? query.category : null,
   status: typeof query.status === 'string' ? query.status : '', search: typeof query.find === 'string' ? query.find : '' })
 const unchecked = computed(() => records.value.filter(row => !row.details.reviewed).length)
 const filtered = computed(() => Object.keys(defaults).some(k => k !== 'review' && filters[k as keyof typeof filters] !== defaults[k as keyof typeof defaults]))
@@ -36,6 +37,10 @@ const selected = ref(new Set<string>())
 const editing = ref(false)
 const kindsInUse = computed(() => [...new Set(records.value.map(row => row.entry.kind))].sort((a, b) => actions[a].localeCompare(actions[b])))
 const columns = { date: 'Date', description: 'Name', category: 'Category', amount: 'Amount' } as const
+function includedParts(rows: FlowRecord[]) {
+  const parts = matchingParts(rows, filters.category, filters.status)
+  return filters.excludeBills ? parts.filter(row => !isBill(row, props.billItems ?? [])) : parts
+}
 const matches = computed(() => {
   if (invalid.value) return []
   const search = filters.search.trim().toLowerCase()
@@ -50,8 +55,13 @@ const matches = computed(() => {
     if (filters.status === 'tax' && !row.details.taxDeductible) return false
     if (filters.status === 'split' && !row.split) return false
     if (filters.status === 'split-review' && !row.split?.needsReview) return false
-    if (filters.status && !['split', 'split-review', 'tax'].includes(filters.status)) {
-      if (row.split ? !matchingParts([row], filters.category, filters.status).length : row.treatment !== filters.status) return false
+    const treatment = filters.status && !['split', 'split-review', 'tax'].includes(filters.status)
+    if (row.split) {
+      if ((treatment || filters.excludeBills) && !includedParts([row]).length) return false
+    }
+    else {
+      if (treatment && row.treatment !== filters.status) return false
+      if (filters.excludeBills && isBill(row, props.billItems ?? [])) return false
     }
     if (filters.tag && !transactionTags(row).includes(filters.tag)) return false
     if (minimum.value !== null && magnitude(cents(entry.amount)) < minimum.value) return false
@@ -59,7 +69,7 @@ const matches = computed(() => {
     return matchesQuery(row, search)
   })
 })
-const portions = computed(() => matchingParts(matches.value, filters.category, filters.status))
+const portions = computed(() => includedParts(matches.value))
 const sorted = computed(() => sortEntries(matches.value, order.value, ascending.value))
 const rows = computed(() => sorted.value.slice((page.value - 1) * size.value, page.value * size.value))
 const selection = computed(() => sorted.value.filter(row => selected.value.has(row.id)))
@@ -97,7 +107,7 @@ function toggleAll() {
 
 function download() {
   const exportRows = selected.value.size ? selection.value : sorted.value
-  downloadEntries(matchingParts(exportRows, filters.category, filters.status), accountName, props.report.period.through)
+  downloadEntries(includedParts(exportRows), accountName, props.report.period.through)
 }
 
 function status(row: FlowRecord) {
@@ -170,6 +180,9 @@ function status(row: FlowRecord) {
         <label class="bound">Min amount<input v-model.trim="filters.minimum" inputmode="decimal" placeholder="0.00"></label>
         <label class="bound">Max amount<input v-model.trim="filters.maximum" inputmode="decimal" placeholder="Any"></label>
         <button v-if="filtered" type="button" class="link" @click="Object.assign(filters, defaults)">Reset filters</button>
+      </div>
+      <div v-if="billItems" class="actions">
+        <label class="check"><input v-model="filters.excludeBills" type="checkbox">Exclude bills and subscriptions</label>
       </div>
       <p v-if="filters.merchant">Merchant · {{ filters.merchant }}</p>
       <p v-if="invalid" role="alert" class="error">Use positive limits with up to two decimal places. The minimum must be at most the maximum.</p>

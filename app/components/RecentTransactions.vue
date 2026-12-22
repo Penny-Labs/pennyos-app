@@ -2,12 +2,12 @@
 import type { FlowRecord, ReportPeriod } from '~/utils/reports'
 import type { LedgerOrder } from '~/utils/ledger'
 
-const props = defineProps<{ records: FlowRecord[], period: ReportPeriod, unreviewed?: number }>()
+const props = defineProps<{ records: FlowRecord[], period: ReportPeriod, unreviewed?: number, excludeBills?: boolean }>()
 const emit = defineEmits<{ saved: [message?: string] }>()
 const book = useBook()
 const scope = computed(() => {
   const p = props.period
-  return { from: p.from, through: p.through, currency: p.currency, accounts: p.accountIds.length === book.accounts.value.length ? undefined : p.accountIds.join(',') }
+  return { excludeBills: props.excludeBills ? '1' : undefined, from: p.from, through: p.through, currency: p.currency, accounts: p.accountIds.length === book.accounts.value.length ? undefined : p.accountIds.join(',') }
 })
 const active = ref('')
 const field = ref<LedgerOrder>('date')
