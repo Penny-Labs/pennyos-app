@@ -35,16 +35,26 @@ export function flowSummary(records: FlowRecord[]) {
 }
 
 export function spendingBy(records: FlowRecord[], group: (row: FlowRecord) => string) {
+  const lastSplit = new Map<string, string>()
   const groups = new Map<string, { name: string, amount: bigint, count: number }>()
   for (const row of records) {
     if (row.treatment !== 'spending') continue
     const name = group(row)
     const item = groups.get(name) ?? { name, amount: 0n, count: 0 }
     item.amount += cents(row.contribution!)
-    item.count++
+    if (!row.portion || lastSplit.get(name) !== row.id) item.count++
+    if (row.portion) lastSplit.set(name, row.id)
     groups.set(name, item)
   }
   return [...groups.values()].sort((a, b) => Number(b.amount - a.amount) || a.name.localeCompare(b.name))
+}
+
+export function transactionCategories(row: Transaction) {
+  return row.split ? [...new Set(row.split.parts.map(p => p.category))] : [row.entry.category]
+}
+
+export function categoryLabel(row: Transaction) {
+  return transactionCategories(row).join(' · ') || 'Uncategorized'
 }
 
 export type LedgerOrder = 'date' | 'description' | 'amount' | 'category'
@@ -53,21 +63,22 @@ export function sortEntries(records: FlowRecord[], field: LedgerOrder, ascending
   const direction = ascending ? 1 : -1
   return [...records].sort((a, b) => direction * (field === 'amount'
     ? Number(cents(a.entry.amount) - cents(b.entry.amount))
-    : a.entry[field].localeCompare(b.entry[field])))
+    : field === 'category' ? categoryLabel(a).localeCompare(categoryLabel(b))
+      : a.entry[field].localeCompare(b.entry[field])))
 }
 
 export function matchesQuery(row: FlowRecord, search: string) {
   if (!search) return true
   const { entry, details } = row
   return [entry.description, entry.category, entry.reference, entry.amount, details.notes, details.channel,
-    row.sourceValues?.description, ...transactionTags(row)].some(text => text?.toLowerCase().includes(search))
+    row.sourceValues?.description, ...transactionTags(row), ...(row.split?.parts.flatMap(p => [p.category, p.notes]) ?? [])].some(text => text?.toLowerCase().includes(search))
 }
 
 export function transactionTags(row: Transaction) {
   return row.details.tags ?? row.rule?.tags ?? []
 }
 
-export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Currency,Kind,Treatment,Channel,Notes,Pending,Ignored,Tax deductible,Reference\r\n'
+export const exportHeadings = 'Date,Description,Account,Category,Tags,Amount,Currency,Kind,Treatment,Channel,Notes,Pending,Ignored,Tax deductible,Reference,Split part,Split review\r\n'
 
 // Spreadsheets interpret formulas even inside quoted CSV cells. Only the
 // API-validated signed decimal is written as a numeric field.
@@ -81,7 +92,7 @@ export function exportRow(row: FlowRecord, account: string) {
   return [
     entry.date, csvText(entry.description), csvText(account), csvText(entry.category), csvText(transactionTags(row).join(', ')),
     entry.amount, entry.currency, entry.kind, row.treatment, csvText(details.channel), csvText(details.notes),
-    !!details.pending, !!details.ignored, !!details.taxDeductible, csvText(entry.reference),
+    !!details.pending, !!details.ignored, !!details.taxDeductible, csvText(entry.reference), row.portion ?? '', !!row.split?.needsReview,
   ].join(',') + '\r\n'
 }
 

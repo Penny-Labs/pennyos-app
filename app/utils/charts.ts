@@ -35,9 +35,12 @@ export function activityPoints(report: ActivityReport, monthly: boolean): ChartP
     if (['excluded', 'unsupported_fx', 'pending', 'ignored'].includes(record.treatment)) continue
     const date = monthly ? record.entry.date.slice(0, 7) + '-01' : record.entry.date
     const current = sums.get(date) ?? { incoming: 0n, outgoing: 0n }
-    const cents = BigInt(record.entry.amount.replace('.', ''))
-    if (cents > 0n) current.incoming += cents
-    else current.outgoing += cents
+    if (record.split?.needsReview) continue
+    const amount = record.split && record.contribution !== null
+      ? (record.treatment === 'spending' ? -1n : 1n) * BigInt(record.contribution.replace('.', ''))
+      : BigInt(record.entry.amount.replace('.', ''))
+    if (amount > 0n) current.incoming += amount
+    else current.outgoing += amount
     sums.set(date, current)
   }
   return Array.from(sums, ([date, total]) => ({

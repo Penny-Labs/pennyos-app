@@ -38,6 +38,7 @@ export const treatments = {
   excluded: 'Excluded account', unsupported_fx: 'No FX conversion',
 }
 export interface FlowRecord extends Transaction {
+  portion?: number
   treatment: keyof typeof treatments
   contribution: string | null
   gain: string | null

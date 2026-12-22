@@ -43,7 +43,10 @@ export interface TransactionDetails {
   ignored?: boolean
   taxDeductible?: boolean
 }
+export type SplitPart = { category: string, amount: string, notes?: string, ignored?: boolean }
+export type SplitPlan = { amount: string, kind: Classification['kind'], parts: SplitPart[], needsReview?: boolean }
 export interface Transaction {
+  split?: SplitPlan
   id: string
   accountId: string
   sourceId: string
@@ -84,6 +87,7 @@ export interface ImportJob {
     previousRevision: number
     transactionId?: string
     current?: Classification
+    split?: SplitPlan
     rule?: RuleResult
     correction?: Classification
   }[]
