@@ -186,6 +186,7 @@ onBeforeUnmount(() => {
             <NuxtLink to="/status">Check API connection</NuxtLink>
           </template>
         </div>
+        <NuxtLink v-if="state === 'login' || state === 'offline'" class="demo-link" to="/demo" no-prefetch>Enter demo mode</NuxtLink>
       </div>
     </main>
   </div>

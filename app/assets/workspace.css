@@ -85,6 +85,7 @@
 .penny .gate { display: grid; min-height: 100dvh; padding: 28px 16px; place-items: center; }
 .penny .gate-inner { width: min(100%,410px); gap: 24px; }
 .penny .gate .brand { justify-content: center; }
+.penny .gate .demo-link { align-self: center; padding: 10px 16px; font-weight: 550; }
 .penny .gate .actions { justify-content: space-between; }
 .penny .brand { font-size: 20px; font-weight: 650; display: flex; align-items: center; gap: 10px; letter-spacing: -.03em; }
 .penny .secret { display: block; user-select: all; }
